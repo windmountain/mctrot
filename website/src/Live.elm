@@ -3587,12 +3587,14 @@ viewPosts model =
                 -- Keyed by post, so a video that's playing keeps playing
                 -- when a newer post arrives above it. Each: its time of
                 -- day (no date: it's the walk's day), the post, then likes
-                -- and comments.
+                -- and comments. Each has an id, "post-" and its id, so a
+                -- link can name it (…/blog#post-…; the page scrolls to it
+                -- once it's drawn).
                 Html.Keyed.ul [ Attr.class "live-posts" ]
                     (List.map
                         (\post ->
                             ( post.id
-                            , Html.li [ Attr.class "live-post" ]
+                            , Html.li [ Attr.class "live-post", Attr.id ("post-" ++ post.id) ]
                                 [ Html.p [ Attr.class "live-post-when" ] [ Html.text (NewYorkTime.clock post.ts) ]
                                 , viewPostContent post.content
                                 , case model.replay of

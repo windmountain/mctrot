@@ -394,7 +394,7 @@
   </noscript>
 
   <script src="/js/pair-player.js?v=a92a0ea6eb"></script>
-  <script src="/js/live.js?v=2699670438"></script>
+  <script src="/js/live.js?v=ac134abd0c"></script>
   <script>
     // This folder: the page's address, and its archive.
     var base = "/archive/2026-11-21";
@@ -440,6 +440,48 @@
     });
     app.ports.setTitle.subscribe(function (title) { document.title = title; });
     window.addEventListener("popstate", function () { app.ports.pathChanged.send(location.pathname); });
+
+    // A link to one post (…/blog#post-<id>; src/Live.elm's viewPosts): the
+    // posts come from archive.json after the page opens, too late for the
+    // browser's own jump, so scroll there once the post is drawn, below the
+    // bars stuck to the top. Photos above it load and push it down, so keep
+    // it in place until the visitor scrolls, or for 10 seconds. The same on
+    // a #post- link followed from within the page.
+    var stopFollowing = function () {};
+    var followPostLink = function () {
+      stopFollowing();
+      if (!/^#post-/.test(location.hash)) return;
+      var id = decodeURIComponent(location.hash.slice(1));
+      var place = function () {
+        var post = document.getElementById(id);
+        if (!post) return;
+        var covered = 0;
+        document.querySelectorAll(".replay, .app-top").forEach(function (bar) {
+          covered = Math.max(covered, bar.getBoundingClientRect().bottom);
+        });
+        // The browser jumps to the post too, once it's there: the same
+        // margin makes both land in the same place.
+        post.style.scrollMarginTop = covered + "px";
+        post.scrollIntoView();
+      };
+      var observer = new MutationObserver(place);
+      observer.observe(document.body, { childList: true, subtree: true });
+      // Photos loading change no elements, only sizes.
+      document.addEventListener("load", place, true);
+      var interactions = ["wheel", "touchstart", "keydown", "mousedown"];
+      var timer = setTimeout(function () { stopFollowing(); }, 10000);
+      stopFollowing = function () {
+        observer.disconnect();
+        document.removeEventListener("load", place, true);
+        interactions.forEach(function (type) { window.removeEventListener(type, stopFollowing); });
+        clearTimeout(timer);
+        stopFollowing = function () {};
+      };
+      interactions.forEach(function (type) { window.addEventListener(type, stopFollowing, { passive: true }); });
+      place();
+    };
+    followPostLink();
+    window.addEventListener("hashchange", followPostLink);
 
     var send = function (event) { app.ports.radioIn.send(event); };
     var stopping = false;
