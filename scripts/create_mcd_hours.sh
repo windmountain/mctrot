@@ -6,6 +6,9 @@ set -euo pipefail
 # The API's "24 hours" label is not used: it doesn't reliably match the
 # per-day hours (e.g. Macy's is labelled 24 hours but opens 08:00 - 21:00).
 #
+# The McDonald's inside Macy's has already had its hours clipped to Macy's by
+# apply_macys_hours.sh.
+#
 # Rules, same as the TSPTW notebooks:
 #   00:00 - 00:00            open all day: 0 - 1440
 #   HH:MM - 00:00            closes at midnight: close is 1440

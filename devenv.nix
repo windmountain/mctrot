@@ -44,6 +44,9 @@
     step "Scrape current McDonald's locations"
     bash scripts/fetch_mcds.sh
 
+    step "Scrape Macy's Herald Square hours (for the McDonald's inside it)"
+    bash scripts/fetch_macys_hours.sh
+
     step "Fetch any other missing data"
     uv run fetch.py
 

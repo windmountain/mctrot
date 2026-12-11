@@ -93,6 +93,23 @@
       "accessed": "2026-12-11"
     },
     {
+      "name": "macys-herald-square-hours",
+      "title": "Macy's Herald Square Store Hours",
+      "description": "Weekly and holiday hours of Macy's Herald Square, scraped from its store page. The McDonald's inside it (151 W 34th St) is only open while Macy's is; scripts/apply_macys_hours.sh clips its hours to these.",
+      "path": "data/macys-herald-square-hours.json",
+      "script": "scripts/fetch_macys_hours.sh",
+      "format": "json",
+      "mediatype": "application/json",
+      "sources": [
+        {
+          "title": "Macy's Herald Square store page",
+          "path": "https://www.macys.com/stores/ny/newyork/herald-square_3.html"
+        }
+      ],
+      "hash": "sha256:bb50650d5fe2f6b85e264a5474538c3ee21f2955208ed7e4ffebd7db13eff1d2",
+      "accessed": "2026-12-11"
+    },
+    {
       "name": "historical-locations-geocoded",
       "title": "Former McDonald's Locations (Geocoded)",
       "description": "Locations of former McDonald's restaurants in Manhattan, compiled from historical phone book and business directory listings, then geocoded.",
