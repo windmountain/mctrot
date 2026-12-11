@@ -1,8 +1,17 @@
+import argparse
 import psycopg
 import webbrowser
 import urllib.parse
 
 DB = "dbname=mctrot host=127.0.0.1 port=5432"
+
+parser = argparse.ArgumentParser(description="Name each Manhattan McDonald's, one at a time.")
+parser.add_argument(
+    "--no-browser",
+    action="store_true",
+    help="don't open each location in Google Maps",
+)
+args = parser.parse_args()
 
 with psycopg.connect(DB) as conn:
     with conn.cursor() as cur:
@@ -28,11 +37,12 @@ with psycopg.connect(DB) as conn:
         locations = cur.fetchall()
 
     total = len(locations)
-    print(f"{total} locations. Press Enter to skip, 'q' to quit.\n")
+    print(f"{total} locations. Press Enter to keep the name in [brackets] (or skip one with none), 'q' to quit.\n")
 
     for i, (store_num, address, existing) in enumerate(locations, start=1):
         query = urllib.parse.quote(f"{address}, New York, NY")
-        webbrowser.open(f"https://www.google.com/maps/place/{query}")
+        if not args.no_browser:
+            webbrowser.open(f"https://www.google.com/maps/place/{query}")
 
         hint = f" [{existing}]" if existing else ""
         prompt = f"({i}/{total}) {address}{hint}: "

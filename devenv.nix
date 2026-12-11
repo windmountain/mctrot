@@ -145,7 +145,7 @@
     set -euo pipefail
     cd "$DEVENV_ROOT"
 
-    uv run scripts/nickname_interview.py
+    uv run scripts/nickname_interview.py "$@"
     uv run scripts/dump_nicknames.py > data/nicknames.json.tmp
     mv data/nicknames.json.tmp data/nicknames.json
     echo "Saved data/nicknames.json"
