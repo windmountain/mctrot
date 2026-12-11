@@ -89,6 +89,16 @@
       window.print();
     });
 
+    // Browsers name a saved PDF after the page's title, so while printing
+    // (the PRINT key or the browser's own Print) the page is the itinerary.
+    var pageTitle = document.title;
+    window.addEventListener("beforeprint", function () {
+      document.title = "McTrot Itinerary";
+    });
+    window.addEventListener("afterprint", function () {
+      document.title = pageTitle;
+    });
+
     // GPX export: a plain download, on every device.
     app.ports.saveGpx.subscribe(function (out) {
       var file = new File([out.gpx], out.filename, { type: "application/gpx+xml" });
