@@ -67,17 +67,17 @@
 
   <script src="js/simulator.js"></script>
   <script>
-    // Default start: the next Nov 21, today or later, by the visitor's local
+    // Default start: the next Jan 2, today or later, by the visitor's local
     // date (not toISOString(), which is UTC and can be off by a day).
     var now = new Date();
     var year = now.getFullYear();
-    if (now.getMonth() > 10 || (now.getMonth() === 10 && now.getDate() > 21)) {
+    if (now.getMonth() > 0 || now.getDate() > 2) {
       year += 1;
     }
     var app = Elm.Simulator.init({
       node: document.getElementById("simulator"),
       flags: {
-        defaultStartDate: year + "-11-21",
+        defaultStartDate: year + "-01-02",
         query: Array.from(new URLSearchParams(window.location.search))
       }
     });

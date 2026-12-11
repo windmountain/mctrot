@@ -17,8 +17,8 @@ real per-weekday hours, connected by real walking distances in meters — all
 generated into `McdData` from the database by
 scripts/export_simulator_data.py. This is an open path: the start and
 end locations are each either picked in the UI or left "Flexible" for the
-search to choose (by default it runs from the northernmost location to the
-southernmost; see `stops`). Some locations are open 24 hours; the rest have real weekly
+search to choose (by default it runs from BIGMAC to SLOPER; see
+`initialModel` and `stops`). Some locations are open 24 hours; the rest have real weekly
 schedules — including days that are fully open, days that close at midnight,
 and one or two nights that run past midnight into the next calendar day —
 and arriving while closed means waiting for the next opening, which the UI's
@@ -194,7 +194,7 @@ startSearch model =
     }
 
 
-{-| What simulator.html passes in. `defaultStartDate` is the next Nov 21
+{-| What simulator.html passes in. `defaultStartDate` is the next Jan 2
 (today or later) in the visitor's local time, as `YYYY-MM-DD` — the year
 depends on the visitor's clock, which Elm can't read synchronously.
 `query` is the page's decoded query parameters (see `Link`).
@@ -225,25 +225,43 @@ initialModel : String -> Model
 initialModel defaultStartDate =
     let
         speedInput =
-            String.fromFloat defaultMinutesPerMile
+            "15"
 
         stopInput =
-            String.fromInt defaultStopMinutes
+            "4"
 
         seedInput =
-            "1"
+            "1972"
 
         startDate =
             defaultStartDate
 
         startTimeOfDay =
-            "05:00"
+            "04:45"
 
+        -- From BIGMAC to SLOPER; northernmost to southernmost if either
+        -- nickname is ever gone.
         startCityInput =
-            List.head northToSouth |> Maybe.map String.fromInt |> Maybe.withDefault ""
+            (case cityIndexNamed "BIGMAC" of
+                Just index ->
+                    Just index
+
+                Nothing ->
+                    List.head northToSouth
+            )
+                |> Maybe.map String.fromInt
+                |> Maybe.withDefault ""
 
         endCityInput =
-            List.Extra.last northToSouth |> Maybe.map String.fromInt |> Maybe.withDefault ""
+            (case cityIndexNamed "SLOPER" of
+                Just index ->
+                    Just index
+
+                Nothing ->
+                    List.Extra.last northToSouth
+            )
+                |> Maybe.map String.fromInt
+                |> Maybe.withDefault ""
 
         activeStart =
             { weekday = mondayIndexedWeekday startDate
@@ -282,6 +300,15 @@ initialModel defaultStartDate =
       , linkCopied = False
       , copiedCount = 0
       }
+
+
+{-| The index in `cities` of the location with this nickname.
+-}
+cityIndexNamed : String -> Maybe Int
+cityIndexNamed name =
+    Array.toIndexedList cities
+        |> List.Extra.find (\( _, city ) -> city.name == name)
+        |> Maybe.map Tuple.first
 
 
 {-| The settings as typed into the sheet, read the way `startSearch` reads
