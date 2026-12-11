@@ -649,6 +649,7 @@ body.sim-page {
 .sched-wait       { fill: var(--screen-ink); stroke: var(--screen-ink); }
 .sched-axis       { stroke: #6E6A55; }
 .sched-axis-label { fill: var(--screen-text); font-size: 11px; }
+.sched-hour       { stroke: #6E6A55; stroke-width: 1px; shape-rendering: crispEdges; }
 
 .map-fit {
   position: absolute;

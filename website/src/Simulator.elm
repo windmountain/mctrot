@@ -1688,6 +1688,7 @@ viewRow startTime viewMax visit =
                                 []
                         )
                )
+            ++ hourLines startTime viewMax barHeight
             ++ [ Svg.rect
                     [ SvgAttr.x (xScale viewMax arrivalElapsed)
                     , SvgAttr.y "6"
@@ -1701,6 +1702,34 @@ viewRow startTime viewMax visit =
                ]
         )
     ]
+
+
+{-| A 1px vertical line across a timeline bar at every hour of clock time
+(:00), lined up with `viewTimeAxis`'s hour ticks. Drawn over the closed
+bands and under the visit.
+-}
+hourLines : StartTime -> Int -> Float -> List (Svg msg)
+hourLines startTime viewMax barHeight =
+    let
+        firstHour =
+            modBy 60 (60 - modBy 60 startTime.minutes)
+    in
+    List.range 0 ((viewMax - firstHour) // 60)
+        |> List.map
+            (\i ->
+                let
+                    x =
+                        xScale viewMax (toFloat (firstHour + i * 60))
+                in
+                Svg.line
+                    [ SvgAttr.x1 x
+                    , SvgAttr.x2 x
+                    , SvgAttr.y1 "0"
+                    , SvgAttr.y2 (String.fromFloat barHeight)
+                    , SvgAttr.class "sched-hour"
+                    ]
+                    []
+            )
 
 
 {-| A city's `closedWindows` (minutes-since-Monday-00:00, one repeating
