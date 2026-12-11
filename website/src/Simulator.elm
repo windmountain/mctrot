@@ -1392,7 +1392,7 @@ viewPrintSchedule startTime visits =
         [ Html.thead []
             [ Html.tr []
                 [ Html.th [ Attr.class "print-num" ] [ Html.text "#" ]
-                , Html.th [] [ Html.text "Code name" ]
+                , Html.th [] [ Html.text "Nickname" ]
                 , Html.th [] [ Html.text "Address" ]
                 , Html.th [] [ Html.text "Expected arrival" ]
                 ]
