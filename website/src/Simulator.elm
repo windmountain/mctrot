@@ -46,6 +46,7 @@ import McdData exposing (City, cities, distanceMeters)
 import MctrotMapData
 import Process
 import Random
+import Simplify
 import SimulatedAnnealing exposing (Config, State)
 import Search exposing (..)
 import Svg exposing (Svg)
@@ -1187,9 +1188,18 @@ viewMapFrame fit height layers =
 again. `viewMap` wraps this and the other static layers in `Html.Lazy.lazy` so
 Elm's virtual DOM skips diffing them on every animation frame.
 -}
-viewBoroughLayer : MapFit -> Html msg
-viewBoroughLayer fit =
-    mapLayer fit [ Svg.path [ SvgAttr.class "borough", SvgAttr.d MctrotMapData.boroughPath ] [] ]
+viewBoroughLayer : MapFit -> String -> Html msg
+viewBoroughLayer fit d =
+    mapLayer fit [ Svg.path [ SvgAttr.class "borough", SvgAttr.d d ] [] ]
+
+
+{-| Manhattan's outline simplified for the printout with /live's
+simplification (src/Simplify.elm; see src/Live.elm's `boroughAt`), at level
+80 of 0 (every point) to 100 (a handful).
+-}
+printBoroughPath : String
+printBoroughPath =
+    (Simplify.atLevel 80 (Simplify.rank MctrotMapData.boroughPath)).d
 
 
 {-| Every real-street segment any route uses, in grey — built once per
@@ -1301,12 +1311,12 @@ viewLocationLayer fit start finish =
 {-| The map's stacked layers, `height` tall (any CSS length), with `route`'s
 streets highlighted and its ends marked.
 -}
-viewMapLayers : MapFit -> String -> List Int -> Html msg
-viewMapLayers fit height route =
+viewMapLayers : MapFit -> String -> String -> List Int -> Html msg
+viewMapLayers fit borough height route =
     Html.div []
         [ viewMapFrame fit
             height
-            [ Html.Lazy.lazy viewBoroughLayer fit
+            [ Html.Lazy.lazy2 viewBoroughLayer fit borough
             , Html.Lazy.lazy viewRouteLayer fit
             , viewLegLayer fit (tourLegs route)
             , Html.Lazy.lazy3 viewLocationLayer fit (List.head route) (List.Extra.last route)
@@ -1332,7 +1342,7 @@ viewPrintSheet fit startTime best =
     Html.div [ Attr.class "print-sheet" ]
         [ Html.div [ Attr.class "print-page" ]
             [ printHead
-            , Html.div [ Attr.class "print-map" ] [ viewMapLayers fit "8.5in" (stops startTime best) ]
+            , Html.div [ Attr.class "print-map" ] [ viewMapLayers fit printBoroughPath "8.5in" (stops startTime best) ]
             ]
         , Html.div [ Attr.class "print-page" ]
             [ printHead
@@ -1424,7 +1434,7 @@ arrivalText startTime visit =
 viewMap : MapFit -> List Int -> Html Msg
 viewMap fit route =
     Html.div [ Attr.style "position" "relative" ]
-        [ viewMapLayers fit (String.fromFloat mapDisplayHeight ++ "px") route
+        [ viewMapLayers fit MctrotMapData.boroughPath (String.fromFloat mapDisplayHeight ++ "px") route
         , Html.select
             [ Attr.class "map-fit"
             , Attr.attribute "aria-label" "Map fit"
