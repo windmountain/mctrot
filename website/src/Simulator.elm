@@ -1332,7 +1332,7 @@ viewPrintSheet fit startTime best =
     Html.div [ Attr.class "print-sheet" ]
         [ Html.div [ Attr.class "print-page" ]
             [ printHead
-            , Html.div [ Attr.class "print-map" ] [ viewMapLayers fit "9in" (stops startTime best) ]
+            , Html.div [ Attr.class "print-map" ] [ viewMapLayers fit "8.5in" (stops startTime best) ]
             ]
         , Html.div [ Attr.class "print-page" ]
             [ printHead

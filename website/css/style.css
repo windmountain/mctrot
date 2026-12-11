@@ -1035,9 +1035,11 @@ body.sim-page {
     -webkit-print-color-adjust: exact;
   }
 
+  /* Shorter than the 10in @page leaves, so a browser that leaves less (Safari,
+     with its headers and footers) doesn't spill each page onto a second sheet. */
   .print-page {
     position: relative;
-    height: 10in;
+    height: 8.75in;
     overflow: hidden;
     break-after: page;
   }
@@ -1080,7 +1082,7 @@ body.sim-page {
     width: 100%;
     border-collapse: collapse;
     font-size: 9pt;
-    line-height: 1.2;
+    line-height: 1.1;
   }
 
   .print-schedule th {
@@ -1090,7 +1092,7 @@ body.sim-page {
 
   .print-schedule th,
   .print-schedule td {
-    padding: 0.02in 0.08in 0.02in 0;
+    padding: 0.01in 0.08in 0.01in 0;
   }
 
   .print-schedule tbody tr:nth-child(even) {
