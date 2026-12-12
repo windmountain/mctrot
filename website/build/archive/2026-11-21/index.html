@@ -401,7 +401,7 @@
   </noscript>
 
   <script src="/js/pair-player.js?v=a92a0ea6eb"></script>
-  <script src="/js/live.js?v=1c776439f1"></script>
+  <script src="/js/live.js?v=16c4cc0dd5"></script>
   <script>
     // This folder: the page's address, and its archive.
     var base = "/archive/2026-11-21";
@@ -428,11 +428,12 @@
         title: "McTrot 5 · November 21, 2026",
         archived: "Archived November 23, 2026 · Disqualified",
         disqualified: {
-          // In pieces, so "skipped" can link to the post about skipping.
+          // In pieces, so "skipped" can link to the post about skipping
+          // (by its id; src/Live.elm's viewPostLink).
           reason: [
-            { text: "MACY’S (151 W 34th St) was ", href: null },
-            { text: "skipped", href: base + "/blog#post-cf95dcc7-7b0f-456e-acbf-55e32fd5b79c" },
-            { text: " at 8:57 AM.", href: null }
+            { text: "MACY’S (151 W 34th St) was ", href: null, post: null },
+            { text: "skipped", href: null, post: "cf95dcc7-7b0f-456e-acbf-55e32fd5b79c" },
+            { text: " at 8:57 AM.", href: null, post: null }
           ],
           // Linked to Rules › Every McDonald's.
           rule: "A McDonald’s inside another business must be visited during that business’s open hours"

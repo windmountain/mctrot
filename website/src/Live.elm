@@ -206,7 +206,8 @@ type alias Flags =
     , archived : String
 
     -- Why a replayed attempt was disqualified, if it was: what happened
-    -- (in pieces, any of them linked), and the rule it broke (linked to
+    -- (in pieces, any of them linked to an address or to a post), and the
+    -- rule it broke (linked to
     -- it), shown in a note over the page (viewDisqualified). Nothing: it
     -- wasn't.
     , disqualified : Maybe Disqualification
@@ -214,7 +215,7 @@ type alias Flags =
 
 
 type alias Disqualification =
-    { reason : List { text : String, href : Maybe String }
+    { reason : List { text : String, href : Maybe String, post : Maybe String }
     , rule : String
     }
 
@@ -814,6 +815,7 @@ type Msg
     | ReplayFrame Float
     | TipFollowed Bool
     | DismissDq
+    | PlayToPost String
     | NoOp
 
 
@@ -1168,7 +1170,7 @@ update msg model =
                 |> announceRadio
 
         GotArchive (Ok archive) ->
-            ( showAt archive.to { archive = archive, at = archive.to, playing = False, speed = defaultSpeed, autoFocus = Nothing, scrubbing = False } model, Cmd.none )
+            ( showAt archive.to { archive = archive, at = archive.to, playing = False, speed = defaultSpeed, autoFocus = Nothing, scrubbing = False, scrubToward = Nothing } model, Cmd.none )
                 |> placeTimelineOnce
 
         GotArchive (Err error) ->
@@ -1182,7 +1184,15 @@ update msg model =
         -- Dragging doesn't stop playback: it holds still meanwhile (see
         -- subscriptions), and goes on from there once let go.
         ScrubTo at ->
-            withReplay (\r -> showAt at { r | scrubbing = r.playing }) model
+            withReplay
+                (\r ->
+                    let
+                        playing =
+                            r.playing && r.scrubToward == Nothing
+                    in
+                    showAt at { r | playing = playing, scrubbing = playing, scrubToward = Nothing }
+                )
+                model
                 |> (\m -> ( m, followTimeline m ))
 
         ScrubEnd ->
@@ -1193,28 +1203,50 @@ update msg model =
             ( withReplay
                 (\r ->
                     if playing && r.at >= r.archive.to then
-                        showAt r.archive.from { r | playing = True }
+                        showAt r.archive.from { r | playing = True, scrubToward = Nothing }
 
                     else
-                        \m -> { m | replay = Replaying { r | playing = playing } }
+                        \m -> { m | replay = Replaying { r | playing = playing, scrubToward = Nothing } }
                 )
                 model
             , Cmd.none
             )
 
         ReplaySpeed speed ->
-            ( withReplay (\r m -> { m | replay = Replaying { r | speed = speed } }) model, Cmd.none )
+            ( withReplay (\r m -> { m | replay = Replaying { r | speed = speed, scrubToward = Nothing } }) model, Cmd.none )
 
         -- A frame while playing: on by the speed times the time since
-        -- the last frame, stopping at the end.
+        -- the last frame, stopping at the end (or where it's playing
+        -- toward, at that speed).
         ReplayFrame delta ->
             withReplay
                 (\r ->
-                    let
-                        at =
-                            min r.archive.to (r.at + round (delta * toFloat r.speed))
-                    in
-                    showAt at { r | playing = r.playing && at < r.archive.to }
+                    case r.scrubToward of
+                        Just toward ->
+                            let
+                                at =
+                                    min toward.at (r.at + round (delta * toFloat toward.speed))
+
+                                arrived =
+                                    at >= toward.at
+                            in
+                            showAt at
+                                { r
+                                    | playing = r.playing && not arrived
+                                    , scrubToward =
+                                        if arrived then
+                                            Nothing
+
+                                        else
+                                            r.scrubToward
+                                }
+
+                        Nothing ->
+                            let
+                                at =
+                                    min r.archive.to (r.at + round (delta * toFloat r.speed))
+                            in
+                            showAt at { r | playing = r.playing && at < r.archive.to }
                 )
                 model
                 |> autoClick
@@ -1231,6 +1263,43 @@ update msg model =
 
         DismissDq ->
             ( { model | dqDismissed = True }, Cmd.none )
+
+        -- A link to a post the replay hasn't reached yet: to the blog,
+        -- then play on from here, quickly, to a minute after the post was
+        -- written, so it arrives at the top.
+        PlayToPost id ->
+            case model.replay of
+                Replaying r ->
+                    case List.filter (\( _, post ) -> post.id == id) r.archive.posts of
+                        ( receivedAt, post ) :: _ ->
+                            let
+                                target =
+                                    min r.archive.to (max receivedAt (post.ts + 60000))
+
+                                ( onBlog, cmd ) =
+                                    update (Navigate BlogTab) model
+                            in
+                            if r.at >= target then
+                                ( onBlog, cmd )
+
+                            else
+                                ( { onBlog
+                                    | replay =
+                                        Replaying
+                                            { r
+                                                | playing = True
+                                                , scrubbing = False
+                                                , scrubToward = Just { at = target, speed = max 1 ((target - r.at) // playToPostMs) }
+                                            }
+                                  }
+                                , cmd
+                                )
+
+                        [] ->
+                            ( model, Cmd.none )
+
+                _ ->
+                    ( model, Cmd.none )
 
 
 {-| The first data on the Timeline tab: scroll it to now.
@@ -1398,11 +1467,14 @@ viewDisqualified model =
                     (Html.strong [] [ Html.text "Disqualified. " ]
                         :: List.map
                             (\piece ->
-                                case piece.href of
-                                    Just href ->
+                                case ( piece.post, piece.href ) of
+                                    ( Just id, _ ) ->
+                                        viewPostLink model id piece.text
+
+                                    ( Nothing, Just href ) ->
                                         Html.a [ Attr.href href ] [ Html.text piece.text ]
 
-                                    Nothing ->
+                                    ( Nothing, Nothing ) ->
                                         Html.text piece.text
                             )
                             dq.reason
@@ -1422,6 +1494,42 @@ viewDisqualified model =
 
         _ ->
             Html.text ""
+
+
+{-| A link to one post on the blog (…/blog#post-<id>). If the replay
+hasn't reached the post yet, a plain click plays on to it instead (see
+PlayToPost); otherwise, and for a click to open it elsewhere, it's an
+ordinary link, and the page scrolls to the post.
+-}
+viewPostLink : Model -> String -> String -> Html Msg
+viewPostLink model id label =
+    let
+        notYet =
+            case model.replay of
+                Replaying r ->
+                    List.any (\( receivedAt, post ) -> post.id == id && receivedAt > r.at) r.archive.posts
+
+                _ ->
+                    False
+    in
+    Html.a
+        (Attr.href (pathOf model.site BlogTab ++ "#post-" ++ id)
+            :: (if notYet then
+                    [ Events.preventDefaultOn "click" (plainClick (PlayToPost id)) ]
+
+                else
+                    []
+               )
+        )
+        [ Html.text label ]
+
+
+{-| How long, in the viewer's time, playing on to a post takes (see
+PlayToPost).
+-}
+playToPostMs : Int
+playToPostMs =
+    833
 
 
 viewApp : Model -> Html Msg
@@ -3779,6 +3887,11 @@ type alias ReplayState =
     -- The slider's being dragged while playing: playback holds still
     -- under it, and carries on from where it's let go.
     , scrubbing : Bool
+
+    -- Playing on by itself to a moment, at its own speed, and stopping
+    -- there (see PlayToPost). Anything the viewer does to the replay
+    -- cancels it.
+    , scrubToward : Maybe { at : Int, speed : Int }
     }
 
 
@@ -4227,7 +4340,7 @@ Unlike the scrubber's slider, it doesn't start again on its own.
 -}
 stopReplay : Model -> Model
 stopReplay =
-    withReplay (\r m -> { m | replay = Replaying { r | playing = False, scrubbing = False } })
+    withReplay (\r m -> { m | replay = Replaying { r | playing = False, scrubbing = False, scrubToward = Nothing } })
 
 
 withReplay : (ReplayState -> Model -> Model) -> Model -> Model
