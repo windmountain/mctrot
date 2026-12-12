@@ -7,7 +7,7 @@
        from this folder's archive.json and media/ (made by export-archive,
        recorder/export/export-archive.ts). -->
   <title>McTrot 5 · November 21, 2026</title>
-  <meta name="description" content="McTrot 5, November 21, 2026: every McDonald&rsquo;s in Manhattan on foot in one go, replayed. The map, the posts, the timeline and the radio, as they were at any moment of the day.">
+  <meta name="description" content="McTrot 5, November 21, 2026: every McDonald&rsquo;s in Manhattan on foot in one go, replayed. The map, the posts, the timeline and the radio, as they were at any moment of the day. Disqualified: MACY&rsquo;S was skipped.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="McTrot">
   <meta property="og:title" content="McTrot 5 · November 21, 2026">
-  <meta property="og:description" content="McTrot 5, November 21, 2026: every McDonald&rsquo;s in Manhattan on foot in one go, replayed. The map, the posts, the timeline and the radio, as they were at any moment of the day.">
+  <meta property="og:description" content="McTrot 5, November 21, 2026: every McDonald&rsquo;s in Manhattan on foot in one go, replayed. The map, the posts, the timeline and the radio, as they were at any moment of the day. Disqualified: MACY&rsquo;S was skipped.">
   <meta property="og:url" content="https://mctrot.nyc/archive/2026-11-21">
   <meta property="og:image" content="https://mctrot.nyc/archive/2026-11-21/og.png">
   <meta property="og:image:type" content="image/png">
@@ -24,7 +24,7 @@
   <meta property="og:image:alt" content="A McTrot route, drawn in yellow with its stops circled, over a close-up of Manhattan&rsquo;s streets, beside the date November 21, 2026.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="McTrot 5 · November 21, 2026">
-  <meta name="twitter:description" content="McTrot 5, November 21, 2026: every McDonald&rsquo;s in Manhattan on foot in one go, replayed. The map, the posts, the timeline and the radio, as they were at any moment of the day.">
+  <meta name="twitter:description" content="McTrot 5, November 21, 2026: every McDonald&rsquo;s in Manhattan on foot in one go, replayed. The map, the posts, the timeline and the radio, as they were at any moment of the day. Disqualified: MACY&rsquo;S was skipped.">
   <meta name="twitter:image" content="https://mctrot.nyc/archive/2026-11-21/og.png">
   <meta name="twitter:image:alt" content="A McTrot route, drawn in yellow with its stops circled, over a close-up of Manhattan&rsquo;s streets, beside the date November 21, 2026.">
 
@@ -380,6 +380,11 @@
     .replay-note { position: fixed; left: 16px; right: 16px; bottom: calc(var(--stripe-h) + 12px + env(safe-area-inset-bottom)); z-index: 20;
       max-width: 30rem; margin: 0 auto; padding: 8px 12px; background: #111; color: #f5f5f5;
       font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    /* The disqualified note (viewDisqualified): at the top, under the scrubber, so it never meets the radio note. */
+    .replay-dq-note { bottom: auto; top: calc(var(--replay-h) + 8px); display: flex; gap: 12px; align-items: flex-start; }
+    .replay-dq-note p { margin: 0; flex: 1; }
+    .replay-dq-note a { color: inherit; }
+    .replay-dq-close { flex: none; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -394,7 +399,7 @@
   </noscript>
 
   <script src="/js/pair-player.js?v=a92a0ea6eb"></script>
-  <script src="/js/live.js?v=15ffa756fc"></script>
+  <script src="/js/live.js?v=c587453474"></script>
   <script>
     // This folder: the page's address, and its archive.
     var base = "/archive/2026-11-21";
@@ -419,7 +424,8 @@
         archive: base + "/archive.json",
         base: base,
         title: "McTrot 5 · November 21, 2026",
-        archived: "Archived November 23, 2026"
+        archived: "Archived November 23, 2026 · Disqualified",
+        disqualified: "MACY’S (151 W 34th St) was skipped at 8:57 AM. A McDonald’s inside another business must be visited during that business’s open hours, so it couldn’t be skipped as closed. McTrot runs again January 2, 2027."
       }
     });
 

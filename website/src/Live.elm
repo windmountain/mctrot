@@ -204,6 +204,10 @@ type alias Flags =
 
     -- A replay's line across the top of its bar: "Archived November 23, 2026".
     , archived : String
+
+    -- Why a replayed attempt was disqualified, if it was: shown in a note
+    -- over the page (viewDisqualified). Nothing: it wasn't.
+    , disqualified : Maybe String
     }
 
 
@@ -631,6 +635,11 @@ type alias Model =
     , replay : Replay
     , archived : String
 
+    -- Why the replayed attempt was disqualified, if it was, and whether its
+    -- note has been closed (for this visit only).
+    , disqualified : Maybe String
+    , dqDismissed : Bool
+
     -- The zoomed-in map gliding back to the red line's tip (followTip),
     -- and a step of that under way (its measuring takes a few frames; a
     -- second one meanwhile would act on stale measurements and overshoot).
@@ -736,6 +745,8 @@ init flags =
       , walked = []
       , site = site
       , archived = flags.archived
+      , disqualified = flags.disqualified
+      , dqDismissed = False
       , followingTip = False
       , followStepping = False
       , replay =
@@ -794,6 +805,7 @@ type Msg
     | ReplaySpeed Int
     | ReplayFrame Float
     | TipFollowed Bool
+    | DismissDq
     | NoOp
 
 
@@ -1209,6 +1221,9 @@ update msg model =
         TipFollowed moving ->
             ( { model | followingTip = moving, followStepping = False }, Cmd.none )
 
+        DismissDq ->
+            ( { model | dqDismissed = True }, Cmd.none )
+
 
 {-| The first data on the Timeline tab: scroll it to now.
 -}
@@ -1348,6 +1363,7 @@ view model =
                 ]
                 [ viewScrubber model.archived model.replay
                 , viewApp model
+                , viewDisqualified model
                 , if Radio.isOn model.radio then
                     Html.p [ Attr.class "replay-note replay-radio-note", Attr.attribute "role" "status" ]
                         [ Html.text "Archive: the radio’s audio isn’t kept, so nothing plays. Shown is what was on." ]
@@ -1355,6 +1371,33 @@ view model =
                   else
                     Html.text ""
                 ]
+
+
+{-| A disqualified attempt's note, under the scrubber (live.html,
+.replay-dq-note): why, and the rule it broke. Closable.
+-}
+viewDisqualified : Model -> Html Msg
+viewDisqualified model =
+    case ( model.disqualified, model.dqDismissed ) of
+        ( Just why, False ) ->
+            Html.div [ Attr.class "replay-note replay-dq-note", Attr.attribute "role" "note" ]
+                [ Html.p []
+                    [ Html.strong [] [ Html.text "Disqualified. " ]
+                    , Html.text (why ++ " See ")
+                    , Html.a [ Attr.href "/rules#every-mcdonalds" ] [ Html.text "Rules › Every McDonald’s" ]
+                    , Html.text "."
+                    ]
+                , Html.button
+                    [ Attr.type_ "button"
+                    , Attr.class "replay-dq-close"
+                    , Events.onClick DismissDq
+                    , Attr.attribute "aria-label" "Close"
+                    ]
+                    [ Html.text "×" ]
+                ]
+
+        _ ->
+            Html.text ""
 
 
 viewApp : Model -> Html Msg
