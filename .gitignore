@@ -39,6 +39,7 @@ shoe-deal/*.log
 
 # special projects
 *radio
+*pitch
 
 # elm
 elm-stuff/
