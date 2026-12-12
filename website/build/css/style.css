@@ -164,7 +164,8 @@ button:focus-visible {
   color: var(--ink-1);
 }
 
-.wordmark .kern-fix {
+.wordmark .kern-fix,
+table.records .kern-fix {
   margin-left: var(--kern-fix);
 }
 
@@ -453,6 +454,11 @@ table.records th {
 
 table.records td {
   color: var(--ink-2);
+}
+
+/* Keeps the c of "Mc" small in an uppercased heading: McTROTTER. */
+.lowercase {
+  text-transform: lowercase;
 }
 
 .sr-only {
