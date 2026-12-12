@@ -1370,17 +1370,21 @@ view model =
                 ]
                 [ viewScrubber model.archived model.replay
                 , viewApp model
-                , viewDisqualified model
-                , if Radio.isOn model.radio then
-                    Html.p [ Attr.class "replay-note replay-radio-note", Attr.attribute "role" "status" ]
-                        [ Html.text "Archive: the radio’s audio isn’t kept, so nothing plays. Shown is what was on." ]
+                , -- Pinned over the bottom of the page, stacked so they
+                  -- never overlap (live.html, .replay-notes).
+                  Html.div [ Attr.class "replay-notes" ]
+                    [ viewDisqualified model
+                    , if Radio.isOn model.radio then
+                        Html.p [ Attr.class "replay-note replay-radio-note", Attr.attribute "role" "status" ]
+                            [ Html.text "Archive: the radio’s audio isn’t kept, so nothing plays. Shown is what was on." ]
 
-                  else
-                    Html.text ""
+                      else
+                        Html.text ""
+                    ]
                 ]
 
 
-{-| A disqualified attempt's note, under the scrubber (live.html,
+{-| A disqualified attempt's note, at the bottom right (live.html,
 .replay-dq-note): what happened, and the rule it broke, linked to that rule's
 section. Closable.
 -}

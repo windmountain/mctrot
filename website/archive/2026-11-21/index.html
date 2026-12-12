@@ -377,11 +377,13 @@
     .replay-shell .page-overview .app-top, .replay-shell .page-blog .app-top { top: var(--replay-h); }
     .replay-shell .page-map, .replay-shell .page-timeline, .replay-shell .page-stats {
       height: calc(100vh - var(--replay-h)); height: calc(100dvh - var(--replay-h)); }
-    .replay-note { position: fixed; left: 16px; right: 16px; bottom: calc(var(--stripe-h) + 12px + env(safe-area-inset-bottom)); z-index: 20;
-      max-width: 30rem; margin: 0 auto; padding: 8px 12px; background: #111; color: #f5f5f5;
-      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    /* The disqualified note (viewDisqualified): at the top, under the scrubber, so it never meets the radio note. */
-    .replay-dq-note { bottom: auto; top: calc(var(--replay-h) + 8px); display: flex; gap: 12px; align-items: flex-start; }
+    /* The replay's notes, pinned above the radio and stacked: the disqualified note at the right, the radio's in the middle. */
+    .replay-notes { position: fixed; left: 16px; right: 16px; bottom: calc(var(--stripe-h) + 12px + env(safe-area-inset-bottom)); z-index: 20;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+    .replay-note { box-sizing: border-box; width: 100%; max-width: 30rem; padding: 8px 12px; background: #111; color: #f5f5f5;
+      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; pointer-events: auto; }
+    /* The disqualified note (viewDisqualified): orange, at the bottom right. */
+    .replay-dq-note { align-self: flex-end; max-width: 22rem; display: flex; gap: 12px; align-items: flex-start; background: var(--conflict); color: #000; }
     .replay-dq-note p { margin: 0; flex: 1; }
     .replay-dq-note a { color: inherit; }
     .replay-dq-close { flex: none; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }

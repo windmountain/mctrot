@@ -26,6 +26,7 @@
   --accent: #FFD100;     /* radio stripe, play disc (placeholder) */
   --signal: #DA291C;     /* liked, visited, the actual line, post dots */
   --plan: #999999;       /* the planned line */
+  --conflict: #FF842B;   /* a rule broken: the disqualified note */
 
   /* Spacing: steps of 4 and 8. */
   --space-1: 4px;
