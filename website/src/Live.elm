@@ -205,15 +205,16 @@ type alias Flags =
     -- A replay's line across the top of its bar: "Archived November 23, 2026".
     , archived : String
 
-    -- Why a replayed attempt was disqualified, if it was: what happened,
-    -- and the rule it broke (linked to it), shown in a note over the page
-    -- (viewDisqualified). Nothing: it wasn't.
+    -- Why a replayed attempt was disqualified, if it was: what happened
+    -- (in pieces, any of them linked), and the rule it broke (linked to
+    -- it), shown in a note over the page (viewDisqualified). Nothing: it
+    -- wasn't.
     , disqualified : Maybe Disqualification
     }
 
 
 type alias Disqualification =
-    { reason : String
+    { reason : List { text : String, href : Maybe String }
     , rule : String
     }
 
@@ -1394,11 +1395,22 @@ viewDisqualified model =
         ( Just dq, False ) ->
             Html.div [ Attr.class "replay-note replay-dq-note", Attr.attribute "role" "note" ]
                 [ Html.p []
-                    [ Html.strong [] [ Html.text "Disqualified. " ]
-                    , Html.text (dq.reason ++ " ")
-                    , Html.a [ Attr.href "/rules#every-mcdonalds" ] [ Html.text dq.rule ]
-                    , Html.text "."
-                    ]
+                    (Html.strong [] [ Html.text "Disqualified. " ]
+                        :: List.map
+                            (\piece ->
+                                case piece.href of
+                                    Just href ->
+                                        Html.a [ Attr.href href ] [ Html.text piece.text ]
+
+                                    Nothing ->
+                                        Html.text piece.text
+                            )
+                            dq.reason
+                        ++ [ Html.text " "
+                           , Html.a [ Attr.href "/rules#every-mcdonalds" ] [ Html.text dq.rule ]
+                           , Html.text "."
+                           ]
+                    )
                 , Html.button
                     [ Attr.type_ "button"
                     , Attr.class "replay-dq-close"

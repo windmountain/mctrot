@@ -428,7 +428,12 @@
         title: "McTrot 5 · November 21, 2026",
         archived: "Archived November 23, 2026 · Disqualified",
         disqualified: {
-          reason: "MACY’S (151 W 34th St) was skipped at 8:57 AM.",
+          // In pieces, so "skipped" can link to the post about skipping.
+          reason: [
+            { text: "MACY’S (151 W 34th St) was ", href: null },
+            { text: "skipped", href: base + "/blog#post-cf95dcc7-7b0f-456e-acbf-55e32fd5b79c" },
+            { text: " at 8:57 AM.", href: null }
+          ],
           // Linked to Rules › Every McDonald's.
           rule: "A McDonald’s inside another business must be visited during that business’s open hours"
         }
