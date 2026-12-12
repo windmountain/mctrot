@@ -205,9 +205,16 @@ type alias Flags =
     -- A replay's line across the top of its bar: "Archived November 23, 2026".
     , archived : String
 
-    -- Why a replayed attempt was disqualified, if it was: shown in a note
-    -- over the page (viewDisqualified). Nothing: it wasn't.
-    , disqualified : Maybe String
+    -- Why a replayed attempt was disqualified, if it was: what happened,
+    -- and the rule it broke (linked to it), shown in a note over the page
+    -- (viewDisqualified). Nothing: it wasn't.
+    , disqualified : Maybe Disqualification
+    }
+
+
+type alias Disqualification =
+    { reason : String
+    , rule : String
     }
 
 
@@ -637,7 +644,7 @@ type alias Model =
 
     -- Why the replayed attempt was disqualified, if it was, and whether its
     -- note has been closed (for this visit only).
-    , disqualified : Maybe String
+    , disqualified : Maybe Disqualification
     , dqDismissed : Bool
 
     -- The zoomed-in map gliding back to the red line's tip (followTip),
@@ -1374,17 +1381,18 @@ view model =
 
 
 {-| A disqualified attempt's note, under the scrubber (live.html,
-.replay-dq-note): why, and the rule it broke. Closable.
+.replay-dq-note): what happened, and the rule it broke, linked to that rule's
+section. Closable.
 -}
 viewDisqualified : Model -> Html Msg
 viewDisqualified model =
     case ( model.disqualified, model.dqDismissed ) of
-        ( Just why, False ) ->
+        ( Just dq, False ) ->
             Html.div [ Attr.class "replay-note replay-dq-note", Attr.attribute "role" "note" ]
                 [ Html.p []
                     [ Html.strong [] [ Html.text "Disqualified. " ]
-                    , Html.text (why ++ " See ")
-                    , Html.a [ Attr.href "/rules#every-mcdonalds" ] [ Html.text "Rules › Every McDonald’s" ]
+                    , Html.text (dq.reason ++ " ")
+                    , Html.a [ Attr.href "/rules#every-mcdonalds" ] [ Html.text dq.rule ]
                     , Html.text "."
                     ]
                 , Html.button
