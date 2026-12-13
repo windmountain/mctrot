@@ -38,8 +38,7 @@ off. Finishing deletes it; `abort` deletes it too and undoes nothing.
 Only one run at a time. `recorder` is the devenv script; outside
 `devenv shell`, run `recorder/lifecycle.sh` the same way.
 
-**Up:** code (restore the server if it's gone, bump `SCHEMA_VERSION`,
-`recorder.live` off) → page (`new-attempt`) → route plan → Droplet,
+**Up:** code (restore the server if it's gone, `recorder.live` off) → page (`new-attempt`) → route plan → Droplet,
 Volume and firewall → DNS → install → re-key the secrets for the new
 host key → deploy → accounts (Face ID, Overland, guest email) → radio →
 rehearse, then wipe or dislocate → lock (`recorder.live` on, snapshot) →

@@ -114,7 +114,7 @@ date_of() { echo "${attempt#*/}"; }
 # --- Up: bring the recorder up for an attempt ---------------------------------
 
 up_steps=(
-  "code|the recorder's code is in the repo, with a fresh database and recorder.live off"
+  "code|the recorder's code is in the repo, with recorder.live off"
   "page|the attempt's page"
   "route-plan|the day's route plan"
   "droplet|a Droplet, a Volume and a firewall"
@@ -142,8 +142,7 @@ step_up_code() {
   fi
   local version
   version=$(sed -n 's/^export const SCHEMA_VERSION = \([0-9]*\);/\1/p' "$REC/api/src/schema.ts")
-  say "SCHEMA_VERSION is $version (api/src/schema.ts). Bump it unless it's already been bumped since the last attempt, then commit."
-  pause
+  say "SCHEMA_VERSION is $version (api/src/schema.ts). A new Volume starts with an empty database, so nothing to do."
 }
 
 step_up_page() {
