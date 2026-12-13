@@ -120,8 +120,8 @@
 
   # Walk through an attempt's event lifecycle (recorder/lifecycle.sh):
   # bring the recorder up, or archive the attempt and retire it. Resumable.
-  # Usage: lifecycle up|down <mctrotter>/<date>, lifecycle status|abort
-  scripts.lifecycle.exec = ''
+  # Usage: recorder up|down <mctrotter>/<date>, recorder status|abort
+  scripts.recorder.exec = ''
     exec "$DEVENV_ROOT/recorder/lifecycle.sh" "$@"
   '';
 

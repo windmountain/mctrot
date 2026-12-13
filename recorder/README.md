@@ -26,16 +26,16 @@ phone, a test walk). Steps that can't be undone ask you to type a word
 first.
 
 ```
-lifecycle up zach-rose/2027-01-02     # before: bring it up
-lifecycle down zach-rose/2027-01-02   # after: archive, retire
-lifecycle status                      # how far it got
-lifecycle abort                       # forget the progress
+recorder up zach-rose/2027-01-02     # before: bring it up
+recorder down zach-rose/2027-01-02   # after: archive, retire
+recorder status                      # how far it got
+recorder abort                       # forget the progress
 ```
 
 Progress is kept in `recorder/.lifecycle` (gitignored): stop at any
 point, or let a step fail, and the same command resumes where it left
 off. Finishing deletes it; `abort` deletes it too and undoes nothing.
-Only one run at a time. `lifecycle` is the devenv script; outside
+Only one run at a time. `recorder` is the devenv script; outside
 `devenv shell`, run `recorder/lifecycle.sh` the same way.
 
 **Up:** code (restore the server if it's gone, bump `SCHEMA_VERSION`,
