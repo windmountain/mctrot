@@ -51,3 +51,6 @@ __pycache__/
 # replay archive is exported from, and earlier copies. Never committed.
 recorder/*.sqlite
 recorder/*.sqlite-*
+
+# recorder/lifecycle.sh's progress through an attempt (one laptop's)
+recorder/.lifecycle

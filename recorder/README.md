@@ -19,90 +19,39 @@ and this README need to stay: see "Event lifecycle".
 
 ## Event lifecycle
 
-Each attempt goes through the same steps. Commands are run from the repo
-root in `devenv shell` unless they say `cd recorder`. I (Claude) never
-push; Zach pushes, and Netlify deploys the site from main.
+Each attempt goes through the same steps, and `lifecycle.sh` walks
+through them: it runs the steps that are commands and prints and waits on
+the ones that need a person (the DigitalOcean and Namecheap consoles, the
+phone, a test walk). Steps that can't be undone ask you to type a word
+first.
 
-### Before: bring it up
+```
+recorder/lifecycle.sh up zach-rose/2027-01-02     # before: bring it up
+recorder/lifecycle.sh down zach-rose/2027-01-02   # after: archive, retire
+recorder/lifecycle.sh status                      # how far it got
+recorder/lifecycle.sh abort                       # forget the progress
+```
 
-1. **Code.** If `recorder/` is only `export/` and this README, restore
-   the server: `git checkout <sha> -- recorder` (the "full recorder at"
-   commit noted at the end of this section). Bump `SCHEMA_VERSION`
-   (`api/src/schema.ts`) for a fresh database, and check that
-   `recorder.live = false` (`host/configuration.nix`).
-2. **Page.** `new-attempt "<McTrotter>" <YYYY-MM-DD> "<attempt name>"`
-   makes `website/<mctrotter>/<date>/index.html` (live mode: `archive:
-   null`), its `_redirects` line and its sitemap entry. Build, look at it,
-   and commit.
-3. **Route plan.** Set the simulator to the day and start time, download
-   the GPX, and save it as `recorder/route-plan.gpx`.
-4. **Droplet, Volume, firewall, DNS:** "The real server" below. The
-   Volume must be named `recorder-data`. Point the `recorder` A (and AAAA)
-   record at the new IP, with a 5-minute TTL; the `api`, `radio` and
-   `media` CNAMEs stay as they are.
-5. **Install:** `cd recorder && nix run .#install -- <ip>`, then
-   `ssh-keygen -R <ip>`.
-6. **Re-key the secrets** for the new machine's host key (see "Secrets"):
-   `ssh-keyscan -t ed25519 <ip> | ssh-to-age` (in `nix develop`), replace
-   `&recorder` in `.sops.yaml`, run `sops updatekeys secrets/recorder.yaml`,
-   commit, then `nix run .#deploy`. Check with
-   `curl https://api.mctrot.nyc/health`: the version should be the
-   deployed commit.
-7. **Accounts.** Re-add Face ID at `api.mctrot.nyc/post` (passkeys live
-   in the database, which is new). Check that Overland still sends to
-   the same URL and token, and that a guest sign-in email arrives
-   (Mailgun).
-8. **Radio.** Make the show (see "Making and uploading the show") with
-   `--date <the day>`, then `scp` it to `/var/lib/mctrot/station/`.
-9. **Rehearse.** Take a test walk with Visit taps, a photo and a voice
-   note, and listen to the radio. Then `nix run .#dislocate` or
-   `nix run .#wipe`.
-10. **Lock it.** Take a Volume snapshot, set `recorder.live = true`,
-    commit, and deploy.
-11. **Point /live at it** (the morning of): in `website/_redirects`,
-    replace `/live/*  /live.html  200` with forced 302s, which apply even
-    though `live.html` exists:
-    ```
-    /live    /<mctrotter>/<date>         302!
-    /live/*  /<mctrotter>/<date>/:splat  302!
-    ```
-    Build, commit, push.
+Progress is kept in `recorder/.lifecycle` (gitignored): stop at any
+point, or let a step fail, and the same command resumes where it left
+off. Finishing deletes it; `abort` deletes it too and undoes nothing.
+Only one run at a time.
 
-### After: archive it, then retire it
+**Up:** code (restore the server if it's gone, bump `SCHEMA_VERSION`,
+`recorder.live` off) → page (`new-attempt`) → route plan → Droplet,
+Volume and firewall → DNS → install → re-key the secrets for the new
+host key → deploy → accounts (Face ID, Overland, guest email) → radio →
+rehearse, then wipe or dislocate → lock (`recorder.live` on, snapshot) →
+point `/live` at the attempt (forced `302!`s in `website/_redirects`).
 
-1. **Snapshot** the Volume.
-2. **Download** a consistent copy of the database and the media:
-   ```
-   ssh root@recorder.mctrot.nyc 'sqlite3 /var/lib/mctrot/db/recorder.sqlite ".backup /tmp/final.sqlite"'
-   scp root@recorder.mctrot.nyc:/tmp/final.sqlite recorder/<mctrotter>-<date>-prod.sqlite
-   rsync -a root@recorder.mctrot.nyc:/var/lib/mctrot/media/ recorder/<mctrotter>-<date>-media/
-   ```
-   (`recorder/*.sqlite` is gitignored; the paths are `host/api.nix`'s.)
-3. **Dump what the replay needs** into
-   `recorder/export/<mctrotter>/<date>/`: `recorded.json` from the
-   database (points, visit taps, posts, weather, approved comments,
-   likes: no emails, battery or speed), the route plan as JSON
-   (`nix run .#route-plan -- route-plan.gpx`), the radio's
-   `program.json` as `radio-program.json`, and `skips.json` if any
-   McDonald's were skipped. (`recorded.json` for 2026-11-21 was dumped by
-   hand: see `export/db.ts` for its shape.)
-4. **Export:** `export-archive <mctrotter>/<date>` writes
-   `website/<mctrotter>/<date>/archive.json`. Copy the posts' media it
-   lists into `website/<mctrotter>/<date>/media/`.
-5. **Flip the page to a replay:** in its `index.html`, set
-   `archive: "archive.json"` and `archived: "Archived <date>"` (and
-   `disqualified`, if so), and give it its own description and `og.png`
-   (McTrot 5's are the model). The address stays the same.
-6. **/live back to the message:** restore `/live/*  /live.html  200` in
-   `_redirects`, and point `website/live.html` at the replay. Add the
-   attempt to `website/results.html`. Build, commit, push, and check the
-   replay.
-7. **Retire the machine** (irreversible: confirm first): delete the
-   Droplet and the Volume. Keep the last snapshot for a while. Leave DNS
-   or remove the `recorder` record.
-8. **Clear the server code** out of `recorder/` again, as `d723327` did,
-   keeping `export/` and this README. Note the last commit with the full
-   recorder below.
+**Down:** snapshot → download the database and media → dump the replay's
+ingredients into `export/<mctrotter>/<date>/` → `export-archive` → make
+the page its replay (`archive: "archive.json"`, same address) → `/live`
+back to the message → publish → delete the Droplet and Volume → clear the
+server code out of `recorder/`, keeping `export/`, this README and
+`lifecycle.sh`.
+
+Claude never pushes: commits and pushes are yours.
 
 Full recorder at: `12fa38c` (McTrot 5). Update this after each attempt.
 
