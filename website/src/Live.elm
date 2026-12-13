@@ -6,14 +6,14 @@ afterwards.
 Live, it polls the recorder's `GET /live` (recorder/api/src/live.ts;
 contract in recorder/api/live.schema.json) every 15 seconds. With an
 `archive` flag, it's the replay of a finished event instead
-(mctrot.nyc/archive/2026-11-21, website/archive/2026-11-21/index.html):
+(mctrot.nyc/zach-rose/2026-11-21, website/zach-rose/2026-11-21/index.html):
 no recorder, one JSON file (recorder/export/export-archive.ts) holding
 everything /live showed and when, and a scrubber over the page that sets
 the moment shown. Every view is drawn from what /live would have
 answered then (see REPLAY).
 
 One program for five addresses under the page's own (the `base` flag,
-e.g. "/archive/2026-11-21"), routed here (Netlify serves the page for all
+e.g. "/zach-rose/2026-11-21"), routed here (Netlify serves the page for all
 of them; website/_redirects):
 
   - the base: everything on one page
@@ -100,12 +100,14 @@ type Route
     | StatsTab
 
 
-{-| Where the page is (`base`: its address, e.g. "/archive/2026-11-21"),
-and the overview's title (e.g. "McTrot 5 · November 21, 2026"); the views
-are "McTrot 5 · Map" and so on.
+{-| Where the page is (`base`: its address, /<mctrotter>/<date>, e.g.
+"/zach-rose/2026-11-21"), the attempt's name, which its McTrotter gave it
+(`name`, e.g. "McTrot 5"), and the overview's title (e.g. "McTrot 5 ·
+November 21, 2026"); the views are "McTrot 5 · Map" and so on.
 -}
 type alias Site =
     { base : String
+    , name : String
     , title : String
     }
 
@@ -144,7 +146,7 @@ titleOf : Site -> Route -> String
 titleOf site route =
     case List.filter (\( r, _, _ ) -> r == route) tabs of
         ( _, label, _ ) :: _ ->
-            "McTrot 5 · " ++ label
+            site.name ++ " · " ++ label
 
         [] ->
             site.title
@@ -198,8 +200,10 @@ type alias Flags =
     -- The archive's JSON, to replay a finished event; Nothing: live.
     , archive : Maybe String
 
-    -- The page's address, and the overview's title (see Site).
+    -- The page's address, the attempt's name, and the overview's title
+    -- (see Site).
     , base : String
+    , name : String
     , title : String
 
     -- A replay's line across the top of its bar: "Archived November 23, 2026".
@@ -367,7 +371,7 @@ type Match
     | Pending
     | Unmatched
       -- Not open (Rules: may skip ordering), so passed by: done, but
-      -- nothing eaten. Only from an archive (recorder/export/skips-*.json).
+      -- nothing eaten. Only from an archive (recorder/export/<mctrotter>/<date>/skips.json).
     | Skipped String
 
 
@@ -717,7 +721,7 @@ init flags =
             routeFromPath site flags.path
 
         site =
-            { base = flags.base, title = flags.title }
+            { base = flags.base, name = flags.name, title = flags.title }
 
         ( guests, guestsCmd ) =
             Guests.init flags.api flags.hash
@@ -1560,13 +1564,14 @@ viewApp model =
         ]
 
 
-{-| The title, back to the overview, and "Sign out" at the right while a
-guest is signed in.
+{-| The attempt's name, back to the overview, and "Sign out" at the right
+while a guest is signed in. "McTrot" in it is written as the wordmark is,
+McTROT.
 -}
 viewHeader : Model -> Html Msg
 viewHeader model =
     Html.header [ Attr.class "app-header" ]
-        [ Html.h1 [ Attr.class "app-title" ] [ link model.site Overview [] [ Html.text "McTROT 5" ] ]
+        [ Html.h1 [ Attr.class "app-title" ] [ link model.site Overview [] [ Html.text (String.replace "McTrot" "McTROT" model.site.name) ] ]
         , Html.map GuestsMsg (Guests.viewSignOut model.guests)
         ]
 

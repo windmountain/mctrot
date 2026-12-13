@@ -3,7 +3,7 @@
 The recorder was the temporary server behind McTrot 5 (November 21, 2026):
 a bundle of services that ran for the event and was then switched off.
 What it recorded is now the replay at
-[mctrot.nyc/archive/2026-11-21](https://mctrot.nyc/archive/2026-11-21).
+[mctrot.nyc/zach-rose/2026-11-21](https://mctrot.nyc/zach-rose/2026-11-21).
 
 ## What it was
 
@@ -50,7 +50,7 @@ Open-Meteo's free API, which needs no account.)
 
 - `export/`: the archive export, `export-archive.ts`, which turns what
   the recorder recorded into the replay's data
-  (`website/archive/2026-11-21/archive.json`). Beside it are trimmed copies
+  (`website/zach-rose/2026-11-21/archive.json`). Beside it are trimmed copies
   of the server code it reuses, so the replay agrees with what `/live`
   showed. Its ingredients are here too:
   - `recorded.json`: what the recorder recorded (GPS points, check-in taps,

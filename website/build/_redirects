@@ -1,9 +1,18 @@
-# Netlify: /live's old views (/live/map, /live/blog, /live/timeline,
-# /live/stats) all show live.html, which points to the replay. 200: serve
-# it there, without a redirect.
+# Netlify. An attempt lives at /<mctrotter>/<date> (website/<mctrotter>/
+# <date>/index.html): live on the day, the replay afterwards, at the same
+# address. Its views (…/map, …/blog, …/timeline, …/stats) are the same
+# page, which routes them itself (src/Live.elm). 200: serve it there,
+# without a redirect. Its archive.json, og.png and media/ are real files,
+# which a rewrite never shadows. Rules apply in order: first match wins.
+
+# McTrot 5's replay was at /archive/2026-11-21 until December 2026.
+/archive/2026-11-21    /zach-rose/2026-11-21         301
+/archive/2026-11-21/*  /zach-rose/2026-11-21/:splat  301
+
+# /live's old views (/live/map, /live/blog, /live/timeline, /live/stats)
+# all show live.html, which points to the attempts. On an attempt's day,
+# these become 302s to it (recorder/README.md, "Event lifecycle").
 /live/*  /live.html  200
 
-# The McTrot 5 replay (archive/2026-11-21/index.html) routes its own views
-# too (/archive/2026-11-21/map, /blog, /timeline, /stats). Its archive.json,
-# og.png and media/ are real files there, which a rewrite never shadows.
-/archive/2026-11-21/*  /archive/2026-11-21/index.html  200
+# Attempts (new-attempt adds a line here).
+/zach-rose/2026-11-21/*  /zach-rose/2026-11-21/index.html  200

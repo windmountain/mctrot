@@ -20,12 +20,20 @@ for page in *.html; do
 done
 
 cp -R css geo sim build/
-# The McTrot 5 replay: its page, archive.json, og.png and media/
-# (made by export-archive; see src/Live.elm). Only these, by name: nothing
-# else in the folder is meant for the site.
-mkdir -p build/archive/2026-11-21
-cp archive/2026-11-21/index.html archive/2026-11-21/archive.json archive/2026-11-21/og.png build/archive/2026-11-21/
-cp -R archive/2026-11-21/media build/archive/2026-11-21/
+# Attempts, at /<mctrotter>/<date> (e.g. zach-rose/2026-11-21; made by
+# new-attempt): each one's page, and once it's over, the replay's
+# archive.json, og.png and media/ (made by export-archive; see
+# src/Live.elm). Only these, by name: nothing else in the folder (og.svg)
+# is meant for the site.
+attempts=(*/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9])
+for attempt in "${attempts[@]}"; do
+  mkdir -p "build/$attempt"
+  cp "$attempt/index.html" "build/$attempt/"
+  for file in archive.json og.png; do
+    if [ -f "$attempt/$file" ]; then cp "$attempt/$file" "build/$attempt/"; fi
+  done
+  if [ -d "$attempt/media" ]; then cp -R "$attempt/media" "build/$attempt/"; fi
+done
 mkdir -p build/live-share
 cp live-share/og.png build/live-share/
 cp favicon.svg favicon.ico favicon-16.png favicon-32.png favicon-48.png \
@@ -47,11 +55,12 @@ compile MegaSearch mega-search
 compile MegaSearchWorker mega-search-worker-elm
 compile Live live
 
-# The replay's (and /live's) scripts and stylesheets get their contents'
+# The attempts' (and /live's) scripts and stylesheets get their contents'
 # fingerprint in the address (/js/live.js?v=3f9a…), so a browser never
 # runs a stale copy it kept from before a change: a changed file has a new
 # address.
-for page in build/archive/2026-11-21/index.html build/live.html; do
+for page in "${attempts[@]/#/build/}" build/live.html; do
+  [ "$page" = build/live.html ] || page="$page/index.html"
   for asset in js/live.js js/pair-player.js css/style.css; do
     hash=$(shasum -a 256 "build/$asset" | cut -c1-10)
     sed -i.bak "s|\"/$asset\"|\"/$asset?v=$hash\"|" "$page"
