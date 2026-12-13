@@ -113,28 +113,30 @@
     echo "Watching website/ and rebuilding on save. Ctrl-C to stop."
     # entr -d also stops when a file is added, so the list is found again.
     while true; do
-      find website/src website/css website/js website/*.html website/_redirects -type f \
+      find website/src website/css website/js website/*.html website/*/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/index.html website/_redirects -type f \
         | entr -dnp bash website/build.sh || true
     done
   '';
 
-  # Export McTrot 5's database as one JSON file for the replay page
+  # Export an attempt's recording as one JSON file for its replay page
   # (recorder/export/export-archive.ts), with sizes by section and the
-  # media files it references. Its ingredients are all in recorder/export/:
-  # recorded.json (GPS, posts, weather and the rest, dumped from the event's
-  # database), the route plan, the radio program and the skips. Plain Node:
-  # no packages, no database, no recorder (it's gone; see
-  # recorder/README.md).
-  # Usage: export-archive [out.json]
-  #   (default website/archive/2026-11-21/archive.json, the archive page's
-  #   data, beside its photos in media/)
+  # media files it references. Its ingredients are in
+  # recorder/export/<mctrotter>/<date>/: recorded.json (GPS, posts, weather
+  # and the rest, dumped from the event's database), the route plan, the
+  # radio program and the skips. Plain Node: no packages, no database, no
+  # recorder (see recorder/README.md).
+  # Usage: export-archive <mctrotter>/<date> [out.json]
+  #   e.g. export-archive zach-rose/2026-11-21 (default out.json:
+  #   website/<mctrotter>/<date>/archive.json, the attempt page's data,
+  #   beside its photos in media/)
   scripts.export-archive.exec = ''
     set -euo pipefail
+    attempt="''${1:?usage: export-archive <mctrotter>/<date> [out.json]}"
     # A relative out.json is from where the script was run.
-    out="''${1:-$DEVENV_ROOT/website/archive/2026-11-21/archive.json}"
+    out="''${2:-$DEVENV_ROOT/website/$attempt/archive.json}"
     case "$out" in /*) ;; *) out="$PWD/$out" ;; esac
     exec node --experimental-strip-types --disable-warning=ExperimentalWarning \
-      "$DEVENV_ROOT/recorder/export/export-archive.ts" "$out"
+      "$DEVENV_ROOT/recorder/export/export-archive.ts" "$attempt" "$out"
   '';
 
   # Interactively name (or rename) locations, then save every nickname to

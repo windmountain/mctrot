@@ -1,28 +1,32 @@
-// Export McTrot 5's database as one JSON file for the replay page
-// (website/archive/2026-11-21/archive.json): everything /live showed, each
+// Export an attempt's recording as one JSON file for its replay page
+// (website/<mctrotter>/<date>/archive.json, e.g. zach-rose/2026-11-21,
+// McTrot 5): everything /live showed, each
 // item with its own time, so the page can work out what /live would have
 // shown at any moment by filtering.
 //
 // It reuses the server's own code (track simplification, visit matching,
 // posts, weather, sky, sun, radio: trimmed copies here, beside it), run
 // once over the whole day, so the replay agrees with what /live showed.
-// The server itself is gone (see ../README.md); this and its ingredients
-// are what's left of it:
+// The server runs only around an attempt (see ../README.md); this and each
+// attempt's ingredients, in <mctrotter>/<date>/ here, are what's left of it:
 //
 //   recorded.json     what it recorded: GPS points, check-in taps, posts,
 //       weather readings, guests' approved comments and likes (dumped from
-//       the event's redacted database, recorder-redacted-2026-11-21.sqlite,
-//       which isn't needed any more; see db.ts)
+//       the event's redacted database; see db.ts)
 //   route-plan.json   the plan the server used, made from route-plan.gpx
 //   radio-program.json  the radio's program (what was on when)
-//   skips-2026-11-21.json  McDonald's skipped because they weren't open,
+//   skips.json        (optional) McDonald's skipped because they weren't open,
 //       which /post had no button for; each becomes a "skipped" check-in
 //       at its store, replacing any unmatched tap within DOUBLE_TAP_MS of
 //       it (a Check In pressed for want of Skip)
 //
-// Run with the repo's devenv: `export-archive [out.json]`, or
+// Run with the repo's devenv: `export-archive <mctrotter>/<date> [out.json]`,
+// or
 //
-//   node --experimental-strip-types recorder/export/export-archive.ts [out.json]
+//   node --experimental-strip-types recorder/export/export-archive.ts zach-rose/2026-11-21 [out.json]
+//
+// out.json defaults to the attempt's page folder,
+// website/<mctrotter>/<date>/archive.json.
 //
 // Node 22 or later; no packages (node:sqlite holds recorded.json while the
 // server's queries run). Each ingredient can be swapped with an
@@ -33,7 +37,7 @@
 // guest emails, sessions and codes; passkeys; jobs; battery, speed and
 // server receive times of points; hidden or failed posts; weather's raw
 // replies.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -57,11 +61,18 @@ const SKY_STEP_MS = 5 * 60_000;
 const WEATHER_LEAD_MS = 60 * 60_000;
 
 const here = dirname(fileURLToPath(import.meta.url));
-const recordedPath = process.env.ARCHIVE_RECORDED ?? join(here, "recorded.json");
-const planPath = process.env.ARCHIVE_PLAN ?? join(here, "route-plan.json");
-const programPath = process.env.ARCHIVE_PROGRAM ?? join(here, "radio-program.json");
-const skipsPath = process.env.ARCHIVE_SKIPS ?? join(here, "skips-2026-11-21.json");
-const outPath = process.argv[2] ?? join(here, "..", "..", "website", "archive", "2026-11-21", "archive.json");
+const attempt = process.argv[2] ?? "";
+if (!/^[a-z0-9]+(-[a-z0-9]+)*\/\d{4}-\d{2}-\d{2}$/.test(attempt)) {
+  console.error("usage: export-archive <mctrotter>/<date> [out.json]   e.g. zach-rose/2026-11-21");
+  process.exit(2);
+}
+const inputs = join(here, attempt);
+const recordedPath = process.env.ARCHIVE_RECORDED ?? join(inputs, "recorded.json");
+const planPath = process.env.ARCHIVE_PLAN ?? join(inputs, "route-plan.json");
+const programPath = process.env.ARCHIVE_PROGRAM ?? join(inputs, "radio-program.json");
+const defaultSkips = join(inputs, "skips.json");
+const skipsPath = process.env.ARCHIVE_SKIPS ?? (existsSync(defaultSkips) ? defaultSkips : "");
+const outPath = process.argv[3] ?? join(here, "..", "..", "website", attempt, "archive.json");
 
 const recorded = readRecorded(recordedPath);
 const db: Db = openRecorded(recorded);
