@@ -5,10 +5,11 @@
 # runs; steps that need a person (consoles, a phone, a walk) it prints and
 # waits on. Over time, more steps can become commands.
 #
-#   recorder/lifecycle.sh up <mctrotter>/<date>     e.g. zach-rose/2027-01-02
-#   recorder/lifecycle.sh down <mctrotter>/<date>
-#   recorder/lifecycle.sh status
-#   recorder/lifecycle.sh abort
+#   lifecycle up <mctrotter>/<date>     e.g. zach-rose/2027-01-02 (devenv;
+#                                       or recorder/lifecycle.sh, the same)
+#   lifecycle down <mctrotter>/<date>
+#   lifecycle status
+#   lifecycle abort
 #
 # Progress is kept in one file, recorder/.lifecycle (gitignored): which
 # run, which attempt, the answers given (the Droplet's IP), and the steps
@@ -365,8 +366,9 @@ step_down_clear() {
 # --- Commands -----------------------------------------------------------------
 
 usage() {
-  say "usage: recorder/lifecycle.sh up|down <mctrotter>/<date>" \
-    "       recorder/lifecycle.sh status|abort"
+  say "usage: lifecycle up|down <mctrotter>/<date>" \
+    "       lifecycle status|abort" \
+    "(lifecycle is the devenv script; or run recorder/lifecycle.sh)"
   exit 2
 }
 
@@ -376,7 +378,7 @@ case "${1:-}" in
     want=$1 for=${2:-}
     [[ "$for" =~ ^[a-z0-9]+(-[a-z0-9]+)*/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || usage
     if [ -f "$STATE" ] && { [ "$direction" != "$want" ] || [ "$attempt" != "$for" ]; }; then
-      say "${red}A '$direction' for $attempt is in progress.${off} Finish it, or: recorder/lifecycle.sh abort"
+      say "${red}A '$direction' for $attempt is in progress.${off} Finish it, or: lifecycle abort"
       exit 1
     fi
     if [ -f "$STATE" ]; then

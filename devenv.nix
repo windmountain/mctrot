@@ -118,6 +118,13 @@
     done
   '';
 
+  # Walk through an attempt's event lifecycle (recorder/lifecycle.sh):
+  # bring the recorder up, or archive the attempt and retire it. Resumable.
+  # Usage: lifecycle up|down <mctrotter>/<date>, lifecycle status|abort
+  scripts.lifecycle.exec = ''
+    exec "$DEVENV_ROOT/recorder/lifecycle.sh" "$@"
+  '';
+
   # Start a McTrot attempt's page at mctrot.nyc/<mctrotter>/<date>: live
   # on the day, its replay afterwards (scripts/new_attempt.mjs; see
   # recorder/README.md, "Event lifecycle").
