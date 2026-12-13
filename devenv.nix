@@ -118,6 +118,14 @@
     done
   '';
 
+  # Start a McTrot attempt's page at mctrot.nyc/<mctrotter>/<date>: live
+  # on the day, its replay afterwards (scripts/new_attempt.mjs; see
+  # recorder/README.md, "Event lifecycle").
+  # Usage: new-attempt "<McTrotter>" <YYYY-MM-DD> "<attempt name>"
+  scripts.new-attempt.exec = ''
+    exec node "$DEVENV_ROOT/scripts/new_attempt.mjs" "$@"
+  '';
+
   # Export an attempt's recording as one JSON file for its replay page
   # (recorder/export/export-archive.ts), with sizes by section and the
   # media files it references. Its ingredients are in
