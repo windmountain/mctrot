@@ -157,7 +157,7 @@ step_up_page() {
 }
 
 step_up_route_plan() {
-  say "In the simulator, set the day to $(date_of) and the start time, download the GPX, and save it as recorder/route-plan.gpx. Commit it."
+  say "In the simulator, set the day to $(date_of) and the start time, download the GPX, and save it as recorder/route-plan.gpx, then commit it in git (the deploy builds from git)."
   pause
   if ! grep -q "<time>$(date_of)T" "$REC/route-plan.gpx"; then
     say "${red}recorder/route-plan.gpx has no times on $(date_of): is it still an old plan?${off}"
