@@ -290,8 +290,9 @@ h1 .line-2 {
   letter-spacing: 0.06em;
 }
 
-/* On narrow screens it shrinks and sits in the space above the
-   headline, which drops to make room. */
+/* On narrow screens the headline sits close under the header. When the
+   callout is showing, it shrinks and sits in the space above the headline,
+   which drops to make room. */
 @media (max-width: 900px) {
   .live-callout {
     top: 0.25rem;
@@ -305,6 +306,10 @@ h1 .line-2 {
   }
 
   .home .hero {
+    padding-top: 2.5rem;
+  }
+
+  .home .live-callout:not([hidden]) ~ .hero {
     padding-top: 8rem;
   }
 }
