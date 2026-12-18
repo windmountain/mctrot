@@ -19,6 +19,9 @@ for page in *.html; do
   cp "$page" build/
 done
 
+# The Results page's RSS feed, made from its table (see the script).
+node ../scripts/results_feed.mjs results.html build/results.xml
+
 cp -R css geo sim build/
 # Attempts, at /<mctrotter>/<date> (e.g. zach-rose/2026-11-21; made by
 # new-attempt): each one's page, and once it's over, the replay's
