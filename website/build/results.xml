@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>McTrot Results</title>
+    <link>https://mctrot.nyc/results.html</link>
+    <description>The McTrot record, by attempt: elapsed time, finish date, and McTrotter.</description>
+    <language>en-us</language>
+    <atom:link href="https://mctrot.nyc/results.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Zach Rose: DQ 9h 47m</title>
+      <link>https://mctrot.nyc/zach-rose/2026-11-21/</link>
+      <guid isPermaLink="false">zach-rose/2026-11-21</guid>
+      <pubDate>Sat, 21 Nov 2026 00:00:00 -0500</pubDate>
+      <description>Zach Rose finished on November 21, 2026: DQ 9h 47m.</description>
+    </item>
+    <item>
+      <title>Zach Rose: 13h</title>
+      <link>https://mctrot.nyc/results.html</link>
+      <guid isPermaLink="false">zach-rose/2025-11-22</guid>
+      <pubDate>Sat, 22 Nov 2025 00:00:00 -0500</pubDate>
+      <description>Zach Rose finished on November 22, 2025: 13h.</description>
+    </item>
+    <item>
+      <title>Zach Rose: 15h</title>
+      <link>https://mctrot.nyc/results.html</link>
+      <guid isPermaLink="false">zach-rose/2024-11-22</guid>
+      <pubDate>Fri, 22 Nov 2024 00:00:00 -0500</pubDate>
+      <description>Zach Rose finished on November 22, 2024: 15h.</description>
+    </item>
+    <item>
+      <title>Zach Rose: 23h 45m</title>
+      <link>https://mctrot.nyc/results.html</link>
+      <guid isPermaLink="false">zach-rose/2023-12-01</guid>
+      <pubDate>Fri, 01 Dec 2023 00:00:00 -0500</pubDate>
+      <description>Zach Rose finished on December 1, 2023: 23h 45m.</description>
+    </item>
+    <item>
+      <title>Zach Rose: Just under 24h</title>
+      <link>https://mctrot.nyc/results.html</link>
+      <guid isPermaLink="false">zach-rose/2022-11-24</guid>
+      <pubDate>Thu, 24 Nov 2022 00:00:00 -0500</pubDate>
+      <description>Zach Rose finished on November 24, 2022: Just under 24h.</description>
+    </item>
+  </channel>
+</rss>
