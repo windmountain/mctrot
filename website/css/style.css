@@ -192,7 +192,6 @@ nav[aria-label="Primary"] a:focus-visible {
 
 nav[aria-label="Primary"] a[aria-current="page"] {
   color: var(--ink-1);
-  font-weight: 700;
   border-bottom-color: var(--ink-1);
 }
 
