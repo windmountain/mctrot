@@ -14,7 +14,11 @@
     secrets.ingest-token = { };
     # Signs the upload page's session cookie (api/src/session.ts).
     secrets.session-secret = { };
-    # Sends guests' sign-in codes (api/src/guests/mail.ts).
+    # Sends guests' sign-in codes (api/src/guests/mail.ts), and downloads
+    # receipt emails Mailgun stored (api/src/receipts/mailgun.ts).
     secrets.mailgun-api-key = { };
+    # Checks that calls to POST /receipts/mailgun are Mailgun's: the "HTTP
+    # webhook signing key" in Mailgun's control panel, not the API key.
+    secrets.mailgun-webhook-key = { };
   };
 }

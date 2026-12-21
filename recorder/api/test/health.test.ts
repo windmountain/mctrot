@@ -13,7 +13,7 @@ test("GET /health reports version, uptime, database and secrets", async () => {
   assert.equal(body.database.ok, true);
   assert.equal(body.database.schemaVersion, SCHEMA_VERSION);
   assert.match(body.database.sqlite, /^3\./);
-  assert.deepEqual(body.secrets, { ingestToken: true, sessionSecret: true });
+  assert.deepEqual(body.secrets, { ingestToken: true, sessionSecret: true, mailgunWebhookKey: true });
 });
 
 test("GET /health is 503 when the database is unusable", async () => {

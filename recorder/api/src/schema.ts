@@ -2,7 +2,7 @@
 // has to live for one event, so when this changes, bump SCHEMA_VERSION and
 // the API starts over with an empty database (see openDb). Once
 // `recorder.live` is on (host/configuration.nix), it refuses to instead.
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export const SCHEMA = `
   -- Every location fix from the phone, keyed by the phone's timestamp so
@@ -106,5 +106,38 @@ export const SCHEMA = `
     error text,
     created_at integer not null,
     updated_at integer not null
+  ) strict;
+
+  -- McDonald's receipt emails (src/receipts/), one per Message-ID, only
+  -- ones McDonald's really signed. The raw email stays on the box in the
+  -- receipts folder and is never exported; nothing about payment is kept
+  -- here. A receipt that couldn't be read is kept as 'failed' with why, to
+  -- read again after a fix. Which visit it belongs to is worked out on
+  -- read, like visits themselves.
+  create table receipts (
+    id text primary key,           -- the email's Message-ID
+    recipient text not null,       -- mcd-<slug>@mctrot.nyc
+    sent_at integer not null,      -- ms since epoch, the email's Date
+    received_at integer not null,  -- ms since epoch, server clock
+    status text not null check (status in ('parsed', 'failed')),
+    error text,
+    store_name text,               -- e.g. NYC-4040 BROADWY
+    store_street text,             -- e.g. 4040 BROADWAY & 170
+    store_phone text,              -- digits only
+    merchant_id text,              -- e.g. MCD-US-3095
+    subtotal_cents integer,
+    tax_cents integer,
+    total_cents integer,
+    raw_path text not null         -- the .eml, under the receipts folder
+  ) strict;
+
+  create table receipt_items (
+    receipt_id text not null references receipts (id) on delete cascade,
+    line integer not null,         -- 0, 1, 2… in the receipt's order
+    name text not null,
+    qty integer not null,
+    price_cents integer not null,  -- for the whole line
+    notes text not null default '[]', -- JSON array of rows printed under it
+    primary key (receipt_id, line)
   ) strict;
 `;

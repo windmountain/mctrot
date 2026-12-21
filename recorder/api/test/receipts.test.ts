@@ -1,14 +1,8 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { dkimSign } from "mailauth";
 import { parseReceiptEmail } from "../src/receipts/parse.ts";
-import { MCDONALDS_DOMAIN, verifyFromMcDonalds, type Resolver } from "../src/receipts/verify.ts";
-
-// A real mobile order receipt, with the card's last four and the email
-// addresses changed. It came through Apple's Hide My Email relay.
-const RELAYED = readFileSync(new URL("./fixtures/receipts/Thanks for placing a mobile order!.eml", import.meta.url), "latin1");
+import { MCDONALDS_DOMAIN, verifyFromMcDonalds } from "../src/receipts/verify.ts";
+import { direct, OTHER, RELAYED, resolver, SELECTOR, signed } from "./receipt-helpers.ts";
 
 test("reads the store, items and totals from a mobile order receipt", async () => {
   const parsed = await parseReceiptEmail(RELAYED);
@@ -47,47 +41,7 @@ test("refuses an email that isn't a receipt", async () => {
   assert.deepEqual(await parseReceiptEmail(mail), { ok: false, error: "not a mobile order receipt" });
 });
 
-// --- Is it from McDonald's? Our own key stands in for theirs.
-
-const SELECTOR = "test";
-
-function keyPair() {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  return {
-    privateKey: privateKey.export({ type: "pkcs8", format: "pem" }) as string,
-    record: `v=DKIM1; k=rsa; p=${publicKey.export({ type: "spki", format: "der" }).toString("base64")}`,
-  };
-}
-const MCD = keyPair();
-const OTHER = keyPair();
-
-// DNS that knows one key: McDonald's test selector.
-const resolver: Resolver = async (name, rrtype) => {
-  if (rrtype === "TXT" && name === `${SELECTOR}._domainkey.${MCDONALDS_DOMAIN}`) return [[MCD.record]];
-  throw Object.assign(new Error(`no ${rrtype} for ${name}`), { code: "ENOTFOUND" });
-};
-
-// The receipt as it would arrive at mcd-<slug>@mctrot.nyc without Apple's
-// relay: McDonald's own From, none of the relay's headers.
-function direct(from = "McDonald's Account Services <DoNotReply_US@us.mcdonalds.com>"): string {
-  const split = RELAYED.indexOf("\r\n\r\n");
-  const head = RELAYED.slice(0, split);
-  const body = RELAYED.slice(split + 4);
-  const keep = ["Date", "Subject", "Message-ID", "MIME-Version", "Content-Type", "Content-Transfer-Encoding"];
-  const kept = head
-    .split(/\r\n(?![ \t])/)
-    .filter((h) => keep.some((k) => h.toLowerCase().startsWith(`${k.toLowerCase()}:`)));
-  return [`From: ${from}`, "To: mcd-zach-rose@mctrot.nyc", ...kept].join("\r\n") + "\r\n\r\n" + body;
-}
-
-async function signed(message: string, domain = MCDONALDS_DOMAIN, privateKey = MCD.privateKey): Promise<string> {
-  const { signatures, errors } = await dkimSign(message, {
-    canonicalization: "relaxed/simple",
-    signatureData: [{ signingDomain: domain, selector: SELECTOR, privateKey }],
-  });
-  assert.deepEqual(errors, []);
-  return signatures + message;
-}
+// --- Is it from McDonald's? Our own key stands in for theirs (receipt-helpers.ts).
 
 test("accepts a receipt McDonald's signed", async () => {
   const mail = await signed(direct());

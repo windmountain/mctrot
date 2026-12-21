@@ -5,6 +5,7 @@ import { buildApp } from "../src/app.ts";
 import { openDb } from "../src/db.ts";
 import type { Mail } from "../src/guests/mail.ts";
 import type { RoutePlan } from "../src/plan.ts";
+import { fakeMailgun, MAILGUN_API_KEY, resolver, WEBHOOK_KEY } from "./receipt-helpers.ts";
 
 export const TOKEN = "test-token";
 export const auth = { authorization: `Bearer ${TOKEN}` };
@@ -29,6 +30,9 @@ export async function setup({ ingestToken }: { ingestToken?: string } = { ingest
   const { db } = openDb(":memory:");
   const mail: Mail[] = [];
   const mediaDir = mkdtempSync(join(tmpdir(), "mctrot-media-"));
+  // Receipts: Mailgun faked, McDonald's DKIM key is the test key.
+  const mailgun = fakeMailgun();
+  const receiptsDir = mkdtempSync(join(tmpdir(), "mctrot-receipts-"));
   const app = await buildApp({
     db,
     plan: PLAN,
@@ -44,8 +48,9 @@ export async function setup({ ingestToken }: { ingestToken?: string } = { ingest
     mediaUrl: "https://media.example.test",
     mediaDir,
     guests: { siteOrigin: SITE, mailer: async (m) => void mail.push(m) },
+    receipts: { webhookKey: WEBHOOK_KEY, apiKey: MAILGUN_API_KEY, dir: receiptsDir, resolver, fetch: mailgun.fetch },
   });
-  return { db, app, mediaDir, mail };
+  return { db, app, mediaDir, mail, mailgun, receiptsDir };
 }
 
 // A location as Overland sends it.

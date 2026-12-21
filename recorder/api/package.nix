@@ -82,6 +82,9 @@ buildNpmPackage {
     # The raw tool; on the box, use mctrot-dislocate (host/api.nix).
     makeWrapper ${nodejs_26}/bin/node $out/bin/mctrot-dislocate-db \
       --add-flags $out/lib/api/src/dislocate.ts
+    # A receipt email by hand; on the box, use mctrot-receipt-import.
+    makeWrapper ${nodejs_26}/bin/node $out/bin/mctrot-receipt-import-db \
+      --add-flags $out/lib/api/src/receipts/import.ts
     runHook postInstall
   '';
 

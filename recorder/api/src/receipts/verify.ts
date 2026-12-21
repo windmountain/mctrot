@@ -14,7 +14,9 @@ export const MCDONALDS_DOMAIN = "us.mcdonalds.com";
 // mailauth's DNS lookup; tests pass one that answers with a test key.
 export type Resolver = (name: string, rrtype: string) => Promise<string[][] | string[]>;
 
-export type Verdict = { ok: true; selector: string } | { ok: false; reason: string };
+// retry: DNS failed for now (temperror), so the sender should try again later
+// rather than the receipt being refused for good.
+export type Verdict = { ok: true; selector: string } | { ok: false; reason: string; retry?: true };
 
 export async function verifyFromMcDonalds(raw: Buffer | string, resolver?: Resolver): Promise<Verdict> {
   const result = await dkimVerify(raw, resolver ? { resolver } : {});
@@ -31,5 +33,7 @@ export async function verifyFromMcDonalds(raw: Buffer | string, resolver?: Resol
   const good = ours.find((r) => r.status.result === "pass" && !r.canonBodyLengthLimited);
   if (good) return { ok: true, selector: good.selector ?? "" };
   if (ours.length === 0) return { ok: false, reason: `no ${MCDONALDS_DOMAIN} signature` };
-  return { ok: false, reason: `${MCDONALDS_DOMAIN} signature: ${ours.map((r) => r.status.result).join(", ")}` };
+  const reason = `${MCDONALDS_DOMAIN} signature: ${ours.map((r) => r.status.result).join(", ")}`;
+  if (ours.some((r) => r.status.result === "temperror")) return { ok: false, reason, retry: true };
+  return { ok: false, reason };
 }

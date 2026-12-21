@@ -5,9 +5,10 @@ let
   port = 3000;
   dbPath = "/var/lib/mctrot/db/recorder.sqlite";
   # On the Volume, owned by mctrot: the database, uploads waiting for the
-  # worker, and the worker's output. Both services list all three (with
-  # the same mode), so neither one's start changes the other's.
-  stateDirs = [ "mctrot/db" "mctrot/uploads" "mctrot/media" ];
+  # worker, the worker's output, and raw receipt emails. Every service lists
+  # them all (with the same mode), so no one's start changes another's.
+  stateDirs = [ "mctrot/db" "mctrot/uploads" "mctrot/media" "mctrot/receipts" ];
+  receiptsDir = "/var/lib/mctrot/receipts";
   services = lib.escapeShellArgs config.recorder.dataServices;
 
   # The route plan GPX as the JSON the API reads, converted at build time
@@ -16,6 +17,20 @@ let
   routePlanJson = pkgs.runCommand "route-plan.json" { nativeBuildInputs = [ pkgs.python3 ]; } ''
     python3 ${../tools/route_plan.py} ${config.recorder.routePlan} > $out
   '';
+
+  # Takes in a receipt email by hand (api/src/receipts/import.ts), for one
+  # Mailgun's webhook missed. Copy the .eml to the box, then:
+  #   mctrot-receipt-import receipt.eml mcd-zach-rose@mctrot.nyc
+  receiptImport = pkgs.writeShellApplication {
+    name = "mctrot-receipt-import";
+    runtimeInputs = with pkgs; [ coreutils util-linux ];
+    text = ''
+      [ $# -eq 2 ] || { echo "usage: mctrot-receipt-import <file.eml> <recipient>" >&2; exit 2; }
+      # As the API's user, so the files it writes stay the API's.
+      runuser -u mctrot -- env MCTROT_DB=${dbPath} MCTROT_RECEIPTS_DIR=${receiptsDir} \
+        ${api}/bin/mctrot-receipt-import-db "$(realpath "$1")" "$2"
+    '';
+  };
 
   # Moves every GPS point so the walk is centered on Union Square, keeping
   # its shape (api/src/dislocate.ts). Stops the services that use the data
@@ -108,6 +123,8 @@ in
       MCTROT_MAILGUN_URL = "https://api.eu.mailgun.net";
       MCTROT_MAILGUN_DOMAIN = "mg.mctrot.nyc";
       MCTROT_MAIL_FROM = "McTrot <noreply@mg.mctrot.nyc>";
+      # Raw receipt emails from the McDonald's app (api/src/receipts/).
+      MCTROT_RECEIPTS_DIR = receiptsDir;
     };
 
     serviceConfig = {
@@ -121,6 +138,8 @@ in
         "session-secret:${config.sops.secrets.session-secret.path}"
         # Sends guests' sign-in codes.
         "mailgun-api-key:${config.sops.secrets.mailgun-api-key.path}"
+        # Checks that receipt calls are Mailgun's.
+        "mailgun-webhook-key:${config.sops.secrets.mailgun-webhook-key.path}"
       ];
       Restart = "always";
       RestartSec = 2;
@@ -229,7 +248,7 @@ in
     };
   };
 
-  environment.systemPackages = [ dislocate ];
+  environment.systemPackages = [ dislocate receiptImport ];
 
   services.caddy.virtualHosts."api.mctrot.nyc".extraConfig = ''
     reverse_proxy 127.0.0.1:${toString port}

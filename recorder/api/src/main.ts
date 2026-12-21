@@ -63,6 +63,15 @@ if (!mailgunKey && env.NODE_ENV === "production") {
   console.warn("no mailgun-api-key: guests' sign-in codes are only printed to this log, not emailed");
 }
 
+// Receipts from the McDonald's app (src/receipts/): Mailgun's webhook
+// signing key checks its calls, and the API key above downloads the stored
+// email. Raw emails are kept in MCTROT_RECEIPTS_DIR.
+const receipts = {
+  webhookKey: readSecret("mailgun-webhook-key") ?? (env.MCTROT_MAILGUN_WEBHOOK_KEY || undefined),
+  apiKey: mailgunKey,
+  dir: env.MCTROT_RECEIPTS_DIR ?? "receipts",
+};
+
 const plan = loadPlan(planPath);
 const { db, archived } = openDb(dbPath, resetPolicy);
 const app = await buildApp({
@@ -80,6 +89,7 @@ const app = await buildApp({
   mediaDir,
   radioProgram: programReader(radioPath, (message) => console.warn(message)),
   guests: { siteOrigin, mailer },
+  receipts,
   logger: true,
 });
 if (archived) {

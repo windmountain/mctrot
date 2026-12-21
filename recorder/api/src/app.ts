@@ -23,6 +23,7 @@ import { MAX_TEXT, recordTextPost } from "./posts.ts";
 import { endSession, hasSession, requireWriter, startSession } from "./session.ts";
 import type { Mailer } from "./guests/mail.ts";
 import { registerGuests } from "./guests/routes.ts";
+import { type ReceiptDeps, registerReceipts } from "./receipts/routes.ts";
 import { registerUploads } from "./uploads.ts";
 import { recordTap } from "./visits.ts";
 
@@ -54,6 +55,9 @@ export type AppDeps = {
   // site whose /live calls them (https://mctrot.nyc); mailer sends their
   // sign-in codes.
   guests: { siteOrigin: string; mailer: Mailer };
+  // McDonald's receipt emails, from Mailgun (src/receipts/). Without the
+  // keys, POST /receipts/mailgun answers 503.
+  receipts?: ReceiptDeps;
   logger?: boolean;
 };
 
@@ -130,7 +134,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       uptimeSeconds: Math.round((Date.now() - deps.startedAt.getTime()) / 1000),
       database,
       stores: plan.stores.length,
-      secrets: { ingestToken: ingestToken !== undefined, sessionSecret: deps.sessionSecret !== undefined },
+      secrets: {
+        ingestToken: ingestToken !== undefined,
+        sessionSecret: deps.sessionSecret !== undefined,
+        mailgunWebhookKey: deps.receipts?.webhookKey !== undefined,
+      },
     };
   });
 
@@ -234,6 +242,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   registerUploads(app, db, deps.uploadDir, writer);
+
+  // Receipts from the McDonald's app, via Mailgun (src/receipts/).
+  await registerReceipts(app, db, deps.receipts ?? { webhookKey: undefined, apiKey: undefined, dir: "receipts" });
 
   // Guests who like and comment (src/guests/). The session secret also
   // hashes their sign-in codes.
