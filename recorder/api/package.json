@@ -22,6 +22,8 @@
     "@tus/server": "^2.4.7",
     "better-sqlite3": "^13.2.0",
     "fastify": "^5.12.8",
+    "mailauth": "^8.2.1",
+    "postal-mime": "^4.2.1",
     "tus-js-client": "^4.3.1",
     "zod": "^4.6.7"
   },

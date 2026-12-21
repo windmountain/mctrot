@@ -28,7 +28,7 @@ buildNpmPackage {
   nodejs = nodejs_26;
   # Update after changing package-lock.json:
   #   nix run nixpkgs#prefetch-npm-deps -- package-lock.json
-  npmDepsHash = "sha256-d42sYY45G4g+00WRUBBkG20qb983UvyNRRisFqAo0i0=";
+  npmDepsHash = "sha256-FoFLytxmReAa57XF3/WK+/nLp1Jjjfbrp9Ws2GWnQN8=";
 
   nativeBuildInputs = [ python3 makeWrapper ]
     ++ lib.optional stdenv.hostPlatform.isDarwin cctools;

@@ -1,0 +1,1152 @@
+Delivered-To: user+example@example.com
+Received: by 2002:a05:7108:5c96:b0:671:fbb3:32a5 with SMTP id in22csp2472165gdb;
+        Fri, 18 Dec 2026 12:47:27 -0800 (PST)
+X-Forwarded-Encrypted: i=2; AL+hErF7b5Zcog+3iZm+bEX6rUDCykVE+r5SsFvj+SLpk6ci7ECAlV8tPc0IGdOybY+sWISKXYcO@example.com
+X-Received: by 2002:a05:6a00:138b:b0:8e2:78ae:80dd with SMTP id d2e1a72fcca58-8f20f86173emr5278888b3a.3.1797626847410;
+        Fri, 18 Dec 2026 12:47:27 -0800 (PST)
+ARC-Seal: i=1; a=rsa-sha256; t=1797626847; cv=none;
+        d=google.com; s=arc-20260327;
+        b=nJ5CUZaD6gzokl4qV+0P0MSTVErSC6iEqOUYiSRP3zxLWxtuP6C09eXvzUgWRj0KKp
+         0sK2CkyWEZIEhCcxFa5EVvR0ErifWXzFFXNS20LY+kskOGY7Lio1PNLDEGmGWM11UJjc
+         YAcuuSeer8mX3unZ3GsY/DYPVQfzAKaH3huUyGowlvpoTrxc3dS09UYvN13Y2Gaq2EBG
+         VCRmxow9023n5siMgBhZ4NWc1SjjvKWfKP+bDtKFHOKnQHi75VHZCOoCKe/DY3cN+G3k
+         DGy3e/Z6I6wqdppBmaCIOuCaUKynzkYoZOAb25y8BB4FvTSiO0VLtBHxvF401HsXsaqS
+         Ulvw==
+ARC-Message-Signature: i=1; a=rsa-sha256; c=relaxed/relaxed; d=google.com; s=arc-20260327;
+        h=feedback-id:content-transfer-encoding:mime-version:to:message-id
+         :subject:date:from:dkim-signature:dkim-signature;
+        bh=UtfBDsb3vLqT671Woy/FFTb5ue1fEmCtC8obNRGhlEQ=;
+        fh=JgvDtW09XvuE8Gz5WrbpoqszhUkLUJQTvQ+4scaMAKE=;
+        b=SAc5w4UJkIMiK3rXRkW0u58WywIWqzx/b7T5xJw7QS+eHVZcp3DJtgHHSky5K+NPCq
+         3GP1BvztvylTITQ6pVUYpgF6zJY/UQvQPaicrjyJEu+x3J+Pfdsk6baP8D2zbhOyT3zK
+         baLbfZrI5w/AYXUlc0Yx3w6F7zAOq4f30tcyRnOlTzetOVJ7nZINTbG5bOZBFbiZTro8
+         SGZJujNj+8inbf7Smbnpg8zea7c0/2VINapVXzHxCkMGJxQNDvNk3Izd26g88dlE/j8B
+         UEz6+nQCyqCGcTWUKCGdTwVCLyeqQBTx5x95NlcmYzfowvOOU03peONJixV3uAOMBcEH
+         JVAw==;
+        dara=google.com
+ARC-Authentication-Results: i=1; mx.google.com;
+       dkim=pass header.i=@privaterelay.appleid.com header.s=prv2019 header.b=dP63HjvG;
+       dkim=fail header.i=@amazonses.com header.s=224i4yxa5dv7c2xz3womw6peuasteono header.b=P0ZHkqXU;
+       spf=pass (google.com: domain of privaterelay.bounce.9999999999@privaterelay.appleid.com designates 57.103.64.122 as permitted sender) smtp.mailfrom=privaterelay.bounce.9999999999@privaterelay.appleid.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=appleid.com
+Return-Path: <privaterelay.bounce.9999999999@privaterelay.appleid.com>
+Received: from outbound.pv.icloud.com (pv-2001d-snip4-10.eps.apple.com. [57.103.64.122])
+        by mx.google.com with ESMTPS id d2e1a72fcca58-8ef783a05b7si25162996b3a.56.2026.12.18.12.47.27
+        for <user+example@example.com>
+        (version=TLS1_3 cipher=TLS_AES_256_GCM_SHA384 bits=256/256);
+        Fri, 18 Dec 2026 12:47:27 -0800 (PST)
+Received-SPF: pass (google.com: domain of privaterelay.bounce.9999999999@privaterelay.appleid.com designates 57.103.64.122 as permitted sender) client-ip=57.103.64.122;
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@privaterelay.appleid.com header.s=prv2019 header.b=dP63HjvG;
+       dkim=fail header.i=@amazonses.com header.s=224i4yxa5dv7c2xz3womw6peuasteono header.b=P0ZHkqXU;
+       spf=pass (google.com: domain of privaterelay.bounce.9999999999@privaterelay.appleid.com designates 57.103.64.122 as permitted sender) smtp.mailfrom=privaterelay.bounce.9999999999@privaterelay.appleid.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=appleid.com
+Dkim-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=privaterelay.appleid.com; s=prv2019; t=1797626847; x=1829162847; bh=UtfBDsb3vLqT671Woy/FFTb5ue1fEmCtC8obNRGhlEQ=; h=From:Date:Subject:Message-ID:To:MIME-Version:Content-Type; b=dP63HjvGDXNdg7k4MBdL9FnfR4vHdzNoa2ZotpyQ01z5Ivzlyb16PIV96QfomTV7nPFIOHqzrXPDgwGUj50iHxbpd9dx6Zg9INL8FxpnKUePPsMi2ag5HVGeuQ34K2fP222NRFCHJ2LL0Rrz4aCW38l4JfUOVMsTH0SM07oDXBfubZ4nq+BYAJrnzYvnjzDBTwu+NWogyvFELfuxq1ln55fbZ3BYz3Z5TpTF9c+74l28k1jnVJ8jlF1zZ6bKoRA885IAj3bPrwFLhJ3+sPT6G/qicS3TUXx2av9TcTVtN1zuco7RYwUE7WnkHLwxzBPZ24S8lDzuehd7xifvI5y60Q==
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=us.mcdonalds.com
+X-DMARC-Policy: v=DMARC1;p=quarantine;pct=25;rua=mailto:accounts@us.mcdonalds.com,mailto:dmarc_rua@emaildefense.proofpoint.com;ruf=mailto:dmarc_ruf@emaildefense.proofpoint.com
+X-DMARC-Info: pass=pass; dmarc-policy=quarantine; s=r0; d=r1; pdomain=us.mcdonalds.com
+Authentication-Results: dkim-verifier.icloud.com; dkim=pass header.d=us.mcdonalds.com header.i=@us.mcdonalds.com header.b=IF8pTOOf
+Authentication-Results: dkim-verifier.icloud.com; dkim=pass header.d=amazonses.com header.i=@amazonses.com header.b=P0ZHkqXU
+Authentication-Results: spf.icloud.com; spf=pass (spf.icloud.com: domain of 010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000@amazonses.com designates 216.221.175.67 as permitted sender) smtp.mailfrom=010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000@amazonses.com
+Received: from g175-67.smtp-out.amazonses.com (g175-67.smtp-out.amazonses.com [216.221.175.67])
+	by outbound.pv.icloud.com (Postfix) with ESMTPS id B286C180060C
+	for <user+example@example.com>; Fri, 18 Dec 2026 20:47:26 +0000 (UTC)
+DKIM-Signature: v=1; a=rsa-sha256; q=dns/txt; c=relaxed/simple;
+	s=224i4yxa5dv7c2xz3womw6peuasteono; d=amazonses.com; t=1797626846;
+	h=From:Date:Subject:Message-Id:To:MIME-Version:Content-Type:Content-Transfer-Encoding:Feedback-ID;
+	bh=NF19po/rppC54twg0I8fqeKZxnRaN02jQQudbqaJg0A=;
+	b=P0ZHkqXUC5cFQ1vAuVIt30EoZvbT44mjY8otI1AB9z7vABR7k8T8bnPUDGhm6apE
+	/MZylXKXbxn/net2GtS3+bVggZi08FENr0d3MFkdR/63T4n3KahcqzZ/H7GaKu/sXBh
+	x+v5H/VLCqlxDAukuxeKBxd1173QGzRTuVxkl7mA=
+From: McDonald's Account Services <DoNotReply_US_at_us_mcdonalds_com_9999999999_99999999@privaterelay.appleid.com>
+Date: Fri, 18 Dec 2026 20:47:26 +0000
+Subject: Thanks for placing a mobile order!
+Message-ID: <010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000@email.amazonses.com>
+To: 9999999999@privaterelay.appleid.com
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+Feedback-ID: ::1.us-east-1.Ka6UWODxdm218ZsrSuMTSBGODHzqa+7wq9aIIbPKuNo=:AmazonSES
+X-SES-Outgoing: 2026.12.18-216.221.175.67
+X-Pr-ID: 22ede7bc-b4af-49f9-819b-3a71d336c6d0
+X-Pr-CD: 0
+X-JNJ: AAAAAAAB1dP6zYXC7KmJB/xHW2tDx+Db5cNqVDH3GsW+nMkREeq8n0EKJuEOvvFfKWJTfg1guyOzQ5d95F+8N1WZJypvScN0zvdggC2/6Ecx3qe/G3vrpa/8H1I5pt3aaEbcltaZ/k7dlqAGXpDY9V25Qsn5o+0kq8ydoZCIE56P1D3noQa33DPjYdMeFqtCcjxlMWzUOf2g76e7e6yMoqBjkVUX0k1X/JbDYfh/G4wupRA0nJqPnzIN5XdT2WfCmKWadS9yuQkr+MRr+6S6Qe7mopxgcshOFI5zPlv+tutnveOzmKyZsn1Z3/tScvfnB2pHHxBPnr8dvIFfIJGFHnPkuKaEt3PfCsp0DHkMQyU7nksZndwdpm3ddHqQ8NhcIANMOxaXgFhaf9VC4WmuB3Xa21JfzIDmhK4mXu0xSztQ0fDPhdAf0AhkIVCN3G7rlfLYzdS/3qJUWwJlr++MALFBEauZObbmpoNTj7cRb6Gsjw==
+
+<html>
+  <head>
+    <META http-equiv=3D"Content-Type" content=3D"text/html; charset=3Dutf-1=
+6">
+    <meta http-equiv=3D"Content-Type" content=3D"text/html; charset=3Dutf-8=
+">
+    <meta http-equiv=3D"X-UA-Compatible" content=3D"IE=3Dedge">
+    <meta name=3D"viewport" content=3D"width=3Ddevice-width, initial scale=
+=3D1.0">
+    <meta name=3D"robots" content=3D"no index">
+    <meta name=3D"format-detection" content=3D"telephone=3Dno">
+    <meta name=3D"format-detection" content=3D"address=3Dno">
+    <style>
+/*Custom Speedee Font*/
+@media screen {
+@font-face {
+ font-family: 'Speedee-Light';
+ src: url('https://epidm.epsilon.com/CMS/Coding/McDonalds/fonts/Speedee-Lig=
+ht.woff2') format('woff2'), url('https://epidm.epsilon.com/CMS/Coding/McDon=
+alds/fonts/Speedee-Light.woff') format('woff'), url('https://epidm.epsilon.=
+com/CMS/Coding/McDonalds/fonts/Speedee-Light.ttf') format('truetype'), url(=
+'https://epidm.epsilon.com/CMS/Coding/McDonalds/fonts/Speedee-Light.eot?#ie=
+fix') format('embedded-opentype'), url('https://epidm.epsilon.com/CMS/Codin=
+g/McDonalds/fonts/Speedee-Light.svg#svgSpeedee-Light') format('svg');
+ font-style: normal;
+ font-weight: normal;
+}
+@font-face {
+ font-family: 'Speedee-Regular';
+ src: url('https://epidm.epsilon.com/CMS/Coding/McDonalds/fonts/Speedee-Reg=
+ular.woff2') format('woff2'), url('https://epidm.epsilon.com/CMS/Coding/McD=
+onalds/fonts/Speedee-Regular.woff') format('woff'), url('https://epidm.epsi=
+lon.com/CMS/Coding/McDonalds/fonts/Speedee-Regular.ttf') format('truetype')=
+, url('https://epidm.epsilon.com/CMS/Coding/McDonalds/fonts/Speedee-Regular=
+.eot?#iefix') format('embedded-opentype'), url('https://epidm.epsilon.com/C=
+MS/Coding/McDonalds/fonts/Speedee-Regular.svg#svgSpeedee-Regular') format('=
+svg');
+ font-style: normal;
+ font-weight: normal;
+}
+@font-face {
+ font-family: 'Speedee-Bold';
+ src: url('https://epidm.epsilon.com/CMS/Coding/McDonalds/fonts/Speedee-Bol=
+d.woff2') format('woff2'), url('https://epidm.epsilon.com/CMS/Coding/McDona=
+lds/fonts/Speedee-Bold.woff') format('woff'), url('https://epidm.epsilon.co=
+m/CMS/Coding/McDonalds/fonts/Speedee-Bold.ttf') format('truetype'), url('ht=
+tps://epidm.epsilon.com/CMS/Coding/McDonalds/fonts/Speedee-Bold.eot?#iefix'=
+) format('embedded-opentype'), url('https://epidm.epsilon.com/CMS/Coding/Mc=
+Donalds/fonts/Speedee-Bold.svg#svgSpeedee-Bold') format('svg');
+ font-style: normal;
+ font-weight: normal;
+}
+}
+=09=09=09=09</style>
+    <style type=3D"text/css">
+body { background-color:#ffffff !important;}
+=09=09=09=09</style>
+    <title>McDonald's</title>
+    <style type=3D"text/css">
+.ReadMsgBody {
+ width: 100%;
+}
+.ExternalClass {
+ width: 100%;
+}
+.ExternalClass, .ExternalClass p, .ExternalClass span, .ExternalClass font,=
+ .ExternalClass td, .ExternalClass div {
+ line-height: 100%;
+}
+body {
+ -webkit-text-size-adjust: none;
+ -ms-text-size-adjust: none;
+ margin: 0 auto !important;
+ padding: 0;
+ min-width: 100% !important;
+}
+table {
+ border-spacing: 0;
+ overflow-wrap: break-word;
+ word-wrap: break-word;
+ -ms-word-break: break-all;
+ word-break: break-word;
+}
+td {
+ mso-line-height-rule: exactly;
+ mso-table-lspace: 0pt;
+ mso-table-rspace: 0pt;
+}
+img {
+ margin: 0 !important;
+}
+/* Forces Outlook to honor line-height */
+div, p, a, li, td, span {
+ -webkit-text-size-adjust: none;
+}
+/* Hides preheader on Outlook */
+.set_outlook_hidden {
+ display: none !important;
+}
+/* Overrides blue links */
+a[x-apple-data-detectors] {
+ color: inherit !important;
+ text-decoration: none !important;
+ font-size: inherit !important;
+ font-family: inherit !important;
+ font-weight: inherit !important;
+ line-height: inherit !important;
+}
+/* Default superscript code */
+
+.sup {
+ -webkit-text-size-adjust: none;
+ vertical-align: text-top .6em;
+ line-height: .6em;
+ font-size: 60%;
+}
+.yshortcuts a {
+ border-bottom: none !important;
+}
+/* Renders TH on yahoo */
+.undoreset th {
+ padding: 1px !important;
+}
+
+/* STYLES FOR ROUNDED BORDER BUTTONS */
+@media screen and (max-device-width: 600px), screen and (max-width: 600px) =
+{
+.wrapto100pc {
+ width: 100% !important;
+ height: auto !important;
+}
+.nomob_rounded {
+ display: none !important;
+ width: 0px !important;
+ height: 0px !important;
+}
+u + #body a {
+ color: inherit;
+ text-decoration: none;
+ font-size: inherit;
+ font-family: inherit;
+ font-weight: inherit;
+ line-height: inherit;
+}
+u + #body .nomob_rounded {
+ display: none!important;
+ width: 0px!important;
+ height: 0px!important;
+}
+u + #body .gmailbutton {
+ width: 100% !important;
+}
+}
+
+/* STYLES FOR MOBILE */
+@media only screen and (max-width: 480px) {
+.pad30lr {
+ padding-right: 30px !important;
+ padding-left: 30px !important;
+}
+.heroimage {
+ background-image: none !important;
+ background: none !important;
+ width: 399px !important;
+ height: 532px !important;
+}
+.mobcoupontxt {
+ padding: 11% 0px 0px 16% !important;
+}
+.mobcoupontxt2 {
+ padding: 9% 0px 0px 16% !important;
+}
+/* SHOW ON MOBILE */
+.mobile_show {
+ display: block !important;
+ width: auto !important;
+ overflow: visible !important;
+ float: none !important;
+ max-height: none !important;
+ line-height: normal !important;
+ height: auto !important;
+}
+/* HIDE ON MOBILE */
+.nomob, .hide {
+ display: none !important;
+}
+.hide {
+ display: none !important;
+}
+/* MOBILE BACKGROUND IMAGE */
+.bgAdjust {
+ background-position: top center !important;
+ height: 100% !important;
+}
+.hide_bgimage {
+ background-image: none !important;
+ height: auto !important;
+ width: 100% !important;
+}
+/* ALIGNS OBJECTS ON MOBILE */
+.center {
+ text-align: center !important;
+}
+.left {
+ text-align: left !important;
+}
+.right {
+ text-align: right !important;
+}
+
+.wrap {
+ width: 100% !important;
+ height: auto !important;
+ min-width: 100% !important;
+}
+.resize280 {
+ width: 280px !important;
+ height: auto !important;
+}
+/* SPLIT COLUMNS ON MOBILE */
+.colsplit {
+ width: 100% !important;
+ float: inherit !important;
+ display: block !important;
+ background-position: top center !important;
+}
+/* STACK IMAGE TOP OR BOTTOM ON MOBILE */
+th.topstack {
+ display: table-header-group!important;
+}
+th.botstack {
+ display: table-footer-group!important;
+}
+/* MOBILE PADDING STYLES - 0 or 20 */
+.pad0 {
+ padding: 0px !important;
+}
+.pad0t {
+ padding-top: 0px !important;
+}
+.pad0r {
+ padding-right: 0px !important;
+}
+.pad0b {
+ padding-bottom: 0px !important;
+}
+.pad50b {
+ padding-bottom: 50px !important;
+}
+.pad10b {
+ padding-bottom: 10px !important;
+}
+.pad5b {
+ padding-bottom: 5px !important;
+}
+.pad0l {
+ padding-left: 0px !important;
+}
+.pad10l {
+ padding-left: 10px !important;
+}
+.pad0rl {
+ padding-right: 0px !important;
+ padding-left: 0px !important;
+}
+.pad0tb {
+ padding-top: 0px !important;
+ padding-bottom: 0px !important;
+}
+.pad20 {
+ padding: 20px !important;
+}
+.pad20t {
+ padding-top: 20px !important;
+}
+.pad30t {
+ padding-top: 30px !important;
+}
+.pad20r {
+ padding-right: 20px !important;
+}
+.pad20b {
+ padding-bottom: 20px !important;
+}
+.pad25b {
+ padding-bottom: 25px !important;
+}
+.pad30b {
+ padding-bottom: 30px !important;
+}
+.pad20l {
+ padding-left: 20px !important;
+}
+.pad25l {
+ padding-left: 25px !important;
+}
+.pad78l {
+ padding-left: 78px !important;
+}
+.pad25lr {
+ padding-left: 25px !important;
+ padding-right: 25px !important;
+}
+.pad10rl {
+ padding-right: 10px !important;
+ padding-left: 10px !important;
+}
+.pad20rl {
+ padding-right: 18px !important;
+ padding-left: 18px !important;
+}
+.pad30rl {
+ padding-right: 30px !important;
+ padding-left: 30px !important;
+}
+.pad40rl {
+ padding-right: 40px !important;
+ padding-left: 40px !important;
+}
+.pad45rl {
+ padding-right: 45px !important;
+ padding-left: 45px !important;
+}
+ .pad75rl {
+ padding-right: 75px !important;
+ padding-left: 75px !important;
+}
+.pad20tb {
+ padding-top: 20px !important;
+ padding-bottom: 20px !important;
+}
+.pad25tb {
+ padding-top: 25px !important;
+ padding-bottom: 25px !important;
+}
+.pad10t {
+ padding-top: 10px !important;
+}
+/* MOBILE FONT STYLES */
+.mobile_h1 {
+ font-size: 40px !important;
+ line-height: 120% !important;
+}
+.mobile_h2 {
+ font-size: 32px !important;
+ line-height: 120% !important;
+}
+.font38 {
+ font-size: 38px !important;
+ line-height: 137% !important;
+}
+.font40 {
+ font-size: 40px !important;
+ line-height: 44px !important;
+}
+.font18 {
+ font-size: 18px !important;
+ line-height: 22px !important;
+}
+ .font16 {
+ font-size: 16px !important;
+ line-height: 25px !important;
+}
+.mobile_h3 {
+ font-size: 24px !important;
+ line-height: 120% !important;
+}
+.mobile_h4 {
+ font-size: 20px !important;
+ line-height: 120% !important;
+}
+.mobile_p1 {
+ font-size: 15px !important;
+ line-height: 120% !important;
+}
+.mobile_p2 {
+ font-size: 14px !important;
+ line-height: 150% !important;
+}
+.mobile_p3 {
+ font-size: 12px !important;
+ line-height: 150% !important;
+}
+.mobile_p4 {
+ font-size: 17px !important;
+ line-height: 120% !important;
+}
+.lh16px {
+ line-height: 16px !important;
+}
+/* CUSTOM CSS STYLES */
+.mobfont22 {
+ font-size: 23px !important;
+ line-height: 26px !important;
+}
+/* CSS for [App] */
+.width292 {
+ width: 292px !important;
+}
+/* CSS for [Module name] */
+
+
+/* CSS for [Social] */
+.width210 {
+ width: 210px !important;
+}
+.width410 {
+ width: 410px !important;
+}
+/* CSS for [Footer] */
+.link, .link a, .link a:link, .link a:active, .link a:hover, .link a:visite=
+d {
+ color: inherit!important;
+ text-decoration: none !important;
+}
+/*New Classes*/
+.pad6t {
+ padding-top: 6px !important;
+}
+.pad15t {
+ padding-top: 15px !important;
+}
+.pad18t {
+ padding-top: 18px !important;
+}
+.pad23t {
+ padding-top: 23px !important;
+}
+.pad27t {
+ padding-top: 27px !important;
+}
+.pad32t {
+ padding-top: 32px !important;
+}
+.pad37t {
+ padding-top: 37px !important;
+}
+.pad36t {
+ padding-top: 36px !important;
+}
+.pad40t {
+ padding-top: 40px !important;
+}
+.pad355t {
+ padding-top: 395px !important;
+}
+.pad8b {
+ padding-bottom: 8px !important;
+}
+.pad28b {
+ padding-bottom: 28px !important;
+}
+.pad13b {
+ padding-bottom: 13px !important;
+}
+.pad22b {
+ padding-bottom: 22px !important;
+}
+.pad26b {
+ padding-bottom: 26px !important;
+}
+.pad35b {
+ padding-bottom: 35px !important;
+}
+.pad37b {
+ padding-bottom: 37px !important;
+}
+.pad40b {
+ padding-bottom: 40px !important;
+}
+.pad48b {
+ padding-bottom: 48px !important;
+}
+.pad52b {
+ padding-bottom: 52px !important;
+}
+.pad60b {
+ padding-bottom: 60px !important;
+}
+.pad45rl {
+ padding-right: 45px !important;
+ padding-left: 45px !important;
+}
+.pad70rl {
+ padding-right: 70px !important;
+ padding-left: 70px !important;
+}
+.tableCenter {
+ width: auto !important;
+ margin: 0 auto !important;
+}
+.mobile_show1 {
+ display: block !important;
+ width: auto !important;
+ overflow: visible !important;
+ max-height: none !important;
+ line-height: normal !important;
+ height: auto !important;
+}
+.font45 {
+ font-size: 45px !important;
+ line-height: 100% !important;
+}
+.redbg {
+ background-color: #d90006 !important;
+}
+.height_8 {
+ height: 8px !important;
+}
+}
+
+ @media only screen and (max-width: 370px) {
+.pad75rl {
+    padding-right: 44px !important;
+    padding-left: 48px !important;
+}
+}
+
+=09=09=09=09</style>
+  </head>
+  <body style=3D"margin: 0px;">
+    <div class=3D"set_outlook_hidden" style=3D"display:none !important; vis=
+ibility:hidden; mso-hide:all; color:#ffffff; line-height:0px; max-height:0p=
+x; max-width:0px; opacity:0; overflow:hidden;">Enjoy your meal from McDonal=
+d's.</div>
+    <div style=3D"display: none; max-height: 0px; overflow: hidden;"> =C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=C2=A0=E2=80=8C=C2=A0=E2=80=
+=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=
+=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=
+=8C=C2=A0=E2=80=8C=C2=A0=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=
+=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=
+=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0
+=09=09=09=09 =C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=C2=A0=E2=
+=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=
+=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=
+=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=
+=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=
+=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0
+=09=09=09=09 =C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=
+=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=C2=A0=E2=
+=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=
+=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=
+=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=A0=E2=80=8C=C2=
+=A0=E2=80=8C=C2=A0=20
+=09=09=09=09</div>
+    <div>
+      <table role=3D"presentation" bgcolor=3D"white" class=3D"wrap" style=
+=3D"border-collapse:collapse;border-spacing:0;padding:0;width:600px;backgro=
+und-position:initial initial; background-repeat:initial initial">
+        <tr>
+          <td class=3D"pad20rl pad20b" style=3D"padding: 43px 32px 23px;"><=
+a href=3D"https://pgnl66cc.r.us-east-1.awstrack.me/L0/https:%2F%2Fwww.mcdon=
+alds.com%2Fus%2Fen-us.html/1/010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a=
+7b574ef-000000/830qtJNU8hvMA5zaSZ06LZrEEhM=3D473" target=3D"_blank" style=
+=3D"text-decoration: none; outline: none"><img src=3D"https://epidm.epsilon=
+.com/CMS/Coding/McDonalds/2021/04_April/CS0086305/20210412_MonthlyNewslette=
+r_AprilNewsletter_GMA_01.png" alt=3D"McDonald's" width=3D"40" border=3D"0">=
+</a></td>
+        </tr>
+        <tr bgcolor=3D" #ffbc0d">
+          <td style=3D"padding: 8px 0px 8px 32px;" class=3D"pad20rl pad5b" =
+align=3D"left">
+            <h1 id=3D"title" style=3D"margin: 0px; color: #000000; font-siz=
+e: 18px; font-family: 'Speedee-Bold', Arial, Helvetica, sans-serif; line-he=
+ight: 22px; font-weight: bold;">Mobile Order Receipt</h1>
+          </td>
+        </tr>
+        <tr>
+          <td class=3D"pad20rl" style=3D"padding: 18px 32px;" valign=3D"top=
+" align=3D"left">
+            <table role=3D"presentation" width=3D"100%" cellspacing=3D"0" c=
+ellpadding=3D"0" border=3D"0">
+              <tbody>
+                <tr>
+                  <td valign=3D"top" align=3D"left">
+                    <table id=3D"greetings" role=3D"presentation" width=3D"=
+100%" cellspacing=3D"0" cellpadding=3D"0" border=3D"0">
+                      <tbody>
+                        <tr>
+                          <td style=3D"padding: 10px 10px 10px 0px;" align=
+=3D"left">
+                            <h2 style=3D"margin: 0px; color: #000000; font-=
+size: 30px; font-family: 'Speedee-Bold', Arial, Helvetica, sans-serif;line-=
+height: 46px; font-weight: bold;" class=3D"mobfont22">
+                                                              Hi Zach,
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09</h2>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <table id=3D"welcomeinfo" role=3D"presentation" width=
+=3D"100%" cellspacing=3D"0" cellpadding=3D"0" border=3D"0">
+                      <tbody>
+                        <tr>
+                          <td style=3D"padding: 4px 15px 0px 0px;" align=3D=
+"left">
+                            <p class=3D"font16" style=3D"margin: 0px; color=
+: #000000; font-size: 18px; font-family: 'Speedee-Regular', Arial, Helvetic=
+a, sans-serif; line-height: 28px; font-weight: normal">Thank you for placin=
+g your mobile order in the McDonald's app=E2=80=94here's your receipt. We h=
+ope you enjoy your food as much as we enjoyed preparing=C2=A0it.</p>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                  <td width=3D"102" valign=3D"top" align=3D"left">
+                    <table role=3D"presentation" class=3D"wrap" width=3D"10=
+0%" cellspacing=3D"0" cellpadding=3D"0" border=3D"0" bgcolor=3D"#ffffff" al=
+ign=3D"center">
+                      <tbody>
+                        <tr>
+                          <td style=3D"padding: 0px 0px 0px 0px" valign=3D"=
+top" align=3D"right"><img src=3D"https://epidm.epsilon.com/CMS/Coding/McDon=
+alds/2021/07_July/CS0102089/MCD_0221_Transactional_MOP-Receipt_600_R2b_03_N=
+.png" alt=3D"" style=3D"display: block;" class=3D"wrap" width=3D"102" borde=
+r=3D"0"></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class=3D"pad20rl pad15t" style=3D"padding: 10px 32px 20px 32p=
+x;" valign=3D"top" align=3D"left">
+            <table role=3D"presentation" width=3D"100%" cellspacing=3D"0" c=
+ellpadding=3D"0" border=3D"0" bgcolor=3D"#f9f9f9" style=3D"padding: 10px 15=
+px;">
+              <tbody>
+                <tr>
+                  <th class=3D"colsplit" width=3D"50%" valign=3D"top" align=
+=3D"left">
+                    <table role=3D"presentation" width=3D"100%" cellspacing=
+=3D"0" cellpadding=3D"0" border=3D"0" align=3D"center">
+                      <tbody>
+                        <tr>
+                          <td style=3D"padding: 0px 12px 0px 0px" width=3D"=
+60" valign=3D"top" align=3D"center"><img src=3D"https://epidm.epsilon.com/C=
+MS/Coding/McDonalds/2021/07_July/CS0102089/MCD_0221_Transactional_MOP-Recei=
+pt_600_R2b_07.png" alt=3D"" style=3D"display: block;" class=3D"wrap" width=
+=3D"60" border=3D"0"></td>
+                          <td valign=3D"top" align=3D"left">
+                            <table id=3D"orderinfo" role=3D"presentation" w=
+idth=3D"100%" cellspacing=3D"0" cellpadding=3D"0" border=3D"0">
+                              <tbody>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #010101=
+; font-size: 15px; font-family: 'Speedee-Bold', Arial, Helvetica, sans-seri=
+f; line-height: 20px; font-weight: bold; text-wrap: nowrap; white-space: no=
+wrap;">
+                                                                           =
+   Check-In# GG48-OT06AV</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #010101=
+; font-size: 16px; font-family: 'Speedee-bold', Arial, Helvetica, sans-seri=
+f; line-height: 20px; font-weight: bold;">
+                                                                           =
+   Order# GG48</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #010101=
+; font-size: 16px; font-family: 'Speedee-Regular', Arial, Helvetica, sans-s=
+erif; line-height: 20px; font-weight: normal">12/18/2026</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #010101=
+; font-size: 16px; font-family: 'Speedee-Regular', Arial, Helvetica, sans-s=
+erif; line-height: 20px; font-weight: normal"><span class=3D"link">03:47:22=
+ PM</span></p>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </th>
+                  <th class=3D"colsplit pad27t" width=3D"50%" valign=3D"top=
+" align=3D"left">
+                    <table role=3D"presentation" class=3D"wrap" width=3D"10=
+0%" cellspacing=3D"0" cellpadding=3D"0" border=3D"0" align=3D"center">
+                      <tbody>
+                        <tr>
+                          <td style=3D"padding: 0px 8px 0px 15px" class=3D"=
+pad0l" width=3D"24" valign=3D"top" align=3D"center"><img src=3D"https://epi=
+dm.epsilon.com/CMS/Coding/McDonalds/2021/07_July/CS0102089/MCD_0221_Transac=
+tional_MOP-Receipt_600_R2b_10.png" alt=3D"" style=3D"display: block;" class=
+=3D"wrap" width=3D"24" border=3D"0"></td>
+                          <td valign=3D"top" align=3D"left">
+                            <table id=3D"restaurant" role=3D"presentation" =
+width=3D"100%" cellspacing=3D"0" cellpadding=3D"0" border=3D"0">
+                              <tbody>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #000000=
+; font-size: 16px; font-family: 'Speedee-bold', Arial, Helvetica, sans-seri=
+f; line-height: 20px; font-weight: bold;">NYC-4040 BROADWY</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #000000=
+; font-size: 16px; font-family: 'Speedee-Regular', Arial, Helvetica, sans-s=
+erif; line-height: 20px; font-weight: normal">4040 BROADWAY &amp; 170
+NY
+NEW YORK</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #000000=
+; font-size: 16px; font-family: 'Speedee-Regular', Arial, Helvetica, sans-s=
+erif; line-height: 20px; font-weight: normal">NEW YORK, NY=C2=A010033</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 0px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #000000=
+; font-size: 16px; font-family: 'Speedee-Regular', Arial, Helvetica, sans-s=
+erif; line-height: 20px; font-weight: normal">US</p>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td style=3D"padding: 5px 0px 0px 0px;" a=
+lign=3D"left">
+                                    <p style=3D"margin: 0px; color: #010101=
+; font-size: 16px; font-family: 'Speedee-Regular', Arial, Helvetica, sans-s=
+erif; line-height: 20px; font-weight: normal"><a style=3D"color: #006bae; t=
+ext-decoration: underline;" href=3D"tel:2129239582">212-923-9582</a></p>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </th>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class=3D"pad20rl pad15t" style=3D"padding: 15px 32px 0;">
+            <table id=3D"products" role=3D"presentation" style=3D"border-co=
+llapse:collapse;border-spacing:0;padding:0;font-size:14px;font-family:Arial=
+;color:#000000;width:100%">
+              <tr style=3D"height:15pt">
+                <td style=3D"font-family: 'Speedee-Bold', Arial, Helvetica,=
+ sans-serif;padding:0 0 0 10px;border-spacing:0;font-weight:bold">Apple Sli=
+ces</td>
+                <td style=3D"font-family: 'Speedee-Regular', Arial, Helveti=
+ca, sans-serif;border-spacing:0;text-align:center;white-space: nowrap;" ari=
+a-label=3D"Quantity 1">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Qty 1</td>
+                <td style=3D"font-family: 'Speedee-Regular', Arial, Helveti=
+ca, sans-serif;padding:0 10px 0 0;border-spacing:0;text-align:right;word-br=
+eak:normal">
+                                                              $1.49</td>
+              </tr>
+              <tr>
+                <td colspan=3D"3" style=3D"padding: 10px 0;">
+                  <div style=3D"width: 100%; background-color: #ADADAD; dis=
+play: inline-block; height: 2px; line-height: 2px;">=C2=A0</div>
+                </td>
+              </tr>
+              <tr style=3D"height:15pt">
+                <td style=3D"font-family: 'Speedee-Bold', Arial, Helvetica,=
+ sans-serif;padding:0 0 0 10px;border-spacing:0;font-weight:bold">Small Fre=
+nch Fries</td>
+                <td style=3D"font-family: 'Speedee-Regular', Arial, Helveti=
+ca, sans-serif;border-spacing:0;text-align:center;white-space: nowrap;" ari=
+a-label=3D"Quantity 1">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Qty 1</td>
+                <td style=3D"font-family: 'Speedee-Regular', Arial, Helveti=
+ca, sans-serif;padding:0 10px 0 0;border-spacing:0;text-align:right;word-br=
+eak:normal">
+                                                              $2.99</td>
+              </tr>
+              <tr>
+                <td colspan=3D"3" style=3D"padding: 10px 0;">
+                  <div style=3D"width: 100%; background-color: #ADADAD; dis=
+play: inline-block; height: 2px; line-height: 2px;">=C2=A0</div>
+                </td>
+              </tr>
+              <tr style=3D"height:15pt">
+                <td style=3D"font-family: 'Speedee-Bold', Arial, Helvetica,=
+ sans-serif;padding:0 0 0 10px;border-spacing:0;font-weight:bold">Large Die=
+t Coke=C2=AE</td>
+                <td style=3D"font-family: 'Speedee-Regular', Arial, Helveti=
+ca, sans-serif;border-spacing:0;text-align:center;white-space: nowrap;" ari=
+a-label=3D"Quantity 1">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Qty 1</td>
+                <td style=3D"font-family: 'Speedee-Regular', Arial, Helveti=
+ca, sans-serif;padding:0 10px 0 0;border-spacing:0;text-align:right;word-br=
+eak:normal">
+                                                              $2.49</td>
+              </tr>
+              <tr>
+                <td colspan=3D"3" style=3D"padding: 10px 0;">
+                  <div style=3D"width: 100%; background-color: #ADADAD; dis=
+play: inline-block; height: 2px; line-height: 2px;">=C2=A0</div>
+                </td>
+              </tr>
+              <tr style=3D"height:15pt">
+                <td colspan=3D"2" style=3D"font-family: 'Speedee-Bold', Ari=
+al, Helvetica, sans-serif; padding:9px 3pt 10px; border-spacing:0; font-wei=
+ght:bold; text-align:right; font-size:14px;">                              =
+   =20
+                                  Subtotal
+=09=09=09=09=09=09=09=09=09=09</td>
+                <td style=3D"font-family: 'Speedee-Bold', Arial, Helvetica,=
+ sans-serif; padding:9px 10px 10px 0; border-spacing:0; text-align:right; f=
+ont-weight:bold; font-size: 14px; word-break:normal;"><span>$</span>6.97</t=
+d>
+              </tr>
+              <tr>
+                <td colspan=3D"3" style=3D"padding: 10px 0 20px;" valign=3D=
+"top" align=3D"right">
+                  <table class=3D"wrap" width=3D"400" cellspacing=3D"0" cel=
+lpadding=3D"0" border=3D"0">
+                    <tr style=3D"height:15pt">
+                      <th style=3D"font-family:'Speedee-Regular', Arial, He=
+lvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px; ms=
+o-line-height-rule:exactly; font-weight:normal; padding: 0px 0px 0px 0px;" =
+class=3D"lh16px" valign=3D"top" align=3D"right">Tax Rate </th>
+                      <th style=3D"font-family:'Speedee-Regular', Arial, He=
+lvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px; ms=
+o-line-height-rule:exactly; font-weight:normal; padding: 0px 0px 0px 0px;" =
+class=3D"lh16px" valign=3D"top" align=3D"right">Base for Tax</th>
+                      <th style=3D"font-family:'Speedee-Regular', Arial, He=
+lvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px; ms=
+o-line-height-rule:exactly; font-weight:normal; padding: 0px 10px 0px 0px;"=
+ class=3D"lh16px" valign=3D"top" align=3D"right">Tax Amount</th>
+                    </tr>
+                    <tr style=3D"height:15pt;">
+                      <td style=3D"font-family:'Speedee-Regular', Arial, He=
+lvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px; ms=
+o-line-height-rule:exactly; font-weight:normal; padding: 0px 0px 0px 0px;" =
+class=3D"lh16px" valign=3D"top" align=3D"right">8.875</td>
+                      <td style=3D"font-family:'Speedee-Regular', Arial, He=
+lvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px; ms=
+o-line-height-rule:exactly; font-weight:normal; padding: 0px 0px 0px 0px;" =
+class=3D"lh16px" valign=3D"top" align=3D"right">6.97</td>
+                      <td style=3D"font-family:'Speedee-Regular', Arial, He=
+lvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px; ms=
+o-line-height-rule:exactly; font-weight:normal; padding: 0px 10px 0px 0px; =
+word-break:normal;" class=3D"lh16px" valign=3D"top" align=3D"right"><span>$=
+</span>0.62</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+              <tr style=3D"height:15pt" bgcolor=3D"#f9f9f9">
+                <td colspan=3D"2" style=3D"font-family: 'Speedee-Bold', Ari=
+al, Helvetica, sans-serif;padding:3pt;border-spacing:0;font-weight:bold;fon=
+t-size:16px;text-align:right">
+                                  Total
+=09=09=09=09=09=09=09=09=09=09</td>
+                <td style=3D"font-family: 'Speedee-Bold', Arial, Helvetica,=
+ sans-serif;padding:3pt;border-spacing:0;text-align:right;font-weight:bold;=
+font-size:16px;padding:0 10px 0 0;word-break:normal;"><span>$</span>7.59</t=
+d>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style=3D"padding: 23px 32px 9px;" class=3D"pad20rl pad15t" va=
+lign=3D"top" align=3D"left">
+            <table role=3D"presentation" width=3D"100%" cellspacing=3D"0" c=
+ellpadding=3D"0" border=3D"0" align=3D"left" style=3D"padding: 9px 15px 15p=
+x 15px" bgcolor=3D"#f9f9f9">
+              <tbody>
+                <tr>
+                  <td style=3D"padding: 0px 0px 0px 0px" valign=3D"top" ali=
+gn=3D"left"><img src=3D"https://epidm.epsilon.com/CMS/Coding/McDonalds/2021=
+/07_July/CS0102089/MCD_0221_Transactional_MOP-Receipt_600_R2b_15.png" alt=
+=3D"" style=3D"display: block;" width=3D"34" border=3D"0"></td>
+                </tr>
+                <tr>
+                  <td style=3D"padding-left: 2px;" valign=3D"top" align=3D"=
+left">
+                    <table role=3D"presentation" width=3D"100%" cellspacing=
+=3D"0" cellpadding=3D"0" border=3D"0" id=3D"payment1">
+                      <tbody>
+                        <tr>
+                          <td align=3D"left">
+                            <h3 style=3D"margin: 0px; color: #000000; font-=
+size: 16px; font-family: 'Speedee-Bold', Arial, Helvetica, sans-serif;line-=
+height: 20px; font-weight: bold; padding: 5px 0px 0px 0px;">Payment Details=
+</h3>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Card Type: Visa=
+</td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Authorization:
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09NNXWHLRNCGRDVR6=
+9 -
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09<span class=3D"=
+link">12/18/2026 03:47:23 PM</span></td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Account/Card Nu=
+mber: ************9999</td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Approved Amount=
+: $7.59</td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Merchant ID:
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09<span class=3D"=
+link">MCD-US-3095</span></td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Sequence Number=
+: NNXWHLRNCGRDVR69</td>
+                        </tr>
+                        <tr>
+                          <td style=3D"font-family:'Speedee-Regular', Arial=
+, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 18px=
+; font-weight:normal; padding: 5px 0px 0px 0px;" valign=3D"top" align=3D"le=
+ft">
+=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09=09Balance: $0.00<=
+/td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td colspan=3D"3" class=3D"pad20rl pad15t" style=3D"padding: 20px=
+ 32px 6px 32px;">
+            <div style=3D"width: 100%; background-color: #ADADAD; display: =
+inline-block; height: 2px; line-height: 2px;">=C2=A0</div>
+          </td>
+        </tr>
+        <tr>
+          <td class=3D"pad20rl pad15t" style=3D"padding: 0 32px" valign=3D"=
+top" align=3D"left">
+            <table id=3D"footer" role=3D"presentation" width=3D"100%" cells=
+pacing=3D"0" cellpadding=3D"0" border=3D"0" style=3D"padding: 20px 0px 50px=
+ 0px">
+              <tbody>
+                <tr>
+                  <td style=3D"font-family:'Speedee-Regular', Arial, Helvet=
+ica, sans-serif; font-size: 11px; line-height: 14px; color: #606060; mso-li=
+ne-height-rule:exactly; font-weight:normal; padding: 0px 0px 0px 0px;" vali=
+gn=3D"top" align=3D"left">
+                              =C2=A92026 McDonald's. All Rights Reserved.=
+=20
+=09=09=09=09=09=09=09=09=09=09=09=09<span class=3D"link">110 N. Carpenter S=
+treet, Chicago, IL 60607</span></td>
+                </tr>
+                <tr>
+                  <td style=3D"font-family:'Speedee-Regular', Arial, Helvet=
+ica, sans-serif; font-size: 11px; line-height: 14px; color: #606060; mso-li=
+ne-height-rule:exactly; font-weight:normal; padding: 12px 0px 0px 0px;" val=
+ign=3D"top" align=3D"left">If you need help, please <a href=3D"https://pgnl=
+66cc.r.us-east-1.awstrack.me/L0/https:%2F%2Fwww.mcdonalds.com%2Fus%2Fen-us%=
+2Fcontact-us.html/1/010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-0=
+00000/Xd0dbgJgdE-yNfbO3o9NEm80uPY=3D473" target=3D"_blank" style=3D"text-de=
+coration: underline; color: #006bae;">contact us</a>.=C2=A0</td>
+                </tr>
+                <tr>
+                  <td style=3D"font-family:'Speedee-Regular', Arial, Helvet=
+ica, sans-serif; font-size: 11px; line-height: 14px; color: #606060; mso-li=
+ne-height-rule:exactly; font-weight:normal; padding: 12px 0px 0px 0px;" val=
+ign=3D"top" align=3D"left">Your mobile order email receipt will not reflect=
+ any changes made to your order at time of Drive Thru check-in, including a=
+rrival at a different participating restaurant, unavailability of certain p=
+roducts, change in price, or other reason. If there is an updated total at =
+Drive Thru check-in, please obtain an updated receipt from the restaurant. =
+For more information, review <a href=3D"https://pgnl66cc.r.us-east-1.awstra=
+ck.me/L0/https:%2F%2Fwww.mcdonalds.com%2Fus%2Fen-us%2Fmcdonalds-app%2Ffaqen=
+.html/1/010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000/kXltDi=
+qg0ca82wkUP_-VrOChUtg=3D473" target=3D"_blank" style=3D"text-decoration: un=
+derline; color: #006bae;">Mobile Order &amp; Pay FAQs</a>.</td>
+                </tr>
+                <tr>
+                  <td style=3D"font-family:'Speedee-Regular', Arial, Helvet=
+ica, sans-serif; font-size: 11px; line-height: 14px; color: #606060; mso-li=
+ne-height-rule:exactly; font-weight:normal; padding: 12px 0px 0px 0px;" val=
+ign=3D"top" align=3D"left">This is a system generated email. Please do not =
+reply.</td>
+                </tr>
+                <tr>
+                  <td style=3D"font-family:'Speedee-Regular', Arial, Helvet=
+ica, sans-serif; font-size: 11px; line-height: 14px; color: #606060; mso-li=
+ne-height-rule:exactly; font-weight:normal; padding: 12px 0px 0px 0px;" val=
+ign=3D"top" align=3D"left"><a href=3D"https://pgnl66cc.r.us-east-1.awstrack=
+.me/L0/https:%2F%2Fwww.mcdonalds.com%2Fus%2Fen-us%2Fprivacy.html/1/010001a2=
+8ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000/EemlVpqg33E9FoC0N-GZYh=
+-PpRI=3D473" target=3D"_blank" style=3D"text-decoration: underline; color: =
+#006bae;">Privacy</a> | <a href=3D"https://pgnl66cc.r.us-east-1.awstrack.me=
+/L0/https:%2F%2Fwww.mcdonalds.com%2Fus%2Fen-us%2Fterms-and-conditions.html/=
+1/010001a28ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000/zWSgXSBbAsTl=
+jlnpFUdOGmTd_E4=3D473" target=3D"_blank" style=3D"text-decoration: underlin=
+e; color: #006bae;">Terms and Conditions</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+  <img alt=3D"" src=3D"https://pgnl66cc.r.us-east-1.awstrack.me/I0/010001a2=
+8ae8dbf8-5adab567-4afe-4222-8c74-c304a7b574ef-000000/5WQC89V56Ss0kemKyh3amN=
+gdRso=3D473" style=3D"display: none; width: 1px; height: 1px;">
+</body>
+</html>
