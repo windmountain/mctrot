@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>McTrot Jan 2 — media salience</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="stops.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+  #map { height: 100vh; }
+  aside { display: flex; flex-direction: column; height: 100vh; border-left: 1px solid #ddd; }
+  #card { padding: 16px; border-bottom: 1px solid #ddd; }
+  #card h2 { margin: 0 0 2px; font-size: 22px; }
+  .meta { color: #666; font-size: 13px; }
+  .rates { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 10px; }
+  .rates button { padding: 10px 4px; border: 2px solid #ccc; background: #fff; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+  .rates button b { display: block; font-size: 18px; }
+  .rates button.on { border-color: #000; background: #ffe9a8; }
+  textarea { width: 100%; height: 64px; font: inherit; font-size: 14px; }
+  .nav { display: flex; gap: 6px; margin-top: 8px; }
+  .nav button, .tools button { font: inherit; font-size: 13px; padding: 6px 10px; cursor: pointer; }
+  .tools { padding: 8px 16px; border-bottom: 1px solid #ddd; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #list { overflow-y: auto; flex: 1; margin: 0; padding: 0; list-style: none; }
+  #list li { padding: 5px 16px; cursor: pointer; display: flex; gap: 8px; font-size: 13px; border-bottom: 1px solid #f2f2f2; }
+  #list li.cur { background: #ffe9a8; }
+  #list li .r { margin-left: auto; font-weight: 600; }
+  .pin { border-radius: 50%; border: 2px solid #000; display: flex; align-items: center; justify-content: center; font: 600 11px system-ui; color: #000; }
+  .pin.cur { outline: 3px solid #e00; outline-offset: 2px; }
+  kbd { font-size: 11px; border: 1px solid #bbb; border-radius: 3px; padding: 0 3px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside>
+  <div id="card"></div>
+  <div class="tools">
+    <span id="progress" class="meta"></span>
+    <button id="export">Export JSON</button>
+    <label><button id="importBtn">Import</button><input id="import" type="file" accept=".json" hidden></label>
+  </div>
+  <ul id="list"></ul>
+</aside>
+<script>
+// Classes, not scores: the shoot plan will mix them, not just chase Iconic.
+const CLASSES = [
+  { id: "unremarkable", key: "1", label: "Unremarkable", color: "#d9d9d9" },
+  { id: "interesting", key: "2", label: "Interesting", color: "#7fc8a9" },
+  { id: "salient", key: "3", label: "Salient", color: "#6c9cf0" },
+  { id: "iconic", key: "4", label: "Iconic", color: "#f2b632" },
+];
+const byId = Object.fromEntries(CLASSES.map(c => [c.id, c]));
+const KEY = "mctrot-media-salience-2027-01-02";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}"); // mcdId -> {class, note}
+let cur = 0;
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const time = iso => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+
+const map = L.map("map", { zoomSnap: 0.25 });
+// Esri's no-key gray basemap: CARTO now wants a key, and OSM's own tiles
+// refuse requests without a Referer, which file:// pages don't send.
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+  attribution: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors", maxZoom: 16,
+}).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+  maxZoom: 16,
+}).addTo(map);
+const line = L.polyline(STOPS.map(s => [s.lat, s.lon]), { color: "#888", weight: 2, dashArray: "4 4" }).addTo(map);
+map.fitBounds(line.getBounds(), { padding: [20, 20] });
+
+const markers = STOPS.map((s, i) => L.marker([s.lat, s.lon]).addTo(map).on("click", () => go(i)));
+
+function icon(s, i) {
+  const c = byId[state[s.mcdId]?.class];
+  const size = 24;
+  return L.divIcon({
+    className: "", iconSize: [size, size],
+    html: `<div class="pin ${i === cur ? "cur" : ""}" style="width:${size}px;height:${size}px;background:${c?.color ?? "#fff"}">${s.n}</div>`,
+  });
+}
+
+function render() {
+  const s = STOPS[cur], st = state[s.mcdId] || {};
+  document.getElementById("card").innerHTML = `
+    <div class="meta">Stop ${s.n} of ${STOPS.length} · arrive ${time(s.arrive)}</div>
+    <h2>${s.name}</h2>
+    <div class="meta">${s.address}${s.desc ? " · " + s.desc : ""}</div>
+    <div class="rates">${CLASSES.map(c =>
+      `<button data-v="${c.id}" class="${st.class === c.id ? "on" : ""}" style="border-color:${st.class === c.id ? "#000" : c.color}"><b>${c.key}</b>${c.label}</button>`).join("")}</div>
+    <textarea id="note" placeholder="Why this class? (view, story, staff, light, access…)">${st.note || ""}</textarea>
+    <div class="nav">
+      <button id="prev">← Prev</button><button id="next">Next →</button>
+      <button id="nextUnclassified">Next unclassified</button>
+    </div>
+    <div class="meta" style="margin-top:6px"><kbd>1</kbd>–<kbd>4</kbd> classify &amp; advance · <kbd>←</kbd><kbd>→</kbd> move</div>`;
+  document.querySelectorAll(".rates button").forEach(b => b.onclick = () => classify(b.dataset.v));
+  document.getElementById("note").oninput = e => { (state[s.mcdId] ??= {}).note = e.target.value; save(); };
+  document.getElementById("prev").onclick = () => go(cur - 1);
+  document.getElementById("next").onclick = () => go(cur + 1);
+  document.getElementById("nextUnclassified").onclick = nextUnclassified;
+
+  markers.forEach((m, i) => m.setIcon(icon(STOPS[i], i)).setZIndexOffset(i === cur ? 1000 : 0));
+  map.panTo([s.lat, s.lon], { animate: true });
+
+  const done = STOPS.filter(x => state[x.mcdId]?.class).length;
+  document.getElementById("progress").textContent = `${done}/${STOPS.length} classified`;
+  document.getElementById("list").innerHTML = STOPS.map((x, i) => {
+    const c = byId[state[x.mcdId]?.class];
+    return `<li data-i="${i}" class="${i === cur ? "cur" : ""}"><span>${x.n}.</span><span>${x.name}</span>
+      <span class="meta">${time(x.arrive)}</span><span class="r" style="color:${c ? "#000" : ""}">${c ? `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c.color};margin-right:4px"></span>${c.label}` : ""}</span></li>`;
+  }).join("");
+  document.querySelectorAll("#list li").forEach(li => li.onclick = () => go(+li.dataset.i));
+  document.querySelector("#list li.cur")?.scrollIntoView({ block: "nearest" });
+}
+
+function go(i) { cur = Math.max(0, Math.min(STOPS.length - 1, i)); render(); }
+function classify(id) { (state[STOPS[cur].mcdId] ??= {}).class = id; save(); go(cur + 1); }
+function nextUnclassified() {
+  for (let k = 1; k <= STOPS.length; k++) {
+    const i = (cur + k) % STOPS.length;
+    if (!state[STOPS[i].mcdId]?.class) return go(i);
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  const c = CLASSES.find(c => c.key === e.key);
+  if (c) classify(c.id);
+  else if (e.key === "ArrowRight") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+});
+
+document.getElementById("export").onclick = () => {
+  const out = STOPS.map(s => ({ ...s, ...(state[s.mcdId] || {}) }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }));
+  a.download = "salience.json";
+  a.click();
+};
+document.getElementById("importBtn").onclick = () => document.getElementById("import").click();
+document.getElementById("import").onchange = async e => {
+  const rows = JSON.parse(await e.target.files[0].text());
+  for (const r of rows) if (r.class || r.note) state[r.mcdId] = { class: r.class, note: r.note };
+  save(); render();
+};
+
+cur = Math.max(0, STOPS.findIndex(s => !state[s.mcdId]?.class));
+render();
+</script>
+</body>
+</html>

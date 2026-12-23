@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>McTrot Jan 2 — shoot planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="stops.js"></script>
+<script src="classes.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.35 system-ui, sans-serif; display: grid; grid-template-columns: 1fr 520px; height: 100vh; }
+  #map { height: 100vh; }
+  aside { display: flex; flex-direction: column; height: 100vh; border-left: 1px solid #ddd; overflow: hidden; }
+  section { padding: 10px 14px; border-bottom: 1px solid #ddd; }
+  h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+  .params { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; font-size: 12px; }
+  .params label { display: flex; flex-direction: column; }
+  .params input { width: 100%; font: inherit; }
+  #summary { font-size: 13px; }
+  #summary .chips span { display: inline-block; margin: 2px 6px 2px 0; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
+  #table { overflow-y: auto; flex: 1; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  td { padding: 3px 6px; border-bottom: 1px solid #f0f0f0; white-space: nowrap; }
+  tr.shot td { background: #fff7db; }
+  tr.leg td { background: #fafafa; color: #555; font-size: 11.5px; padding: 1px 6px 1px 28px; }
+  tr.leg.tight td { color: #b00; }
+  .lock { cursor: pointer; width: 54px; text-align: center; border-radius: 4px; border: 1px solid #ccc; padding: 0 2px; user-select: none; }
+  .lock.must { background: #222; color: #fff; border-color: #222; }
+  .lock.never { color: #bbb; text-decoration: line-through; }
+  .light { font-size: 11px; color: #555; }
+  .pin { border-radius: 50%; border: 2px solid #000; display: flex; align-items: center; justify-content: center; font: 600 10px system-ui; }
+  .pin.off { opacity: .45; border-color: #888; }
+  .muted { color: #777; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside>
+  <section>
+    <h3>Crew model</h3>
+    <div class="params" id="params"></div>
+    <div class="muted" style="margin-top:6px">Travel is a guess, not a router: subway runs along the avenues, crosstown legs are walked; he takes whichever of subway and walking is faster.
+      Click a stop's <b>auto</b> to cycle <b>must</b> / <b>never</b>.</div>
+  </section>
+  <section id="summary"></section>
+  <div id="table"></div>
+</aside>
+<script>
+const CLASSES = [
+  { id: "unremarkable", label: "Unremarkable", color: "#d9d9d9" },
+  { id: "interesting", label: "Interesting", color: "#7fc8a9" },
+  { id: "salient", label: "Salient", color: "#6c9cf0" },
+  { id: "iconic", label: "Iconic", color: "#f2b632" },
+];
+const byId = Object.fromEntries(CLASSES.map(c => [c.id, c]));
+const cls = s => byId[CLASSES_BY_ID[s.mcdId]?.class] ?? { id: "?", label: "?", color: "#fff" };
+
+// Jan 2, 2027, Manhattan, minutes after midnight EST (approximate).
+const LIGHT = [
+  [0, "night"], [5 * 60 + 43, "astro dawn"], [6 * 60 + 15, "nautical dawn"],
+  [6 * 60 + 48, "civil dawn"], [7 * 60 + 20, "sunrise"], [8 * 60 + 0, "morning"], [11 * 60 + 30, "midday"],
+];
+const lightAt = m => LIGHT.filter(([t]) => t <= m).at(-1)[1];
+
+const PARAMS = [
+  ["lead", "Set up before I arrive (min)", 5],
+  ["after", "Stay after I leave (min)", 2],
+  ["wait", "Subway wait + stairs (min)", 12],
+  ["access", "Walk to/from stations (min)", 6],
+  ["subwayMph", "Subway speed (mph)", 15],
+  ["walkMph", "His walking speed (mph)", 3],
+  ["preroll", "On site before start (min)", 20],
+  ["w_unremarkable", "Value: Unremarkable", 0.5],
+  ["w_interesting", "Value: Interesting", 2],
+  ["w_salient", "Value: Salient", 3],
+  ["w_iconic", "Value: Iconic", 5],
+  ["varietyMin", "Min shots per light phase", 0],
+  ["tagCost", "Cost of walking along to the next stop", 1.5],
+];
+const KEY = "mctrot-shoot-plan-2027-01-02";
+const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+const P = Object.fromEntries(PARAMS.map(([k, , d]) => [k, saved.params?.[k] ?? d]));
+const locks = saved.locks ?? {}; // mcdId -> "must" | "never"
+const save = () => localStorage.setItem(KEY, JSON.stringify({ params: P, locks }));
+
+const mins = iso => { const d = new Date(iso); const e = new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" })); return e.getHours() * 60 + e.getMinutes(); };
+const fmt = m => { m = Math.round(m); const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0"); return `${(h + 11) % 12 + 1}:${mm}${h < 12 ? "a" : "p"}`; };
+STOPS.forEach(s => { s.a = mins(s.arrive); s.d = mins(s.depart); s.light = lightAt(s.a); });
+
+// Manhattan's avenues run ~29° east of north: split a hop into along-avenue and crosstown miles.
+const lat0 = 40.78, cosLat = Math.cos(lat0 * Math.PI / 180), th = 29 * Math.PI / 180;
+function axes(s) {
+  const x = s.lon * cosLat * 111320, y = s.lat * 110540;
+  return { ns: x * Math.sin(th) + y * Math.cos(th), ew: x * Math.cos(th) - y * Math.sin(th) };
+}
+STOPS.forEach(s => Object.assign(s, axes(s)));
+function travel(a, b) {
+  const ns = Math.abs(a.ns - b.ns) / 1609, ew = Math.abs(a.ew - b.ew) / 1609;
+  const walk = (ns + ew) / P.walkMph * 60;
+  const subway = P.wait + P.access + ns / P.subwayMph * 60 + ew / P.walkMph * 60;
+  return walk <= subway ? { min: walk, mode: "walk", mi: ns + ew } : { min: subway, mode: "subway", mi: ns + ew };
+}
+
+// Can he leave i and be set up at j ahead of me, rather than just walking along?
+function legFits(i, j) {
+  return STOPS[i].d + P.after + travel(STOPS[i], STOPS[j]).min + P.lead <= STOPS[j].a;
+}
+
+// Best route-ordered subset of stops he can film, by longest path over a DAG.
+// varietyMin adds a soft requirement via a big bonus for each phase's first shots.
+function plan() {
+  const n = STOPS.length, w = s => P["w_" + cls(s).id] ?? 0;
+  const startTime = STOPS[0].a - P.preroll;
+  const ok = (i, j) => { // can he film i then make j?
+    const from = i < 0 ? STOPS[0] : STOPS[i], leave = i < 0 ? startTime : STOPS[i].d + P.after;
+    if (i < 0 && j === 0) return true;
+    if (j === i + 1) return true; // walks along with me
+    return leave + travel(from, STOPS[j]).min + P.lead <= STOPS[j].a;
+  };
+  const mustBetween = (i, j) => { for (let k = i + 1; k < j; k++) if (locks[STOPS[k].mcdId] === "must") return true; return false; };
+  // State: (j, phase counts capped at varietyMin) is too big; approximate with a per-phase
+  // bonus on the first varietyMin shots inside each phase, tracked along the best path.
+  const best = Array(n).fill(-Infinity), prev = Array(n).fill(null), cnt = Array(n).fill(null);
+  const BONUS = 100;
+  for (let j = 0; j < n; j++) {
+    if (locks[STOPS[j].mcdId] === "never") continue;
+    const cands = [[-1, 0, {}]];
+    for (let i = 0; i < j; i++) if (best[i] > -Infinity) cands.push([i, best[i], cnt[i]]);
+    for (const [i, sc, c] of cands) {
+      if (mustBetween(i, j) || !ok(i, j)) continue;
+      const ph = STOPS[j].light, have = c[ph] ?? 0;
+      const v = sc + w(STOPS[j]) - (i >= 0 && j === i + 1 && !legFits(i, j) ? P.tagCost : 0) + (have < P.varietyMin ? BONUS : 0) + (locks[STOPS[j].mcdId] === "must" ? 1e4 : 0);
+      if (v > best[j]) { best[j] = v; prev[j] = i; cnt[j] = { ...c, [ph]: have + 1 }; }
+    }
+  }
+  let end = -1, top = -Infinity;
+  for (let j = 0; j < n; j++) if (best[j] > top && !mustBetween(j, n)) { top = best[j]; end = j; }
+  const picked = new Set();
+  for (let j = end; j >= 0; j = prev[j]) picked.add(j);
+  return picked;
+}
+
+// --- map
+const map = L.map("map", { zoomSnap: 0.25 });
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { attribution: "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors", maxZoom: 16 }).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(map);
+const myLine = L.polyline(STOPS.map(s => [s.lat, s.lon]), { color: "#999", weight: 2, dashArray: "4 4" }).addTo(map);
+map.fitBounds(myLine.getBounds(), { padding: [20, 20] });
+const crewLine = L.polyline([], { color: "#d0312d", weight: 3, opacity: .8 }).addTo(map);
+const markers = STOPS.map(s => L.marker([s.lat, s.lon]).addTo(map).bindTooltip(`${s.n}. ${s.name} · ${fmt(s.a)} · ${cls(s).label}`).on("click", () => cycle(s)));
+
+function cycle(s) {
+  const cur = locks[s.mcdId];
+  if (!cur) locks[s.mcdId] = "must"; else if (cur === "must") locks[s.mcdId] = "never"; else delete locks[s.mcdId];
+  save(); render();
+}
+
+// --- params UI
+document.getElementById("params").innerHTML = PARAMS.map(([k, label]) =>
+  `<label>${label}<input type="number" step="any" data-k="${k}" value="${P[k]}"></label>`).join("");
+document.querySelectorAll("#params input").forEach(inp => inp.oninput = () => {
+  const v = parseFloat(inp.value); if (!isNaN(v)) { P[inp.dataset.k] = v; save(); render(); }
+});
+
+function render() {
+  const picked = plan(), shots = [...picked].sort((a, b) => a - b);
+  crewLine.setLatLngs(shots.map(i => [STOPS[i].lat, STOPS[i].lon]));
+  markers.forEach((m, i) => {
+    const s = STOPS[i], on = picked.has(i), size = on ? 26 : 18;
+    m.setIcon(L.divIcon({ className: "", iconSize: [size, size],
+      html: `<div class="pin ${on ? "" : "off"}" style="width:${size}px;height:${size}px;background:${cls(s).color}">${s.n}</div>` }));
+    m.setZIndexOffset(on ? 1000 : 0);
+  });
+
+  // summary
+  const byClass = {}, byLight = {};
+  shots.forEach(i => { const s = STOPS[i]; byClass[cls(s).id] = (byClass[cls(s).id] || 0) + 1; byLight[s.light] = (byLight[s.light] || 0) + 1; });
+  const total = CLASSES.map(c => [c, STOPS.filter(s => cls(s).id === c.id).length]);
+  let idle = 0, moving = 0, longest = 0, walking = 0;
+  // runs of skipped stops: the real decisions
+  const skips = [];
+  for (let i = 0; i < STOPS.length; i++) if (!picked.has(i)) {
+    const r = skips.at(-1); if (r && r.at(-1) === i - 1) r.push(i); else skips.push([i]);
+  }
+  for (let k = 1; k < shots.length; k++) {
+    const i0 = shots[k - 1], i1 = shots[k], a = STOPS[i0], b = STOPS[i1];
+    if (!legFits(i0, i1)) { walking += b.a - a.d; continue; }
+    const t = travel(a, b).min, gap = b.a - P.lead - (a.d + P.after);
+    moving += t; idle += gap - t; longest = Math.max(longest, gap - t);
+  }
+  const lastMissedMust = STOPS.filter((s, i) => locks[s.mcdId] === "must" && !picked.has(i));
+  document.getElementById("summary").innerHTML = `
+    <h3>Films ${shots.length}, skips ${STOPS.length - shots.length}</h3>
+    <div style="margin-bottom:4px">${skips.map(r => `<span style="display:inline-block;margin:1px 8px 1px 0">✕ ${r.map(i => STOPS[i].name).join(", ")} <span class="muted">(${fmt(STOPS[r[0]].a)})</span></span>`).join("") || "No skips."}</div>
+    <div class="chips">${total.map(([c, n]) => `<span><span class="dot" style="background:${c.color}"></span>${c.label} ${byClass[c.id] || 0}/${n}</span>`).join("")}</div>
+    <div class="chips muted">${LIGHT.map(([, p]) => p).filter(p => STOPS.some(s => s.light === p)).map(p => `<span>${p}: ${byLight[p] || 0}</span>`).join("")}</div>
+    <div class="muted">Walking along ~${Math.round(walking)} min · riding/walking ahead ~${Math.round(moving)} min · waiting ~${Math.round(idle)} min (longest ${Math.round(longest)}) between ${fmt(STOPS[0].a - P.preroll)} and ${fmt(STOPS.at(-1).d + 20)}</div>
+    ${lastMissedMust.length ? `<div style="color:#b00">Can't make every “must”: ${lastMissedMust.map(s => s.name).join(", ")} dropped. Loosen the model or unlock one.</div>` : ""}`;
+
+  // table: every stop, with the crew's leg shown above each shot
+  let html = "<table>", prevShot = null;
+  STOPS.forEach((s, i) => {
+    const on = picked.has(i), lock = locks[s.mcdId];
+    if (on && prevShot !== null) {
+      const a = STOPS[prevShot], t = travel(a, s), slack = s.a - P.lead - (a.d + P.after) - t.min;
+      html += legFits(prevShot, i)
+        ? `<tr class="leg ${slack < 5 ? "tight" : ""}"><td colspan="5">↳ ahead by ${t.mode} ${t.mi.toFixed(1)} mi, ~${Math.round(t.min)} min · ${Math.round(slack)} min to spare${i - prevShot > 1 ? " · skips " + (i - prevShot - 1) : ""}</td></tr>`
+        : `<tr class="leg"><td colspan="5">↳ walks along with me (no set-up shot)</td></tr>`;
+    }
+    html += `<tr class="${on ? "shot" : ""}">
+      <td>${on ? s.n : "✕ " + s.n}</td><td>${fmt(s.a)}</td>
+      <td><span class="dot" style="background:${cls(s).color}"></span>${on ? "<b>" + s.name + "</b>" : s.name}</td>
+      <td class="light">${s.light}</td>
+      <td><div class="lock ${lock || ""}" data-i="${i}">${lock || "auto"}</div></td></tr>`;
+    if (on) prevShot = i;
+  });
+  document.getElementById("table").innerHTML = html + "</table>";
+  document.querySelectorAll(".lock").forEach(el => el.onclick = () => cycle(STOPS[+el.dataset.i]));
+}
+render();
+</script>
+</body>
+</html>
