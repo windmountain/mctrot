@@ -24,7 +24,7 @@ Each view has a different way of moving, on purpose:
 
 ```
 ┌──────────────────────────────────┐
-│ McTROT 5              Sign out   │  ← pinned
+│ McTrot 5              Sign out   │  ← pinned
 │ [ Map ][ Blog ][ Timeline ][Stats]│  ← pinned
 ├──────────────────────────────────┤
 │                                  │
@@ -35,7 +35,7 @@ Each view has a different way of moving, on purpose:
 └──────────────────────────────────┘
 ```
 
-- **Title row**: "McTROT 5" at the left. "Sign out" at the right only when
+- **Title row**: "McTrot 5" at the left. "Sign out" at the right only when
   a guest is signed in (it replaces today's "Signed in as … · Sign out"
   line above the posts; no name shown).
 - **No tagline** on /live.
@@ -329,7 +329,7 @@ CSS variables in `css/style.css`. /live uses only these.
 
 | Name      | Size / line | Weight                    | For                                         |
 |-----------|-------------|---------------------------|---------------------------------------------|
-| `display` | 32 / 32     | bold, −0.02em             | "McTROT 5", big numbers (2 / 46, +36 min)   |
+| `display` | 32 / 32     | bold, −0.02em             | "McTrot 5", big numbers (2 / 46, +36 min)   |
 | `heading` | 12 / 16     | bold, caps, +0.08em       | tile labels, the radio stripe               |
 | `body`    | 17 / 26     | regular                   | the paragraph, posts, comments              |
 | `ui`      | 15 / 20     | bold                      | tabs, buttons, Sign out, names in tables    |

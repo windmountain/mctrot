@@ -3,7 +3,7 @@
 // address. See recorder/README.md, "Event lifecycle".
 //
 //   new-attempt "<McTrotter>" <date> "<attempt name>"   # devenv
-//   node scripts/new_attempt.mjs "Zach Rose" 2027-01-02 "Jan 2 attempt at under 10 hours"
+//   node scripts/new_attempt.mjs "Zach Rose" 2027-01-02 "McTrot 5.1"
 //
 // Writes website/<mctrotter>/<date>/index.html from
 // website/templates/attempt.html, and adds the page to website/_redirects
@@ -18,7 +18,7 @@ const website = fileURLToPath(new URL("../website/", import.meta.url));
 const [mctrotter, date, name] = process.argv.slice(2);
 if (!mctrotter || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") || !name) {
   console.error('usage: new-attempt "<McTrotter>" <YYYY-MM-DD> "<attempt name>"');
-  console.error('  e.g. new-attempt "Zach Rose" 2027-01-02 "Jan 2 attempt at under 10 hours"');
+  console.error('  e.g. new-attempt "Zach Rose" 2027-01-02 "McTrot 5.1"');
   process.exit(2);
 }
 
@@ -45,7 +45,7 @@ const values = {
   "{{BASE}}": base,
   "{{BASE_JSON}}": JSON.stringify(base),
   "{{NAME}}": html(name),
-  "{{NAME_HTML}}": html(name.replace(/McTrot/g, "McTROT")),
+  "{{NAME_HTML}}": html(name).replace(/McTrot/g, 'Mc<span class="kern-fix">Trot</span>'),
   "{{NAME_JSON}}": JSON.stringify(name),
   "{{TITLE}}": html(title),
   "{{TITLE_JSON}}": JSON.stringify(title),

@@ -166,6 +166,8 @@ button:focus-visible {
 }
 
 .wordmark .kern-fix,
+.app-title .kern-fix,
+.curtain .kern-fix,
 table.records .kern-fix {
   margin-left: var(--kern-fix);
 }

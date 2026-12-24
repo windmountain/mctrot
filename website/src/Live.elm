@@ -1587,15 +1587,24 @@ viewApp model =
 
 
 {-| The attempt's name, back to the overview, and "Sign out" at the right
-while a guest is signed in. "McTrot" in it is written as the wordmark is,
-McTROT.
+while a guest is signed in.
 -}
 viewHeader : Model -> Html Msg
 viewHeader model =
     Html.header [ Attr.class "app-header" ]
-        [ Html.h1 [ Attr.class "app-title" ] [ link model.site Overview [] [ Html.text (String.replace "McTrot" "McTROT" model.site.name) ] ]
+        [ Html.h1 [ Attr.class "app-title" ] [ link model.site Overview [] (kerned model.site.name) ]
         , Html.map GuestsMsg (Guests.viewSignOut model.guests)
         ]
+
+
+{-| Text with each "McTrot" kerned: the T pulled in toward the c (.kern-fix
+in style.css), as in the site's wordmark.
+-}
+kerned : String -> List (Html msg)
+kerned text =
+    String.split "McTrot" text
+        |> List.map Html.text
+        |> List.intersperse (Html.span [] [ Html.text "Mc", Html.span [ Attr.class "kern-fix" ] [ Html.text "Trot" ] ])
 
 
 {-| The views, as a row of square segments: links, so each has its own
