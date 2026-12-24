@@ -191,7 +191,7 @@ A new secret also needs an entry in `host/secrets.nix` and a
 longer decrypt. Get the new key and re-encrypt:
 
 ```
-ssh-keyscan -t ed25519 recorder.mctrot.nyc | cut -d' ' -f2- | ssh-to-age
+ssh-keyscan -t ed25519 recorder.mctrot.nyc | grep -v '^#' | cut -d' ' -f2- | ssh-to-age
 # put the result in .sops.yaml as &recorder, then:
 sops updatekeys secrets/recorder.yaml
 ```

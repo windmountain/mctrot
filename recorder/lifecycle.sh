@@ -199,7 +199,7 @@ step_up_install() {
 
 step_up_rekey() {
   local key
-  key=$(ssh-keyscan -t ed25519 "$ip" 2>/dev/null | cut -d' ' -f2- | (cd "$REC" && nix develop -c ssh-to-age))
+  key=$(ssh-keyscan -t ed25519 "$ip" 2>/dev/null | grep -v '^#' | cut -d' ' -f2- | (cd "$REC" && nix develop -c ssh-to-age))
   [[ "$key" == age1* ]] || { say "${red}Couldn't get the Droplet's key (got '$key').${off}"; exit 1; }
   say "The Droplet's age key: $key"
   /usr/bin/sed -i '' "s|^  - &recorder age1.*|  - \&recorder $key|" "$REC/.sops.yaml"
