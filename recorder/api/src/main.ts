@@ -29,6 +29,10 @@ const mediaDir = env.MCTROT_MEDIA_DIR ?? "media";
 // McTrot radio's program.json, uploaded by hand next to its show file
 // (host/radio.nix); unset or missing means off air.
 const radioPath = env.MCTROT_RADIO_PROGRAM || undefined;
+// When the public page opens, e.g. "2027-01-02T04:40:00-05:00"
+// (recorder.curtain in host/configuration.nix); unset: it's open.
+const curtain = env.MCTROT_CURTAIN ? Date.parse(env.MCTROT_CURTAIN) : undefined;
+if (Number.isNaN(curtain)) throw new Error(`MCTROT_CURTAIN isn't a time: ${env.MCTROT_CURTAIN}`);
 const resetPolicy = env.MCTROT_DB_RESET === "never" ? "never" : "reset";
 
 // Secrets arrive as files via systemd's LoadCredential, so they never sit
@@ -90,6 +94,7 @@ const app = await buildApp({
   radioProgram: programReader(radioPath, (message) => console.warn(message)),
   guests: { siteOrigin, mailer },
   receipts,
+  curtain,
   logger: true,
 });
 if (archived) {

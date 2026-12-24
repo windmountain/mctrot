@@ -26,7 +26,9 @@ export const ORIGIN = "https://api.example.test";
 export const SITE = "https://site.example.test";
 
 // Guests' emails land in `mail` instead of being sent.
-export async function setup({ ingestToken }: { ingestToken?: string } = { ingestToken: TOKEN }) {
+export async function setup(
+  { ingestToken, curtain }: { ingestToken?: string; curtain?: number } = { ingestToken: TOKEN },
+) {
   const { db } = openDb(":memory:");
   const mail: Mail[] = [];
   const mediaDir = mkdtempSync(join(tmpdir(), "mctrot-media-"));
@@ -48,6 +50,7 @@ export async function setup({ ingestToken }: { ingestToken?: string } = { ingest
     mediaUrl: "https://media.example.test",
     mediaDir,
     guests: { siteOrigin: SITE, mailer: async (m) => void mail.push(m) },
+    curtain,
     receipts: { webhookKey: WEBHOOK_KEY, apiKey: MAILGUN_API_KEY, dir: receiptsDir, resolver, fetch: mailgun.fetch },
   });
   return { db, app, mediaDir, mail, mailgun, receiptsDir };

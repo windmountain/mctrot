@@ -99,6 +99,8 @@ in
       # Unset when there's no route plan: the API runs with no stores.
       MCTROT_ROUTE_PLAN = lib.mkIf (config.recorder.routePlan != null) "${routePlanJson}";
       MCTROT_VERSION = version;
+      # Until then, the public page's data is only for my signed-in browser.
+      MCTROT_CURTAIN = lib.mkIf (config.recorder.curtain != null) config.recorder.curtain;
       # When the schema changes (SCHEMA_VERSION in api/src/schema.ts), the
       # API moves the old database aside as a .bak and starts empty, until
       # recorder.live is on; then it refuses to start instead.

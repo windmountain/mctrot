@@ -42,6 +42,11 @@
   # change). See host/recorder.nix.
   recorder.live = false;
 
+  # The attempt's page is a countdown until then, and its data is only for
+  # me (README.md, "The curtain"). Keep it the same as `curtain` in
+  # website/zach-rose/2027-01-02/index.html.
+  recorder.curtain = "2027-01-02T04:40:00-05:00";
+
   # The route plan: the simulator's GPX download, saved next to this
   # folder's flake.nix (or a hand-written GPX for a test walk). See
   # host/recorder.nix. Without it, Visit taps have no stores to match.

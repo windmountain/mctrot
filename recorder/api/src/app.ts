@@ -4,7 +4,7 @@ import cookie from "@fastify/cookie";
 import Fastify, { type FastifyInstance } from "fastify";
 import { z } from "zod";
 import { startAttempt, stopAttempt } from "./attempts.ts";
-import { requireToken, same } from "./auth.ts";
+import { requireToken, same, tokenMatches } from "./auth.ts";
 import { type Db, dbStatus } from "./db.ts";
 import { live } from "./live.ts";
 import type { RadioProgram } from "./radio.ts";
@@ -58,8 +58,15 @@ export type AppDeps = {
   // McDonald's receipt emails, from Mailgun (src/receipts/). Without the
   // keys, POST /receipts/mailgun answers 503.
   receipts?: ReceiptDeps;
+  // Until this time (ms since epoch), what the public page shows is only
+  // for me: see the curtain, below. Unset: always public.
+  curtain?: number;
   logger?: boolean;
 };
+
+// What the curtain covers: the public page's data, and guests' comments
+// (which name the posts they're on).
+const CURTAINED = new Set(["/live", "/guests/feed"]);
 
 // When it happened (ms since epoch or an ISO time; default now), and an id
 // from the phone's outbox so a retried upload can't count twice.
@@ -122,6 +129,27 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const writer = (req: Parameters<typeof requireWriter>[2], reply: Parameters<typeof requireWriter>[3]) =>
     requireWriter(ingestToken, session, req, reply);
+
+  // The curtain: until it rises, only my signed-in browser (or the ingest
+  // token) gets the public page's data. The page itself shows everyone else
+  // a countdown (website/<mctrotter>/<date>/index.html). Before every route,
+  // since a hook only covers the routes registered after it.
+  app.addHook("onRequest", async (req, reply) => {
+    const route = req.routeOptions.url;
+    if (route === undefined || !CURTAINED.has(route)) return;
+    if (route === "/live") {
+      // Public data, so any origin may read it. The site's own page may
+      // also send my session cookie, which "*" doesn't allow.
+      const fromSite = req.headers.origin === deps.guests.siteOrigin;
+      reply.header("access-control-allow-origin", fromSite ? deps.guests.siteOrigin : "*");
+      if (fromSite) reply.header("access-control-allow-credentials", "true");
+      reply.header("vary", "origin");
+      reply.header("cache-control", "no-store");
+    }
+    if (deps.curtain === undefined || Date.now() >= deps.curtain) return;
+    if (hasSession(req) || tokenMatches(ingestToken, req)) return;
+    return reply.code(403).send({ error: "not yet", opens: new Date(deps.curtain).toISOString() });
+  });
 
   app.get("/", async () => "hello from mctrot\n");
 
@@ -341,12 +369,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // --- Public and debug ------------------------------------------------------
 
   // The public page's one call (website/live.html, on another origin).
-  // Public data, so any origin may read it; never cached, it's live.
-  app.get("/live", async (_req, reply) => {
-    reply.header("access-control-allow-origin", "*");
-    reply.header("cache-control", "no-store");
-    return live(db, plan, deps.mediaUrl, Date.now(), deps.radioProgram?.() ?? null);
-  });
+  // Its headers, and who may read it before the curtain rises, are above.
+  app.get("/live", async () => live(db, plan, deps.mediaUrl, Date.now(), deps.radioProgram?.() ?? null));
 
   // The latest stored points, newest first. Token-protected: it's my
   // location, whether or not an attempt is running.

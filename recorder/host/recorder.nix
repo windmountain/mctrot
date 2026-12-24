@@ -62,6 +62,19 @@ in
         setting the database aside.
       '';
     };
+    curtain = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.strMatching "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}"
+      );
+      default = null;
+      example = "2027-01-02T04:40:00-05:00";
+      description = ''
+        When the attempt's page opens to the public, with the UTC offset.
+        Until then the API gives its data only to a browser signed in at
+        /post, and the page (its own `curtain`, the same time) shows a
+        countdown. Null: always open.
+      '';
+    };
     dataServices = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];

@@ -186,6 +186,10 @@ routeName route =
 -}
 type alias Flags =
     { api : String
+
+    -- Opened before the curtain rose (?backstage): /live only answers with
+    -- my session cookie.
+    , backstage : Bool
     , radio : Radio.Flags
 
     -- location.pathname: which view to start on
@@ -602,6 +606,7 @@ positionDecoder =
 
 type alias Model =
     { api : String
+    , backstage : Bool
     , latest : Maybe Fetched
     , failing : Bool
     , now : Maybe Time.Posix
@@ -730,6 +735,7 @@ init flags =
             Radio.init flags.radio
     in
     ( { api = flags.api
+      , backstage = flags.backstage
       , guests = guests
       , origin = flags.origin
       , latest = Nothing
@@ -775,7 +781,7 @@ init flags =
             Cmd.batch [ fetchArchive url, setTitle (titleOf site route) ]
 
         Nothing ->
-            Cmd.batch [ fetch flags.api, Task.perform Tick Time.now, setTitle (titleOf site route), Cmd.map GuestsMsg guestsCmd ]
+            Cmd.batch [ fetch flags, Task.perform Tick Time.now, setTitle (titleOf site route), Cmd.map GuestsMsg guestsCmd ]
     )
 
 
@@ -1138,7 +1144,7 @@ update msg model =
                 |> Tuple.mapBoth (\radio -> { model | radio = radio }) (Cmd.map RadioMsg)
 
         Poll ->
-            ( model, Cmd.batch [ fetch model.api, Cmd.map GuestsMsg (Guests.poll model.guests) ] )
+            ( model, Cmd.batch [ fetch model, Cmd.map GuestsMsg (Guests.poll model.guests) ] )
 
         GuestsMsg guestsMsg ->
             Guests.update guestsMsg model.guests
@@ -1366,9 +1372,25 @@ streets =
     SnapToStreets.fromPath LiveMapData.networkPath
 
 
-fetch : String -> Cmd Msg
-fetch api =
-    Http.get { url = api ++ "/live", expect = Http.expectJson Got liveDecoder }
+{-| Backstage, with my session cookie (Http.riskyRequest: "with
+credentials"); the public's requests never carry one.
+-}
+fetch : { a | api : String, backstage : Bool } -> Cmd Msg
+fetch { api, backstage } =
+    (if backstage then
+        Http.riskyRequest
+
+     else
+        Http.request
+    )
+        { method = "GET"
+        , headers = []
+        , url = api ++ "/live"
+        , body = Http.emptyBody
+        , expect = Http.expectJson Got liveDecoder
+        , timeout = Nothing
+        , tracker = Nothing
+        }
 
 
 subscriptions : Model -> Sub Msg

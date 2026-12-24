@@ -390,9 +390,38 @@
     .replay-dq-note p { margin: 0; flex: 1; }
     .replay-dq-note a { color: inherit; }
     .replay-dq-close { flex: none; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+
+    /* The curtain: a countdown, until the page opens to the public. */
+    .curtain { flex: 1; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: var(--space-5); padding: var(--space-5) var(--space-4); text-align: center; color: var(--ink); }
+    .curtain[hidden] { display: none; }
+    .curtain p, .curtain h1 { margin: 0; }
+    .curtain h1 { font: var(--t-display); letter-spacing: -0.02em; }
+    .curtain p { font: var(--t-body); }
+    .curtain a { color: inherit; }
+    .curtain-clock { display: flex; border: var(--strong); font-variant-numeric: tabular-nums; }
+    .curtain-clock div { width: 4.5rem; padding: var(--space-3) 0; }
+    .curtain-clock div + div { border-left: var(--strong); }
+    .curtain-clock b { display: block; font: var(--t-display); }
+    .curtain-clock span { font: var(--t-helper); }
+    .backstage { margin: 0; padding: var(--space-2) var(--space-4); background: var(--ink); color: var(--paper); font: var(--t-helper); }
+    .backstage a { color: inherit; }
   </style>
 </head>
 <body>
+  <!-- Until `curtain` (below), all the public sees. -->
+  <main class="curtain" id="curtain" hidden>
+    <p><a href="/">McTrot</a></p>
+    <h1>Jan 2 attempt at under 10 hours</h1>
+    <p>Zach Rose, January 2, 2027</p>
+    <div class="curtain-clock" role="timer">
+      <div><b id="curtain-d"></b><span>days</span></div>
+      <div><b id="curtain-h"></b><span>hours</span></div>
+      <div><b id="curtain-m"></b><span>minutes</span></div>
+      <div><b id="curtain-s"></b><span>seconds</span></div>
+    </div>
+    <p id="curtain-opens"></p>
+  </main>
   <!-- Elm draws the page here (src/Live.elm). Its own element, not the
        whole body: extensions add things to <body>, which would crash an
        Elm program that owned it. -->
@@ -403,8 +432,6 @@
     <p>This page shows Zach Rose&rsquo;s McTrot attempt of January 2, 2027, live on the day and replayed afterwards. It requires JavaScript.</p>
   </noscript>
 
-  <script src="/js/pair-player.js?v=a92a0ea6eb"></script>
-  <script src="/js/live.js?v=0936577642"></script>
   <script>
     // The attempt. Live while `archive` is null; set it to "archive.json"
     // (made by export-archive) once it's over, and this becomes its replay.
@@ -413,6 +440,10 @@
       name: "Jan 2 attempt at under 10 hours",
       title: "Jan 2 attempt at under 10 hours · January 2, 2027",
       archive: null,
+      // When the live page opens to the public, e.g.
+      // "2027-01-02T04:40:00-05:00": a countdown until then. The same as
+      // recorder.curtain (recorder/host/configuration.nix). null: open.
+      curtain: "2027-01-02T04:40:00-05:00",
       // A replay's line across the top of its bar, e.g. "Archived January 4, 2027".
       archived: "",
       // Why a replay was disqualified, if it was (src/Live.elm,
@@ -424,6 +455,72 @@
     // ?api=http://localhost:3000 points the live page at a local recorder.
     var api = params.get("api");
 
+    var apiBase = /^https?:\/\//.test(api || "") ? api.replace(/\/+$/, "") : "https://api.mctrot.nyc";
+
+    // --- The curtain ------------------------------------------------------
+    // ?backstage opens the page early, and the tab remembers it (signing in
+    // as a guest comes back without it). It's no secret: until the curtain
+    // rises, the recorder only answers my signed-in browser.
+    var opens = !replay && attempt.curtain ? Date.parse(attempt.curtain) : 0;
+    var early = Date.now() < opens;
+    var backstage = false;
+    if (early) {
+      try {
+        if (params.has("backstage")) sessionStorage.setItem("backstage", "1");
+        backstage = sessionStorage.getItem("backstage") === "1";
+      } catch (e) {
+        backstage = params.has("backstage");
+      }
+    }
+
+    var countdown = function () {
+      var show = function (id, text) { document.getElementById("curtain-" + id).textContent = text; };
+      var two = function (n) { return (n < 10 ? "0" : "") + n; };
+      show("opens", "Live here from " + new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
+      }).format(opens) + ", New York time.");
+      var tick = function () {
+        var s = Math.ceil((opens - Date.now()) / 1000);
+        // Reload rather than start here: this tab may have been open for
+        // days, and the page may have changed.
+        if (s <= 0) { clearInterval(timer); location.reload(); return; }
+        show("d", Math.floor(s / 86400));
+        show("h", two(Math.floor(s / 3600) % 24));
+        show("m", two(Math.floor(s / 60) % 60));
+        show("s", two(s % 60));
+      };
+      var timer = setInterval(tick, 1000);
+      tick();
+      document.getElementById("curtain").hidden = false;
+    };
+
+    // A line across the top, so I can tell it from what the public sees.
+    var backstageBar = function () {
+      var bar = document.createElement("p");
+      bar.className = "backstage";
+      bar.textContent = "Backstage: the public sees a countdown.";
+      document.body.insertBefore(bar, document.body.firstChild);
+      fetch(apiBase + "/live", { credentials: "include" }).then(function (r) {
+        if (r.status !== 403) return;
+        bar.textContent = "Backstage: this browser isn’t signed in. ";
+        var link = document.createElement("a");
+        link.href = apiBase + "/post";
+        link.textContent = "Sign in";
+        bar.append(link, ", then reload this page.");
+      }).catch(function () {});
+    };
+
+    // The page's scripts, in order, then the page. (build.sh finds these
+    // addresses by their quotes, one to a line.)
+    var load = function (sources, done) {
+      if (!sources.length) { done(); return; }
+      var script = document.createElement("script");
+      script.src = sources[0];
+      script.onload = function () { load(sources.slice(1), done); };
+      document.body.appendChild(script);
+    };
+
+    var start = function () {
     // --- The radio (src/Radio.elm draws it; this plays it) ---------------
     var audio = new Audio();
     audio.preload = "none";
@@ -439,7 +536,8 @@
         origin: location.origin,
         hash: location.hash,
         // A replay has no recorder: everything comes from the archive.
-        api: replay ? "" : /^https?:\/\//.test(api || "") ? api.replace(/\/+$/, "") : "https://api.mctrot.nyc",
+        api: replay ? "" : apiBase,
+        backstage: backstage,
         radio: { volumeAdjustable: volumeAdjustable },
         archive: replay ? attempt.base + "/" + attempt.archive : null,
         base: attempt.base,
@@ -575,6 +673,17 @@
         }
       }
     });
+    };
+
+    if (early && !backstage) {
+      countdown();
+    } else {
+      if (backstage) backstageBar();
+      load([
+        "/js/pair-player.js?v=a92a0ea6eb",
+        "/js/live.js?v=d5546b13a5"
+      ], start);
+    }
   </script>
 </body>
 </html>

@@ -218,7 +218,7 @@ step_up_deploy() {
 step_up_accounts() {
   say "  - On the phone, sign in at https://api.mctrot.nyc/post and add Face ID (the database is new)." \
     "  - Check Overland sends to the same URL and token as before (README.md, \"Location\")." \
-    "  - Sign in as a guest on the attempt's page and check the email code arrives (Mailgun)."
+    "  - Sign in as a guest on the attempt's page (https://mctrot.nyc/$attempt?backstage) and check the email code arrives (Mailgun)."
   pause
 }
 
@@ -235,7 +235,7 @@ step_up_radio() {
 }
 
 step_up_rehearse() {
-  say "Rehearse: walk a little with Overland on, tap Visit, post a photo and a voice note, and watch them on the attempt's page." \
+  say "Rehearse: walk a little with Overland on, tap Visit, post a photo and a voice note, and watch them on https://mctrot.nyc/$attempt?backstage." \
     "Then clear it, from recorder/:"
   cmd "nix run .#dislocate    # keep it, moved to Union Square"
   cmd "nix run .#wipe         # or start empty"

@@ -272,9 +272,27 @@ recorded.
 `host/configuration.nix` and deploy. Then `wipe` and `dislocate` refuse,
 and a schema change stops the API instead of setting the database aside.
 
+## The curtain
+
+Until `recorder.curtain` (`host/configuration.nix`; 4:40 AM on the day),
+the attempt's page shows the public a countdown, and `/live` and
+`/guests/feed` answer 403 to anyone but me. It rises by itself, on the
+page and the API: nothing to deploy. The page has the same time as
+`curtain` in its `index.html`; change both together. There's no override
+besides changing the time and deploying.
+
+To see the real page before then, open it with `?backstage`, in a browser
+signed in at `https://api.mctrot.nyc/post`. (On an iPhone, the home-screen
+app's sign-in doesn't count in Safari: sign in there too.) It lasts until
+the tab is closed. From curl, send the ingest token.
+
+Not covered: media files, by their unguessable addresses, and the radio.
+Clear test data (`wipe` or `dislocate`) before the curtain rises, or
+everyone sees it.
+
 ## /live (step 5)
 
-`GET https://api.mctrot.nyc/live` is public (any origin, never cached):
+`GET https://api.mctrot.nyc/live` is public once the curtain is up (any origin, never cached):
 the latest point, and the server's clock so the page can show how old it
 is. Its shape is `api/src/live.ts`; `api/live.schema.json` is generated
 from it with `npm run schema` (a test fails when it's stale), and
