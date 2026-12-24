@@ -65,9 +65,19 @@ function claim(db: Db, now: number): (Job & { kind: Kind }) | undefined {
 }
 
 // Processes the oldest queued job, if any; returns whether there was one.
-export async function processNext(db: Db, mediaDir: string, now = Date.now): Promise<boolean> {
+// `log` gets a line when the job starts and one for how it ended.
+export async function processNext(
+  db: Db,
+  mediaDir: string,
+  now = Date.now,
+  log: (line: string) => void = () => {},
+): Promise<boolean> {
   const job = claim(db, now());
   if (!job) return false;
+  const started = Date.now();
+  const name = `job ${job.id}: ${job.kind} ${job.post_id}, attempt ${job.attempts}/${MAX_ATTEMPTS}`;
+  const took = () => `${Date.now() - started} ms`;
+  log(`${name}: started`);
   try {
     let alt: { altMediaPath: string; altPosterPath: string } | null = null;
     let out;
@@ -115,6 +125,7 @@ export async function processNext(db: Db, mediaDir: string, now = Date.now): Pro
       rmSync(`${job.upload_path}.json`, { force: true });
     }
     if (stillThere && job.kind === "video") tryPair(db, job.post_id, now());
+    log(`${name}: ${stillThere ? "done" : "done, but the post was deleted"} in ${took()}`);
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     const giveUp = job.attempts >= MAX_ATTEMPTS;
@@ -131,6 +142,7 @@ export async function processNext(db: Db, mediaDir: string, now = Date.now): Pro
         if (job.kind === "pair") unpair(db, job.post_id);
       }
     })();
+    log(`${name}: failed after ${took()}, ${giveUp ? "giving up" : "will retry"}: ${error}`);
   }
   return true;
 }

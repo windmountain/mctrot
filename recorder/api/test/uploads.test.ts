@@ -99,7 +99,12 @@ test("a job that keeps failing marks its post failed, with the reason", async ()
   const { db } = await setup();
   queueUpload(db, { id: "p", ts: 1, kind: "photo" }, { path: "/nonexistent/file", contentType: "image/jpeg" });
   const media = mkdtempSync(join(tmpdir(), "mctrot-media-"));
-  for (let i = 0; i < MAX_ATTEMPTS; i++) assert.equal(await processNext(db, media), true);
+  const lines: string[] = [];
+  const log = (line: string) => lines.push(line);
+  for (let i = 0; i < MAX_ATTEMPTS; i++) assert.equal(await processNext(db, media, Date.now, log), true);
+  assert.equal(lines.filter((l) => l.includes("will retry: ")).length, MAX_ATTEMPTS - 1);
+  assert.match(lines.at(-1)!, /attempt 3\/3: failed after \d+ ms, giving up: ./);
+  assert.ok(!lines.some((l) => l.includes(": done")), "a failure is never logged as done");
   const post = db.prepare("select status, error from posts where id = 'p'").get() as { status: string; error: string };
   assert.equal(post.status, "failed");
   assert.ok(post.error.length > 0);

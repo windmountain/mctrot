@@ -56,6 +56,39 @@ export function openDb(path: string, policy: ResetPolicy = "reset"): Opened {
   return { db, archived };
 }
 
+// The file's schema version, or null if it can't be read yet. Read-only, so
+// looking can't create the file or disturb one the API is about to replace.
+function peekVersion(path: string): number | null {
+  let db: Db | undefined;
+  try {
+    db = new Database(path, { readonly: true, fileMustExist: true });
+    return db.pragma("user_version", { simple: true }) as number;
+  } catch {
+    return null;
+  } finally {
+    db?.close();
+  }
+}
+
+// Opens a database another process (the API) sets up, once it's at this
+// code's schema version. On a deploy that bumps the version, both services
+// start together, and the API needs a moment to replace the old file.
+export async function openDbWhenReady(path: string, timeoutMs = 30_000, pollMs = 250): Promise<Db> {
+  const deadline = Date.now() + timeoutMs;
+  let waiting = false;
+  for (;;) {
+    const found = peekVersion(path);
+    if (found === SCHEMA_VERSION) return openDb(path, "never").db;
+    const state = found === null ? "isn't readable" : `has schema version ${found}`;
+    if (Date.now() >= deadline) {
+      throw new Error(`${path} ${state} after ${timeoutMs} ms; this code expects version ${SCHEMA_VERSION}.`);
+    }
+    if (!waiting) console.log(`waiting for the API: ${path} ${state}, need version ${SCHEMA_VERSION}`);
+    waiting = true;
+    await new Promise((r) => setTimeout(r, pollMs));
+  }
+}
+
 export type DbStatus =
   | { ok: true; path: string; sqlite: string; journalMode: string; schemaVersion: number }
   | { ok: false; path: string; error: string };

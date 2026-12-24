@@ -60,6 +60,17 @@ Full recorder at: `12fa38c` (McTrot 5). Update this after each attempt.
 It worked well. The media encoder had some hiccups and could use more
 stress testing and robustness improvements.
 
+What the worker's log showed afterwards: three crashes at startup, all on
+Nov 16, during deploys that bumped the schema version. The worker opened the
+database just before the API replaced it. systemd restarted it 5 seconds
+later. It didn't crash again, and event day's five jobs (all photos) worked
+first time. The worker now waits for the API's database (`openDbWhenReady`
+in `api/src/db.ts`).
+
+That log couldn't show failed encodes: it said "job done" for those too, so
+any on Nov 16 are unknown. Each job now logs its post, type, attempt and
+how it ended, with the reason if it failed.
+
 It was delightful to have the whole machine in one NixOS configuration (a
 single flake), one piece of cloud infrastructure, and only one external
 dependency: Mailgun, for sending emails. (The weather came from

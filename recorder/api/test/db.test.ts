@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import Database from "better-sqlite3";
-import { openDb } from "../src/db.ts";
+import { openDb, openDbWhenReady } from "../src/db.ts";
 import { SCHEMA_VERSION } from "../src/schema.ts";
 
 function fileWithOldSchema() {
@@ -49,6 +49,33 @@ test("with MCTROT_DB_RESET=never, a schema change refuses to start", () => {
   const { dir, path } = fileWithOldSchema();
   assert.throws(() => openDb(path, "never"), /Refusing to start/);
   assert.equal(readdirSync(dir).filter((f) => f.endsWith(".bak")).length, 0);
+  const old = new Database(path);
+  assert.equal(old.prepare("select count(*) from points").pluck().get(), 1);
+});
+
+test("the worker waits while the API replaces an old database", async () => {
+  const { path } = fileWithOldSchema();
+  const waiting = openDbWhenReady(path, 5000, 10);
+  await new Promise((r) => setTimeout(r, 50));
+  const api = openDb(path, "reset").db;
+  const db = await waiting;
+  assert.equal(db.pragma("user_version", { simple: true }), SCHEMA_VERSION);
+  api.prepare("insert into points (ts, lat, lon, received_at) values (1, 2, 3, 4)").run();
+  assert.equal(db.prepare("select count(*) from points").pluck().get(), 1);
+});
+
+test("the worker waits for a database that isn't there yet, without creating it", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), "mctrot-db-")), "recorder.sqlite");
+  const waiting = openDbWhenReady(path, 5000, 10);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(existsSync(path), false);
+  openDb(path);
+  assert.equal((await waiting).pragma("user_version", { simple: true }), SCHEMA_VERSION);
+});
+
+test("the worker gives up on a database that stays at the wrong version, untouched", async () => {
+  const { path } = fileWithOldSchema();
+  await assert.rejects(openDbWhenReady(path, 50, 10), /has schema version/);
   const old = new Database(path);
   assert.equal(old.prepare("select count(*) from points").pluck().get(), 1);
 });
