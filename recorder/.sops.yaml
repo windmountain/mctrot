@@ -7,7 +7,7 @@ keys:
   # The Droplet: its SSH host key, converted with ssh-to-age. Changes on
   # every reinstall; then update this and run
   #   sops updatekeys secrets/recorder.yaml
-  - &recorder age1cs9vez7dmxluyaw7dr0523pr77p0s46rwmv3jm2gxd2rdpfr9a5sw9403d
+  - &recorder age1qw8x7kz7t5kgfef4r7wuue6jul9en55xsa6asha05wn6ffg6wvcq9lqeed
 creation_rules:
   - path_regex: secrets/[^/]+\.yaml$
     key_groups:
