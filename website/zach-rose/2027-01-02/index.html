@@ -393,12 +393,16 @@
 
     /* The curtain: a countdown, until the page opens to the public. */
     .curtain { flex: 1; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: var(--space-5); padding: var(--space-5) var(--space-4); text-align: center; color: var(--ink); }
+      align-items: center; justify-content: center; gap: var(--space-5); padding: var(--space-7) var(--space-4); text-align: center; color: var(--ink); position: relative; }
+    :root.curtained, .curtained body { background: #FFD100; }
+    @media (prefers-color-scheme: dark) { :root.curtained, .curtained body { background: #E8B800; } }
     .curtain[hidden] { display: none; }
     .curtain p, .curtain h1 { margin: 0; }
     .curtain h1 { font: var(--t-display); letter-spacing: -0.02em; }
-    .curtain p { font: var(--t-body); }
-    .curtain a { color: inherit; }
+    .curtain p { font: var(--t-body); max-width: 24rem; }
+    .curtain .curtain-label { font: var(--t-ui); margin: 0 auto var(--space-2); }
+    /* Top left, as on the simulator (.sim-home). */
+    .curtain-home { position: absolute; top: var(--space-4); left: var(--space-4); }
     .curtain-clock { display: flex; border: var(--strong); font-variant-numeric: tabular-nums; }
     .curtain-clock div { width: 4.5rem; padding: var(--space-3) 0; }
     .curtain-clock div + div { border-left: var(--strong); }
@@ -411,16 +415,19 @@
 <body>
   <!-- Until `curtain` (below), all the public sees. -->
   <main class="curtain" id="curtain" hidden>
-    <p><a href="/">Mc<span class="kern-fix">Trot</span></a></p>
+    <a class="sim-home curtain-home" href="/">← Mc<span class="kern-fix">Trot</span></a>
     <h1>Mc<span class="kern-fix">Trot</span> 5.1</h1>
-    <p>Zach Rose, January 2, 2027</p>
-    <div class="curtain-clock" role="timer">
-      <div><b id="curtain-d"></b><span>days</span></div>
-      <div><b id="curtain-h"></b><span>hours</span></div>
-      <div><b id="curtain-m"></b><span>minutes</span></div>
-      <div><b id="curtain-s"></b><span>seconds</span></div>
+    <p>Zach Rose will visit every McDonald&rsquo;s in Manhattan on foot, eating something at each one.</p>
+    <div>
+      <p class="curtain-label" id="curtain-label">Starts in</p>
+      <div class="curtain-clock" role="timer" aria-labelledby="curtain-label">
+        <div><b id="curtain-day"></b><span id="curtain-day-unit"></span></div>
+        <div><b id="curtain-hour"></b><span id="curtain-hour-unit"></span></div>
+        <div><b id="curtain-minute"></b><span id="curtain-minute-unit"></span></div>
+        <div><b id="curtain-second"></b><span id="curtain-second-unit"></span></div>
+      </div>
     </div>
-    <p id="curtain-opens"></p>
+    <p><span id="curtain-opens"></span> Follow along here with live stats and a map.</p>
   </main>
   <!-- Elm draws the page here (src/Live.elm). Its own element, not the
        whole body: extensions add things to <body>, which would crash an
@@ -444,6 +451,9 @@
       // "2027-01-02T04:40:00-05:00": a countdown until then. The same as
       // recorder.curtain (recorder/host/configuration.nix). null: open.
       curtain: "2027-01-02T04:40:00-05:00",
+      // The start the countdown counts to, a little after the curtain
+      // rises. null: the curtain's own time.
+      starts: "2027-01-02T04:45:00-05:00",
       // A replay's line across the top of its bar, e.g. "Archived January 4, 2027".
       archived: "",
       // Why a replay was disqualified, if it was (src/Live.elm,
@@ -462,6 +472,7 @@
     // as a guest comes back without it). It's no secret: until the curtain
     // rises, the recorder only answers my signed-in browser.
     var opens = !replay && attempt.curtain ? Date.parse(attempt.curtain) : 0;
+    var starts = attempt.starts ? Date.parse(attempt.starts) : opens;
     var early = Date.now() < opens;
     var backstage = false;
     if (early) {
@@ -475,22 +486,29 @@
 
     var countdown = function () {
       var show = function (id, text) { document.getElementById("curtain-" + id).textContent = text; };
-      var two = function (n) { return (n < 10 ? "0" : "") + n; };
-      show("opens", "Live here from " + new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
-      }).format(opens) + ", New York time.");
+      var count = function (unit, n) {
+        show(unit, unit !== "day" && n < 10 ? "0" + n : n);
+        show(unit + "-unit", n === 1 ? unit : unit + "s");
+      };
+      show("opens", new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", weekday: "long", year: "numeric", month: "long", day: "numeric",
+        hour: "numeric", minute: "2-digit"
+      }).format(starts) + " in New York.");
       var tick = function () {
-        var s = Math.ceil((opens - Date.now()) / 1000);
+        var s = Math.ceil((starts - Date.now()) / 1000);
         // Reload rather than start here: this tab may have been open for
         // days, and the page may have changed.
-        if (s <= 0) { clearInterval(timer); location.reload(); return; }
-        show("d", Math.floor(s / 86400));
-        show("h", two(Math.floor(s / 3600) % 24));
-        show("m", two(Math.floor(s / 60) % 60));
-        show("s", two(s % 60));
+        if (Date.now() >= opens) { clearInterval(timer); location.reload(); return; }
+        count("day", Math.floor(s / 86400));
+        count("hour", Math.floor(s / 3600) % 24);
+        count("minute", Math.floor(s / 60) % 60);
+        count("second", s % 60);
       };
       var timer = setInterval(tick, 1000);
       tick();
+      // Yellow, like the rest of the site; the live page is white.
+      document.documentElement.classList.add("curtained");
+      document.querySelector('meta[name="theme-color"]').content = "#FFD100";
       document.getElementById("curtain").hidden = false;
     };
 
