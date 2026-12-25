@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { resultRows, resultsFeed } from "./results_feed.mjs";
+import { resultRows, resultsFeed, upcomingRows } from "./results_feed.mjs";
 
 const page = readFileSync(new URL("../website/results.html", import.meta.url), "utf8");
 
@@ -60,6 +60,38 @@ test("a row without three cells fails", () => {
   assert.throws(() => resultRows(table("<tr><td>1h</td><td>January 2, 2027</td></tr>")));
 });
 
-test("the feed has one item per row", () => {
-  assert.equal(resultsFeed(page).match(/<item>/g).length, 5);
+test("the feed has one item per row: five results, one upcoming", () => {
+  assert.equal(resultsFeed(page).match(/<item>/g).length, 6);
+});
+
+const upcoming = (attributes) =>
+  table("<tr><td>1h</td><td>January 2, 2026</td><td>A</td></tr>") +
+  `<table class="records" aria-labelledby="upcoming"><thead><tr><th>Attempt</th></tr></thead><tbody>
+    <tr ${attributes}><td><a href="/zach-rose/2027-01-02">Mc<span>Trot</span> 5.1</a></td><td>January 2, 2027</td><td>Zach Rose</td></tr>
+  </tbody></table>`;
+
+test("an upcoming attempt is an item, dated when it was announced", () => {
+  const html = upcoming('data-announced="2026-12-24" data-starts="4:45 AM"');
+  assert.deepEqual(upcomingRows(html), [
+    {
+      name: "McTrot 5.1",
+      mctrotter: "Zach Rose",
+      when: "January 2, 2027, starting at 4:45 AM in New York",
+      link: "https://mctrot.nyc/zach-rose/2027-01-02",
+      guid: "zach-rose/2027-01-02/upcoming",
+      pubDate: "Thu, 24 Dec 2026 00:00:00 -0500",
+    },
+  ]);
+  assert.match(resultsFeed(html), /<title>Upcoming: McTrot 5\.1<\/title>/);
+  assert.equal(resultRows(html).length, 1, "it isn't a result");
+});
+
+test("an upcoming attempt's guid isn't its result's", () => {
+  const [result] = resultRows(table("<tr><td>9h</td><td>January 2, 2027</td><td>Zach Rose</td></tr>"));
+  assert.notEqual(upcomingRows(upcoming('data-announced="2026-12-24"'))[0].guid, result.guid);
+});
+
+test("an upcoming attempt without its announcement date fails; no table is fine", () => {
+  assert.throws(() => upcomingRows(upcoming("")), /data-announced/);
+  assert.deepEqual(upcomingRows(table("")), []);
 });

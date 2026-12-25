@@ -9,6 +9,11 @@
 // result never shows up as new, as long as this still finds each row's
 // McTrotter and finish date. results_feed.test.mjs pins the guids.
 //
+// Upcoming attempts (the page's second table) are items too, one each,
+// ending in "/upcoming" so that the result, later, is a new item. Their
+// rows say when they were announced, the item's date: readers can hide or
+// misplace items dated in the future.
+//
 // Usage: node scripts/results_feed.mjs <results.html> <out.xml>
 // Tested in results_feed.test.mjs (node --test scripts/*.test.mjs).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -90,19 +95,65 @@ export function resultRows(html) {
   });
 }
 
+// The rows of <table … aria-labelledby="upcoming">, if the page has one:
+// <tr data-announced="2026-12-24" data-starts="4:45 AM"> with the attempt
+// (linked to its page), its date and the McTrotter.
+export function upcomingRows(html) {
+  const table = /<table[^>]*aria-labelledby="upcoming"[^>]*>([\s\S]*?)<\/table>/.exec(html);
+  const tbody = table && /<tbody>([\s\S]*?)<\/tbody>/.exec(table[1]);
+  if (!tbody) return [];
+  return [...tbody[1].matchAll(/<tr([^>]*)>([\s\S]*?)<\/tr>/g)].map(([, attributes, row]) => {
+    const cells = [...row.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((c) => text(c[1]));
+    if (cells.length !== 3) {
+      throw new Error(`An upcoming row has ${cells.length} cells, not 3: ${text(row)}`);
+    }
+    const [name, starts, mctrotter] = cells;
+    const announced = /data-announced="(\d{4})-(\d{2})-(\d{2})"/.exec(attributes);
+    if (!announced) throw new Error(`${name} needs a data-announced="YYYY-MM-DD"`);
+    const time = /data-starts="([^"]+)"/.exec(attributes);
+    const href = /href="([^"]+)"/.exec(row);
+    const date = parseDate(starts);
+    return {
+      name,
+      mctrotter,
+      when: starts + (time ? `, starting at ${decode(time[1])} in New York` : ""),
+      link: href ? new URL(decode(href[1]), PAGE).href : PAGE,
+      guid: `${mctrotterSlug(mctrotter)}/${date.year}-${pad(date.month + 1)}-${pad(date.day)}/upcoming`,
+      pubDate: pubDate({ year: Number(announced[1]), month: Number(announced[2]) - 1, day: Number(announced[3]) }),
+    };
+  });
+}
+
+const item = ({ title, link, guid, pubDate, description }) => `    <item>
+      <title>${escape(title)}</title>
+      <link>${escape(link)}</link>
+      <guid isPermaLink="false">${escape(guid)}</guid>
+      <pubDate>${pubDate}</pubDate>
+      <description>${escape(description)}</description>
+    </item>
+`;
+
 export function resultsFeed(html) {
   const meta = /<meta name="description" content="([^"]*)">/.exec(html);
   const description = meta ? decode(meta[1]) : "McTrot results.";
-  const items = resultRows(html).map(
-    (r) => `    <item>
-      <title>${escape(`${r.mctrotter}: ${r.elapsed}`)}</title>
-      <link>${escape(r.link)}</link>
-      <guid isPermaLink="false">${escape(r.guid)}</guid>
-      <pubDate>${r.pubDate}</pubDate>
-      <description>${escape(`${r.mctrotter} finished on ${r.finished}: ${r.elapsed}.`)}</description>
-    </item>
-`,
-  );
+  const items = [
+    ...upcomingRows(html).map((u) =>
+      item({
+        ...u,
+        title: `Upcoming: ${u.name}`,
+        description:
+          `${u.mctrotter} will visit every McDonald’s in Manhattan on foot on ${u.when}. ` +
+          "Follow along live on the day.",
+      }),
+    ),
+    ...resultRows(html).map((r) =>
+      item({
+        ...r,
+        title: `${r.mctrotter}: ${r.elapsed}`,
+        description: `${r.mctrotter} finished on ${r.finished}: ${r.elapsed}.`,
+      }),
+    ),
+  ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>

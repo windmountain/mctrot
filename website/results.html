@@ -84,6 +84,27 @@
             </tr>
           </tbody>
         </table>
+
+        <!-- Below the results: the RSS feed (scripts/results_feed.mjs) takes
+             the page's first table as the results. It announces these too,
+             dated data-announced. -->
+        <h2 id="upcoming">Upcoming attempts</h2>
+        <table class="records" aria-labelledby="upcoming">
+          <thead>
+            <tr>
+              <th scope="col">Attempt</th>
+              <th scope="col">Start Date</th>
+              <th scope="col">M<span class="lowercase">c</span><span class="kern-fix">Trotter</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-announced="2026-12-24" data-starts="4:45 AM">
+              <td><a href="/zach-rose/2027-01-02">Mc<span class="kern-fix">Trot</span> 5.1</a></td>
+              <td>January 2, 2027</td>
+              <td>Zach Rose</td>
+            </tr>
+          </tbody>
+        </table>
       </article>
     </div>
   </main>

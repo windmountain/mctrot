@@ -441,7 +441,13 @@ table.records {
   width: 100%;
   border-collapse: collapse;
   margin: 0 0 1rem;
+  /* Set widths, not fitted to the contents, so the page's tables line up. */
+  table-layout: fixed;
 }
+
+table.records th:nth-child(1) { width: 33%; }
+table.records th:nth-child(2) { width: 37%; }
+table.records th:nth-child(3) { width: 30%; }
 
 table.records th,
 table.records td {
