@@ -87,6 +87,18 @@
     bash website/build.sh
   '';
 
+  # The 3D walk (walk3d/README.md), served on its own: not part of the site.
+  # Bakes its city from data/ the first time. Usage: preview-walk3d [port]
+  scripts.preview-walk3d.exec = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT/walk3d"
+
+    [ -d node_modules/three ] || npm ci
+    [ -f baked/slice.json ] || node --disable-warning=ExperimentalWarning bake.mjs
+    echo "http://localhost:''${1:-8010}/"
+    exec python3 serve.py "''${1:-8010}"
+  '';
+
   # Serve website/build/ as Netlify does (pretty URLs and website/_redirects,
   # so /live/map and the other /live views work), as it is now: no build.
   # Usage: serve-website [port]   (default 8000)

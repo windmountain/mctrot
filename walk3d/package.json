@@ -1,0 +1,12 @@
+{
+  "name": "walk3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bake": "node bake.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  }
+}

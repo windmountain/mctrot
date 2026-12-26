@@ -180,6 +180,78 @@
       ]
     },
     {
+      "name": "building-footprints",
+      "title": "Building Footprints (Manhattan)",
+      "description": "Building footprint polygons with roof height above ground (height_roof) and ground elevation (ground_elevation), both in feet, for the 3D view. Only Manhattan (BINs starting with 1). Updated weekly upstream, so the hash goes stale quickly.",
+      "path": "data/building-footprints.geojson",
+      "format": "geojson",
+      "mediatype": "application/geo+json",
+      "sources": [
+        {
+          "title": "BUILDING",
+          "path": "https://data.cityofnewyork.us/City-Government/BUILDING/5zhs-2jue",
+          "api": "https://data.cityofnewyork.us/resource/5zhs-2jue.geojson?$order=:id&$where=bin%20between%20'1000000'%20and%20'1999999'"
+        }
+      ],
+      "hash": "sha256:6607604d9baee8c6314a2de9245e57fa096f23a1710464c4df231972a9db0efa",
+      "accessed": "2026-12-25",
+      "licenses": [
+        {
+          "name": "ODC-PDDL-1.0",
+          "path": "http://opendatacommons.org/licenses/pddl/",
+          "title": "Open Data Commons Public Domain Dedication and License"
+        }
+      ]
+    },
+    {
+      "name": "spot-elevations",
+      "title": "NYC Planimetric Database: Elevation Points (Manhattan, ground only)",
+      "description": "Ground elevation points, in feet, for the 3D view's terrain. Only spot elevations (sub_code 300000): the full dataset also has rooftops, bridges and water. Clipped to a box around Manhattan, which takes in some of the other boroughs.",
+      "path": "data/spot-elevations.geojson",
+      "format": "geojson",
+      "mediatype": "application/geo+json",
+      "sources": [
+        {
+          "title": "NYC Planimetric Database: Elevation Points",
+          "path": "https://data.cityofnewyork.us/City-Government/NYC-Planimetric-Database-Elevation-Points/9uxf-ng6q",
+          "api": "https://data.cityofnewyork.us/resource/9uxf-ng6q.geojson?$order=:id&$where=sub_code%3D300000%20AND%20within_box(the_geom%2C%2040.882%2C%20-74.022%2C%2040.698%2C%20-73.906)"
+        }
+      ],
+      "hash": "sha256:d6b3be884240e45cfdebbce1b82d585458a763ad78d32f2e53b005d0dc404188",
+      "accessed": "2026-12-25",
+      "licenses": [
+        {
+          "name": "ODC-PDDL-1.0",
+          "path": "http://opendatacommons.org/licenses/pddl/",
+          "title": "Open Data Commons Public Domain Dedication and License"
+        }
+      ]
+    },
+    {
+      "name": "roadbed",
+      "title": "NYC Planimetric Database: Roadbed (Manhattan)",
+      "description": "Street surface polygons for the 3D view. Clipped to a box around Manhattan, which takes in some of the other boroughs.",
+      "path": "data/roadbed.geojson",
+      "format": "geojson",
+      "mediatype": "application/geo+json",
+      "sources": [
+        {
+          "title": "NYC Planimetric Database: Roadbed",
+          "path": "https://data.cityofnewyork.us/City-Government/NYC-Planimetric-Database-Roadbed/i36f-5ih7",
+          "api": "https://data.cityofnewyork.us/resource/i36f-5ih7.geojson?$order=:id&$where=intersects(the_geom%2C%20'POLYGON((-74.022%2040.698%2C%20-73.906%2040.698%2C%20-73.906%2040.882%2C%20-74.022%2040.882%2C%20-74.022%2040.698))')"
+        }
+      ],
+      "hash": "sha256:e9f4991aa218fc7a1227f69cdfbe30efe6f1fd6253593ebd3b52ae029fa9ec6d",
+      "accessed": "2026-12-25",
+      "licenses": [
+        {
+          "name": "ODC-PDDL-1.0",
+          "path": "http://opendatacommons.org/licenses/pddl/",
+          "title": "Open Data Commons Public Domain Dedication and License"
+        }
+      ]
+    },
+    {
       "name": "nj-county-boundaries",
       "title": "County Boundaries of New Jersey",
       "description": "NJ county boundary polygons.",
