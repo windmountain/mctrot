@@ -1,6 +1,7 @@
 // The page: draws the world, moves the clock, takes drags and keys.
 //
-//   ?walk=2026-11-21   a real walk, over the whole island (walk-track.mjs)
+//   ?date=…&stop=…&stops=…   a walk made to order, by the simulator: see route.js
+//   ?walk=2026-11-21   a walk that's been baked: real (walk-track.mjs) or planned
 //   ?t=6:28            start at a time in the walk (AM, New York)
 //   ?speed=4           times as fast
 //   ?weather=rain      clear, cloudy, rain or snow
@@ -20,6 +21,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
+import { legKey, newYork, readStops, stitch } from "./route.js";
 import { BUILD, createWorld, WEATHER } from "./scene.js";
 
 const params = new URLSearchParams(location.search);
@@ -30,11 +32,23 @@ const get = async (url) => {
   return r.json();
 };
 const DAY_SHOWN = "2027-01-02"; // the walk to show if the address doesn't say
+async function findWalk(city) {
+  const stops = readStops(params);
+  if (stops) {
+    for (const { id } of stops) if (!city.stores.some((s) => s.id === id)) throw new Error(`There's no McDonald's number ${id} on this map. It may have closed since this link was made.`);
+    const keys = [...new Set(stops.slice(1).map(({ id }, i) => legKey(stops[i].id, id)))];
+    const legs = new Map(await Promise.all(keys.map(async (key) => [key, await get(`baked/legs/${key}.json`)])));
+    return stitch(stops, city.stores, (key) => legs.get(key));
+  }
+  // On the site there are no baked walks: only the simulator's.
+  if (document.documentElement.dataset.site !== undefined) throw new Error("This link has no walk in it.");
+  return get(`baked/walks/${/^\d{4}-\d\d-\d\d$/.exec(params.get("walk") ?? "")?.[0] ?? DAY_SHOWN}.json`);
+}
 async function findPlace() {
-  const day = /^\d{4}-\d\d-\d\d$/.exec(params.get("walk") ?? "")?.[0] ?? DAY_SHOWN;
   const image = new Image();
   image.src = "baked/streets.png";
-  const [city, walk, at] = await Promise.all([get("baked/island/city.json"), get(`baked/walks/${day}.json`), get("baked/streets.json"), image.decode()]);
+  const cityComing = get("baked/island/city.json");
+  const [city, walk, at] = await Promise.all([cityComing, cityComing.then(findWalk), get("baked/streets.json"), image.decode()]);
   const [texture, shore] = await Promise.all([new THREE.TextureLoader().loadAsync("baked/water.png"), get("baked/shore.json")]);
   const sea = { texture, shore, west: at.west, north: at.north, wide: at.water[0], high: at.water[1] };
   const island = createIsland(city, (key) => get(`baked/island/${key}.json`), sea);
@@ -88,10 +102,10 @@ picker.addEventListener("input", () => {
 picker.addEventListener("change", () => picker.blur()); // give the keys back to the walk
 
 const { start, end } = world.table;
-// The walk starts in New York's morning: midnight there is 5:00 UTC.
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const midnight = Math.floor((start - 300 * MINUTE) / DAY) * DAY + 300 * MINUTE;
+// New York's, as the day of the first stop begins.
+const midnight = newYork(new Date(world.table.stops[0]?.arrive ?? start).toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
 const clamp = (ms) => Math.max(start, Math.min(end, ms));
 let ms = start;
 const asked = /^(\d{1,2}):(\d\d)$/.exec(params.get("t") ?? "");
@@ -234,6 +248,7 @@ const bar = document.getElementById("scrubber");
 for (const part of [hud, bar]) part.addEventListener("pointerup", () => setTimeout(() => document.activeElement !== picker && document.activeElement.blur()));
 
 world.jump(ms);
+document.getElementById("loading").remove();
 let last = performance.now();
 renderer.setAnimationLoop((t) => {
   const seconds = Math.min(0.1, Math.max(0, (t - last) / 1000));

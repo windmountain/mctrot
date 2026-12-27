@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-site>
+<meta charset="utf-8">
+<base href="/walk/">
+<meta name="robots" content="noindex">
+<meta name="description" content="A McTrot route from the simulator, walked in 3D.">
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>McTrot, walking</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c10; }
+  body > canvas { display: block; touch-action: none; cursor: grab; }
+  body > canvas:active { cursor: grabbing; }
+  #hud { position: fixed; pointer-events: none; opacity: 0.92; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #loading { position: fixed; inset: 0; z-index: 1; margin: 0; display: grid; place-items: center; background: #0b0c10; color: #fff; font: bold 18px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body:not(.secrets) .secret { display: none !important; }
+  #scrubber { position: fixed; left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 12px; height: 44px; padding-right: 12px; background: #17181bcc; color: #fff; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #scrubber button { width: 72px; height: 44px; border: 0; margin: 0; padding: 0; cursor: pointer; background: #ffd100; color: #0b0c10; font: inherit; font-weight: bold; }
+  #scrubber input { flex: 1; min-width: 0; height: 44px; margin: 0; cursor: pointer; accent-color: #ffd100; touch-action: none; }
+  #scrubber output { min-width: 84px; text-align: right; font-size: 15px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  #scrubber :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #minimap { display: block; width: clamp(132px, 24vmin, 210px); aspect-ratio: 2 / 3; }
+  #map { position: relative; }
+  #zoom { position: absolute; right: 13px; bottom: 13px; display: grid; gap: 2px; }
+  #zoom button { pointer-events: auto; cursor: pointer; appearance: none; width: 32px; height: 32px; margin: 0; padding: 0; border: 0;
+    background: #0b0c10cc; color: #fff; font: bold 18px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; touch-action: manipulation; }
+  #zoom button:disabled { color: #fff6; cursor: default; }
+  #zoom :focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  #building-color { pointer-events: auto; cursor: pointer; appearance: none; -webkit-appearance: none;
+    width: 44px; height: 44px; margin: 0; padding: 0; border: 3px solid #0b0c10; border-radius: 50%; background: none; overflow: hidden; }
+  #building-color::-webkit-color-swatch-wrapper { padding: 0; }
+  #building-color::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  #building-color::-moz-color-swatch { border: 0; border-radius: 50%; }
+  #controls { width: 200px; display: grid; gap: 8px; color: #fff; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #controls > div { display: flex; gap: 4px; align-items: center; justify-content: space-between; }
+  #controls button, #controls input { pointer-events: auto; cursor: pointer; }
+  #controls button { appearance: none; margin: 0; border: 0; color: inherit; font: inherit; background: #17181bcc; }
+  #clock { height: 44px; padding: 0 8px; font-size: 18px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  #controls label { flex: 1; background: #17181bcc; padding: 8px 10px 0; font-size: 12px; }
+  #controls label output { float: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+  #controls input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: #ffd100; touch-action: none; }
+  #jog, #park, #next-stop, #first-person { height: 36px; padding: 0 10px; }
+  #jog, #park, #next-stop, #first-person, #clock { flex: 1; }
+  #weather button { flex: 1; height: 36px; padding: 0; font-size: 12px; text-transform: capitalize; }
+  #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
+  #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+<p id="loading" role="status">Loading Manhattan…</p>
+<div id="hud">
+  <div id="map">
+    <canvas id="minimap" role="img" aria-label="Map of the streets around the trotter"></canvas>
+    <div id="zoom" role="group" aria-label="Map zoom">
+      <button id="zoom-in" aria-label="Zoom in">+</button>
+      <button id="zoom-out" aria-label="Zoom out">−</button>
+    </div>
+  </div>
+  <div id="controls">
+    <div class="secret">
+      <button id="clock" title="Back to the walk's own time"></button>
+      <input type="color" id="building-color" title="Building color" aria-label="Building color">
+    </div>
+    <div>
+      <button class="secret" id="park">Park at a McD's</button>
+      <button id="jog">Jog</button>
+      <button class="secret" id="first-person">First person</button>
+    </div>
+    <div class="secret"><button id="next-stop">Next McDonald's</button></div>
+    <input class="secret" type="range" id="sky-time" min="0" max="1439" step="1" aria-label="Time of day">
+    <div id="weather" role="group" aria-label="Weather"></div>
+    <div>
+      <label>Height <output id="height-shown"></output><input type="range" id="height" min="56" max="84" step="1"></label>
+    </div>
+    <div>
+      <label>Weight <output id="weight-shown"></output><input type="range" id="weight" min="90" max="400" step="5"></label>
+    </div>
+  </div>
+</div>
+<div id="scrubber">
+  <button id="play">Pause</button>
+  <input type="range" id="walk-time" min="0" step="1" aria-label="Time in the walk">
+  <output id="walk-shown"></output>
+</div>
+<p id="trouble" role="alert" hidden style="position: fixed; inset: 16px 16px auto; z-index: 2; margin: 0; color: #fff; font: 15px/1.4 Helvetica, Arial, sans-serif"><span></span> <a href="/simulator.html" style="color: #ffd100">Make a walk in the simulator</a></p>
+<script>
+  // Say what went wrong rather than show nothing.
+  const trouble = (what) => {
+    const p = document.getElementById("trouble");
+    p.hidden = false;
+    document.getElementById("loading")?.remove();
+    p.firstElementChild.textContent = what;
+  };
+  addEventListener("error", (e) => trouble(e.message || `couldn't load ${e.target.src ?? "a file"}`), true);
+  addEventListener("unhandledrejection", (e) => trouble(e.reason?.message ?? e.reason));
+</script>
+<script type="importmap">
+  { "imports": { "three": "./three/build/three.module.js", "three/addons/": "./three/examples/jsm/" } }
+</script>
+<script type="module" src="main.js"></script>
+</html>

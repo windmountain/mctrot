@@ -9,6 +9,7 @@
   body > canvas:active { cursor: grabbing; }
   #hud { position: fixed; pointer-events: none; opacity: 0.92; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
     left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #loading { position: fixed; inset: 0; z-index: 1; margin: 0; display: grid; place-items: center; background: #0b0c10; color: #fff; font: bold 18px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
   body:not(.secrets) .secret { display: none !important; }
   #scrubber { position: fixed; left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
     display: flex; align-items: center; gap: 12px; height: 44px; padding-right: 12px; background: #17181bcc; color: #fff; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -42,6 +43,7 @@
   #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
+<p id="loading" role="status">Loading Manhattan…</p>
 <div id="hud">
   <div id="map">
     <canvas id="minimap" role="img" aria-label="Map of the streets around the trotter"></canvas>
@@ -76,13 +78,14 @@
   <input type="range" id="walk-time" min="0" step="1" aria-label="Time in the walk">
   <output id="walk-shown"></output>
 </div>
-<p id="trouble" role="alert" hidden style="position: fixed; inset: 16px 16px auto; margin: 0; color: #fff; font: 15px/1.4 Helvetica, Arial, sans-serif"></p>
+<p id="trouble" role="alert" hidden style="position: fixed; inset: 16px 16px auto; z-index: 2; margin: 0; color: #fff; font: 15px/1.4 Helvetica, Arial, sans-serif"><span></span> <a href="/simulator.html" style="color: #ffd100">Make a walk in the simulator</a></p>
 <script>
   // Say what went wrong rather than show nothing.
   const trouble = (what) => {
     const p = document.getElementById("trouble");
     p.hidden = false;
-    p.textContent = `Something broke: ${what}`;
+    document.getElementById("loading")?.remove();
+    p.firstElementChild.textContent = what;
   };
   addEventListener("error", (e) => trouble(e.message || `couldn't load ${e.target.src ?? "a file"}`), true);
   addEventListener("unhandledrejection", (e) => trouble(e.reason?.message ?? e.reason));

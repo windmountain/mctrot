@@ -133,6 +133,8 @@ devenv shell -- website/build.sh   # copies public pages/assets, compiles the El
 
 Elm tests: `cd website && elm-test`.
 
+The build includes the 3D walk (`walk3d/README.md`) at `/walk/`, from files baked on this machine; if they're missing it stops, before touching `website/build/`, and says to run `bake-walk3d`.
+
 Preview the site the way Netlify serves it (pretty URLs, and `website/_redirects`, so `/live/map` and the other `/live` views work):
 
 ```

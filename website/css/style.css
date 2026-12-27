@@ -798,6 +798,20 @@ body.sim-page {
   display: none;
 }
 
+/* Two labels in one place, only one showing (Simulator.viewEither). */
+.either {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.either > * {
+  grid-area: 1 / 1;
+}
+
+.either-hidden {
+  visibility: hidden;
+}
+
 /* START: a red button in a recessed well. --depth is how far it stands
    up, so how far it drops when pressed. TWEAK (start-small) is the same
    button made square with big rounded corners. */
@@ -878,6 +892,78 @@ body.sim-page {
 
 .start-sheet .start-button:active {
   box-shadow: inset 4px 4px 0 var(--start-hi), inset -4px -4px 0 var(--start-lo);
+}
+
+/* WALK: a smaller, green TWEAK, beside it. */
+.sim-starts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.start-walk {
+  --start: #1A8038;
+  --start-hi: #55C475;
+  --start-lo: #0C4A1E;
+  --depth: 4px;
+  padding: 5px calc(5px + var(--depth)) calc(5px + var(--depth)) 5px;
+  border-radius: 20px;
+}
+
+.start-walk .start-button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border-radius: 15px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-shadow: 1px 1px 0 var(--start-lo);
+  box-shadow:
+    inset 3px 3px 0 var(--start-hi),
+    inset -3px -3px 0 var(--start-lo),
+    var(--depth) var(--depth) 0 var(--cast);
+}
+
+.start-walk .start-button:active:not(:disabled) {
+  box-shadow: inset 3px 3px 0 var(--start-hi), inset -3px -3px 0 var(--start-lo);
+}
+
+.start-walk .start-button:disabled {
+  --start: #6A6754;
+  --start-hi: #908C76;
+  --start-lo: #3A382C;
+  color: #A8A28A;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* On a phone there's no room side by side: WALK sits on top of TWEAK, both
+   low and as wide as TWEAK was. */
+@media (max-width: 29.99rem) {
+  .sim-starts {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+  }
+
+  .sim-starts .start-well {
+    --depth: 4px;
+    padding: 5px calc(5px + var(--depth)) calc(5px + var(--depth)) 5px;
+    border-radius: 20px;
+  }
+
+  .sim-starts .start-button {
+    width: 5.75rem;
+    height: 2.75rem;
+    border-radius: 15px;
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+  }
 }
 
 /* settings sheet */

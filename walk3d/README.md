@@ -1,14 +1,23 @@
-# The 3D walk (a test)
+# The 3D walk
 
 A trotter walking through a gray Manhattan where only the McDonald's glow: the
-planned route for January 2 (`recorder/route-plan.gpx`), or a real walk from its
-GPS. Separate from the website and the recorder.
+planned route for January 2 (`recorder/route-plan.gpx`), a real walk from its
+GPS, or any route the simulator finds.
 
     preview-walk3d            # in devenv shell: http://localhost:8010/
 
 - http://localhost:8010/ is January 2 as planned, all 46 stops.
   http://localhost:8010/?walk=2026-11-21 is November 21 as it was.
-- `planned-walk.mjs` puts the planned route on the sidewalks, with its planned
+- On the site it's at `/walk/`, opened by the simulator's WALK button. The link
+  has the stops and times in it; `route.js` says how, and joins up the walk.
+  `site.mjs` puts the page in `website/build/walk/` (about 100 MB, nearly all
+  of it the island's tiles) when the website is built. Only walks from links
+  are there, not the baked January 2 and November 21.
+- `legs.mjs` bakes the walk between every two McDonald's, on the sidewalks:
+  `baked/legs/`, about two minutes, after `island.mjs`.
+- `bake-walk3d` makes the island and the legs again, for when the stores
+  change. `run-all` does it.
+- `planned-walk.mjs` joins the planned route's legs, with its planned
   times: `baked/walks/2027-01-02.json`. Rerun it when the route changes
   (`preview-walk3d` does).
 - `scene.js` is the city, the sky and the camera; the numbers worth tuning are

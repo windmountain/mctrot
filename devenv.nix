@@ -70,6 +70,9 @@
     step "Export the simulator's data"
     uv run scripts/export_simulator_data.py
 
+    step "Bake the 3D walk"
+    bash walk3d/bake.sh stores
+
     step "Build the website"
     bash website/build.sh
 
@@ -85,19 +88,22 @@
     bash website/build.sh
   '';
 
-  # The 3D walk (walk3d/README.md), served on its own: not part of the site.
-  # Bakes its city from data/ the first time, and the Jan 2 walk every time, as
-  # the route may have changed (seconds). Usage: preview-walk3d [port]
+  # Make the 3D walk's files (walk3d/README.md) again, for the stores and the
+  # legs between them as they are now (a few minutes). Part of run-all.
+  scripts.bake-walk3d.exec = ''
+    set -euo pipefail
+    bash "$DEVENV_ROOT/walk3d/bake.sh" stores
+  '';
+
+  # The 3D walk (walk3d/README.md), served on its own. The site has it too, at
+  # /walk/, but only for links from the simulator. Bakes what's missing, and the
+  # Jan 2 walk every time, as the route may have changed (seconds).
+  # Usage: preview-walk3d [port]
   scripts.preview-walk3d.exec = ''
     set -euo pipefail
     cd "$DEVENV_ROOT/walk3d"
 
-    [ -d node_modules/three ] || npm ci
-    [ -f baked/sky.js ] || node --disable-warning=ExperimentalWarning sky.mjs
-    [ -f baked/walkable.bin ] || node walkable.mjs
-    [ -f baked/shore.json ] || node streets.mjs
-    [ -f baked/island/city.json ] || node island.mjs
-    [ -f baked/queensboro.json ] || node queensboro.mjs
+    bash bake.sh
     [ -f baked/walks/2026-11-21.json ] ||
       node --disable-warning=ExperimentalWarning --experimental-strip-types walk-track.mjs
     node planned-walk.mjs

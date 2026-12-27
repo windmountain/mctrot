@@ -54,6 +54,7 @@ import Svg.Attributes as SvgAttr
 import Svg.Keyed
 import Task
 import Time
+import Walk
 
 
 
@@ -595,8 +596,15 @@ downloadGpx model legs =
         }
 
 
+{-| The best route so far, in 3D (see `Walk.url`).
+-}
+walkLink : Model -> Maybe String
+walkLink model =
+    Maybe.map (\date -> Walk.url date model.activeStart.stopMinutes (currentStops model)) model.activeStart.date
+
+
 {-| The best route so far, stop by stop, with its planned times, for the
-GPX download.
+GPX download and the 3D walk.
 -}
 currentStops : Model -> List Gpx.Stop
 currentStops model =
@@ -792,7 +800,16 @@ viewScreen model tour visits viewMax =
               ]
             , if model.running then
                 [ viewDisplay model tour visits viewMax done
-                , viewControls model.tab model.legs model.linkCopied done
+                , viewControls model.tab
+                    model.legs
+                    model.linkCopied
+                    done
+                    (if done then
+                        walkLink model
+
+                     else
+                        Nothing
+                    )
                 ]
 
               else
@@ -904,16 +921,35 @@ keyItem swatchClass label =
 
 
 {-| The bar under the screen: view keys, the export keys (disabled until
-the search is done), and TWEAK, which opens the settings.
+the search is done), WALK, which opens the route in 3D (`walk`, once there is
+one), and TWEAK, which opens the settings.
 -}
-viewControls : Tab -> Legs -> Bool -> Bool -> Html Msg
-viewControls tab legs copied done =
+viewControls : Tab -> Legs -> Bool -> Bool -> Maybe String -> Html Msg
+viewControls tab legs copied done walk =
     Html.div [ Attr.class "sim-controls" ]
         [ Html.div [ Attr.class "sim-keys" ]
             [ viewTabList tab
             , viewExport done legs copied
             ]
-        , viewStartButton "start-small" [ Attr.id settingsOpenerId, Attr.attribute "aria-haspopup" "dialog" ] OpenSettings "Tweak"
+        , Html.div [ Attr.class "sim-starts" ]
+            [ viewWalkButton walk
+            , viewStartButton "start-small" [ Attr.id settingsOpenerId, Attr.attribute "aria-haspopup" "dialog" ] OpenSettings "Tweak"
+            ]
+        ]
+
+
+{-| WALK, a link to the route in 3D, in a tab of its own so the search stays
+where it is. A disabled button until there's a route.
+-}
+viewWalkButton : Maybe String -> Html msg
+viewWalkButton walk =
+    Html.div [ Attr.class "start-well start-walk" ]
+        [ case walk of
+            Just url ->
+                Html.a [ Attr.class "start-button", Attr.href url, Attr.target "_blank", Attr.attribute "aria-label" "Walk it in 3D (opens a new tab)" ] [ Html.text "Walk" ]
+
+            Nothing ->
+                Html.button [ Attr.class "start-button", Attr.disabled True, Attr.attribute "aria-label" "Walk it in 3D" ] [ Html.text "Walk" ]
         ]
 
 
@@ -950,19 +986,24 @@ viewExport done legs copied =
                 )
             ]
         , Html.button [ Attr.class "key", Attr.disabled (not done), Events.onClick Share ]
-            [ Html.text
-                (if copied then
-                    "Copied"
-
-                 else
-                    "Share"
-                )
-            ]
+            [ viewEither copied "Copied" "Share" ]
         , Html.details [ Attr.class "distance-matrix" ]
             [ Html.summary [] [ Html.text "Distance matrix (meters)" ]
             , viewCostMatrix
             ]
         ]
+
+
+{-| One of two labels, taking the room of the wider, so a key doesn't change
+size when its label does.
+-}
+viewEither : Bool -> String -> String -> Html msg
+viewEither first a b =
+    let
+        label shown text =
+            Html.span [ Attr.classList [ ( "either-hidden", not shown ) ] ] [ Html.text text ]
+    in
+    Html.span [ Attr.class "either" ] [ label first a, label (not first) b ]
 
 
 {-| TWEAK in the bar, which opens the settings sheet and where focus

@@ -3,13 +3,15 @@
 # assets (including geo/route-legs.json, which the simulator fetches for its
 # GPX export, sim/, the simulator's own share image and manifest, and
 # live-share/og.png, /live's share image), and
-# compiles the Elm programs into build/js/: the simulator, the mega search
+# puts the 3D walk at /walk/ (walk3d/site.mjs), and compiles the Elm programs into build/js/: the simulator, the mega search
 # page, the mega search's worker, and /live (alongside js/'s hand-written
 # scripts).
 # Run inside `devenv shell` (for elm and terser). Does not regenerate map
 # data; run scripts/export_simulator_data.py for that (see README).
 set -euo pipefail
 cd "$(dirname "$0")"
+
+node ../walk3d/site.mjs check
 
 rm -rf build
 mkdir -p build/js
@@ -44,6 +46,9 @@ cp favicon.svg favicon.ico favicon-16.png favicon-32.png favicon-48.png \
   site.webmanifest og-image.png robots.txt sitemap.xml _redirects build/
 
 cp js/*.js build/js/
+
+# The 3D walk, which the simulator's WALK button opens.
+node ../walk3d/site.mjs build/walk
 
 # Each Elm program, optimized and minified.
 compile() {
