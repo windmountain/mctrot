@@ -1,11 +1,10 @@
 // Tries snap.js on the Nov 21, 2026 walk, and draws it: baked/snap/index.html
 //
-//   node snap-nov21.mjs
+//   node --experimental-strip-types snap-nov21.mjs
 //
-// Needs baked/walkable.bin (walkable.mjs), baked/island/ (island.mjs) and the event's database,
-// which also knows when each fix reached the server.
+// Needs baked/walkable.bin (walkable.mjs) and baked/island/ (island.mjs). The
+// GPS is recorded.json's, which also says when each fix reached the server.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
 import { deflateSync } from "node:zlib";
 import { matchVisits, positionAt } from "../recorder/export/visits.ts";
 import { placeAt, playhead } from "./delay.js";
@@ -15,12 +14,10 @@ const here = (p) => new URL(p, import.meta.url);
 export const ground = { ...JSON.parse(readFileSync(here("baked/walkable.json"), "utf8")), kind: readFileSync(here("baked/walkable.bin")) };
 const day = "../recorder/export/zach-rose/2026-11-21/";
 const { stores } = JSON.parse(readFileSync(here(`${day}route-plan.json`), "utf8"));
-const db = new DatabaseSync(here("../recorder/recorder-redacted-2026-11-21.sqlite").pathname, { readOnly: true });
-const rows = db.prepare("select ts, lat, lon, accuracy, received_at from points order by ts").all();
+const recorded = JSON.parse(readFileSync(here(`${day}recorded.json`), "utf8"));
 const doors = JSON.parse(readFileSync(here("baked/island/city.json"), "utf8")).stores.map((s) => ({ map: s.map.map((v) => v / 100), door: s.door.map((v) => v / 100) }));
-const taps = db.prepare("select ts from visit_taps order by ts").all().map((r) => r.ts);
 
-export const raw = rows.map((r) => ({ ts: r.ts, received: r.received_at, accuracy: r.accuracy, lat: r.lat, lon: r.lon, ...xy(r) }));
+export const raw = recorded.points.map(([ts, lat, lon, accuracy, received]) => ({ ts, received, accuracy, lat, lon, ...xy({ lat, lon }) }));
 function xy({ lat, lon }) {
   const [x, y] = project(lat, lon);
   return { x, y };
@@ -29,7 +26,7 @@ const where = (ts) => {
   const i = raw.findIndex((f) => f.ts >= ts);
   return positionAt(raw[i - 1], raw[i], ts);
 };
-export const visits = matchVisits(taps, stores, where)
+export const visits = matchVisits(recorded.visitTaps, stores, where)
   .filter((v) => v.status === "matched")
   .map((v) => {
     const s = stores.find((s) => s.id === v.storeId);

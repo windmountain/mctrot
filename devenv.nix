@@ -97,8 +97,7 @@
     [ -f baked/slice.json ] || node --disable-warning=ExperimentalWarning bake.mjs
     [ -f baked/walkable.bin ] || node walkable.mjs
     [ -f baked/island/city.json ] || node island.mjs
-    # The Nov 21 walk needs the event's database, which isn't in the repo.
-    [ -f baked/walks/2026-11-21.json ] || [ ! -f ../recorder/recorder-redacted-2026-11-21.sqlite ] ||
+    [ -f baked/walks/2026-11-21.json ] ||
       node --disable-warning=ExperimentalWarning --experimental-strip-types walk-track.mjs
     echo "http://localhost:''${1:-8010}/"
     exec python3 serve.py "''${1:-8010}"
