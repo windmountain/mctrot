@@ -369,6 +369,7 @@ Named by role, so the palette can change in one place later.
 | `--accent`    | `#FFD100` | radio stripe, play disc (yellow for now)       |
 | `--signal`    | `#DA291C` | liked, visited, the actual line, post dots     |
 | `--plan`      | `#999999` | the planned line                               |
+| `--sponsor`   | `#2BD93E` | sponsors                                       |
 
 ### Controls
 
