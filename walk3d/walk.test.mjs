@@ -278,7 +278,7 @@ test("the trotter is always in the sharp part of the shadows", async () => {
   world.camera.updateProjectionMatrix();
   const { shadow } = world.sun;
   for (let ms = world.table.start; ms < world.table.end; ms += 5000) {
-    const w = world.update(ms, 0.1, 0);
+    const w = world.update(ms, 5, 0); // 5 s on, so the camera keeps up
     world.scene.updateMatrixWorld();
     world.camera.updateMatrixWorld();
     shadow.updateMatrices(world.sun, world.camera);

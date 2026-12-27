@@ -7,49 +7,50 @@
 </metadata>
 <wpt lat="40.798618" lon="-73.939789"><time>2027-01-02T09:45:00Z</time><name>BIGMAC</name><desc>2142 3rd Ave · arrive Sat Jan 2, 4:45 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4825</mctrot:mcdId><mctrot:address>2142 3rd Ave</mctrot:address><mctrot:arrive>2027-01-02T09:45:00Z</mctrot:arrive><mctrot:depart>2027-01-02T09:49:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <wpt lat="40.789984" lon="-73.946077"><time>2027-01-02T10:00:00Z</time><name>103</name><desc>1872 3rd Ave · arrive Sat Jan 2, 5:00 AM</desc><extensions><mctrot:stop><mctrot:mcdId>3364</mctrot:mcdId><mctrot:address>1872 3rd Ave</mctrot:address><mctrot:arrive>2027-01-02T10:00:00Z</mctrot:arrive><mctrot:depart>2027-01-02T10:04:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.784657" lon="-73.947028"><time>2027-01-02T10:10:00Z</time><name>METRO</name><desc>1871 2nd Ave · arrive Sat Jan 2, 5:10 AM</desc><extensions><mctrot:stop><mctrot:mcdId>24739</mctrot:mcdId><mctrot:address>1871 2nd Ave</mctrot:address><mctrot:arrive>2027-01-02T10:10:00Z</mctrot:arrive><mctrot:depart>2027-01-02T10:14:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.784657" lon="-73.947028"><time>2027-01-02T10:10:00Z</time><name>METROPOLITAN</name><desc>1871 2nd Ave · arrive Sat Jan 2, 5:10 AM</desc><extensions><mctrot:stop><mctrot:mcdId>24739</mctrot:mcdId><mctrot:address>1871 2nd Ave</mctrot:address><mctrot:arrive>2027-01-02T10:10:00Z</mctrot:arrive><mctrot:depart>2027-01-02T10:14:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <wpt lat="40.777789" lon="-73.954515"><time>2027-01-02T10:24:00Z</time><name>CLOCK</name><desc>1499 3rd Ave · arrive Sat Jan 2, 5:24 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2814</mctrot:mcdId><mctrot:address>1499 3rd Ave</mctrot:address><mctrot:arrive>2027-01-02T10:24:00Z</mctrot:arrive><mctrot:depart>2027-01-02T10:28:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <wpt lat="40.765888" lon="-73.957161"><time>2027-01-02T10:44:00Z</time><name>ASSHORSE</name><desc>1286 1st Ave · arrive Sat Jan 2, 5:44 AM</desc><extensions><mctrot:stop><mctrot:mcdId>14780</mctrot:mcdId><mctrot:address>1286 1st Ave</mctrot:address><mctrot:arrive>2027-01-02T10:44:00Z</mctrot:arrive><mctrot:depart>2027-01-02T10:48:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <wpt lat="40.760838" lon="-73.967323"><time>2027-01-02T11:00:00Z</time><name>STIJL</name><desc>966 3rd Ave · arrive Sat Jan 2, 6:00 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2663</mctrot:mcdId><mctrot:address>966 3rd Ave</mctrot:address><mctrot:arrive>2027-01-02T11:00:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:04:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <wpt lat="40.756163" lon="-73.970751"><time>2027-01-02T11:10:00Z</time><name>SHORTY</name><desc>824 3rd Avenue 50th St · arrive Sat Jan 2, 6:10 AM</desc><extensions><mctrot:stop><mctrot:mcdId>17631</mctrot:mcdId><mctrot:address>824 3rd Avenue 50th St</mctrot:address><mctrot:arrive>2027-01-02T11:10:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:14:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <wpt lat="40.756223" lon="-73.977799"><time>2027-01-02T11:21:00Z</time><name>PHIL&apos;S</name><desc>14 E 47th St · arrive Sat Jan 2, 6:21 AM</desc><extensions><mctrot:stop><mctrot:mcdId>7552</mctrot:mcdId><mctrot:address>14 E 47th St</mctrot:address><mctrot:arrive>2027-01-02T11:21:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:25:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.753042" lon="-73.980280"><time>2027-01-02T11:30:00Z</time><name>PIANO FACTORY</name><desc>18 E 42nd St · arrive Sat Jan 2, 6:30 AM</desc><extensions><mctrot:stop><mctrot:mcdId>25696</mctrot:mcdId><mctrot:address>18 E 42nd St</mctrot:address><mctrot:arrive>2027-01-02T11:30:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:34:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.744904" lon="-73.978949"><time>2027-01-02T11:46:00Z</time><name>SHORTY II</name><desc>480 3rd Ave · arrive Sat Jan 2, 6:46 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2813</mctrot:mcdId><mctrot:address>480 3rd Ave</mctrot:address><mctrot:arrive>2027-01-02T11:46:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:50:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.743156" lon="-73.983930"><time>2027-01-02T11:56:00Z</time><name>PARK</name><desc>401 Park Ave S · arrive Sat Jan 2, 6:56 AM</desc><extensions><mctrot:stop><mctrot:mcdId>14971</mctrot:mcdId><mctrot:address>401 Park Ave S</mctrot:address><mctrot:arrive>2027-01-02T11:56:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:00:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.740654" lon="-73.987856"><time>2027-01-02T12:05:00Z</time><name>SHORTY III</name><desc>26 E 23rd St · arrive Sat Jan 2, 7:05 AM</desc><extensions><mctrot:stop><mctrot:mcdId>33536</mctrot:mcdId><mctrot:address>26 E 23rd St</mctrot:address><mctrot:arrive>2027-01-02T12:05:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:09:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.736945" lon="-73.979165"><time>2027-01-02T12:18:00Z</time><name>GLASS</name><desc>336 E 23rd St · arrive Sat Jan 2, 7:18 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2241</mctrot:mcdId><mctrot:address>336 E 23rd St</mctrot:address><mctrot:arrive>2027-01-02T12:18:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:22:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.731014" lon="-73.982277"><time>2027-01-02T12:28:00Z</time><name>IMMACULATE</name><desc>404 E 14th St · arrive Sat Jan 2, 7:28 AM</desc><extensions><mctrot:stop><mctrot:mcdId>13064</mctrot:mcdId><mctrot:address>404 E 14th St</mctrot:address><mctrot:arrive>2027-01-02T12:28:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:32:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.726555" lon="-73.985855"><time>2027-01-02T12:40:00Z</time><name>GREENHOUSE</name><desc>102 1st Ave · arrive Sat Jan 2, 7:40 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4020</mctrot:mcdId><mctrot:address>102 1st Ave</mctrot:address><mctrot:arrive>2027-01-02T12:40:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:44:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.718830" lon="-73.988281"><time>2027-01-02T12:54:00Z</time><name>DELANCEY</name><desc>114 Delancey St · arrive Sat Jan 2, 7:54 AM</desc><extensions><mctrot:stop><mctrot:mcdId>20219</mctrot:mcdId><mctrot:address>114 Delancey St</mctrot:address><mctrot:arrive>2027-01-02T12:54:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:58:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.729197" lon="-73.993408"><time>2027-01-02T13:13:00Z</time><name>NYU</name><desc>724 Broadway · arrive Sat Jan 2, 8:13 AM</desc><extensions><mctrot:stop><mctrot:mcdId>10407</mctrot:mcdId><mctrot:address>724 Broadway</mctrot:address><mctrot:arrive>2027-01-02T13:13:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:17:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.718587" lon="-74.001052"><time>2027-01-02T13:29:00Z</time><name>麦当劳</name><desc>262 Canal St · arrive Sat Jan 2, 8:29 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4682</mctrot:mcdId><mctrot:address>262 Canal St</mctrot:address><mctrot:arrive>2027-01-02T13:29:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:33:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.709438" lon="-74.010086"><time>2027-01-02T13:45:00Z</time><name>OCCUPY</name><desc>160 Broadway · arrive Sat Jan 2, 8:45 AM</desc><extensions><mctrot:stop><mctrot:mcdId>10528</mctrot:mcdId><mctrot:address>160 Broadway</mctrot:address><mctrot:arrive>2027-01-02T13:45:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:49:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.716366" lon="-74.010736"><time>2027-01-02T13:57:00Z</time><name>GREENWICH</name><desc>167 Chambers St (Chambers &amp; Greenwich) · arrive Sat Jan 2, 8:57 AM</desc><extensions><mctrot:stop><mctrot:mcdId>11163</mctrot:mcdId><mctrot:address>167 Chambers St (Chambers &amp; Greenwich)</mctrot:address><mctrot:arrive>2027-01-02T13:57:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:01:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.728794" lon="-74.005090"><time>2027-01-02T14:17:00Z</time><name>VARICK</name><desc>208 Varick St · arrive Sat Jan 2, 9:17 AM</desc><extensions><mctrot:stop><mctrot:mcdId>23318</mctrot:mcdId><mctrot:address>208 Varick St</mctrot:address><mctrot:arrive>2027-01-02T14:17:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:21:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.737864" lon="-73.996726"><time>2027-01-02T14:33:00Z</time><name>OVERLAND</name><desc>541 6th Ave · arrive Sat Jan 2, 9:33 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2968</mctrot:mcdId><mctrot:address>541 6th Ave</mctrot:address><mctrot:arrive>2027-01-02T14:33:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:37:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.736977" lon="-73.990517"><time>2027-01-02T14:43:00Z</time><name>UNION</name><desc>39 Union Sq W · arrive Sat Jan 2, 9:43 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2702</mctrot:mcdId><mctrot:address>39 Union Sq W</mctrot:address><mctrot:arrive>2027-01-02T14:43:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:47:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.741928" lon="-73.993286"><time>2027-01-02T14:54:00Z</time><name>MICHAEL&apos;S</name><desc>686 Avenue Of The Americas · arrive Sat Jan 2, 9:54 AM</desc><extensions><mctrot:stop><mctrot:mcdId>17480</mctrot:mcdId><mctrot:address>686 Avenue Of The Americas</mctrot:address><mctrot:arrive>2027-01-02T14:54:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:58:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.745995" lon="-73.990845"><time>2027-01-02T15:03:00Z</time><name>MCCAFE PUNK</name><desc>809 Ave Of The Americas · arrive Sat Jan 2, 10:03 AM</desc><extensions><mctrot:stop><mctrot:mcdId>3835</mctrot:mcdId><mctrot:address>809 Ave Of The Americas</mctrot:address><mctrot:arrive>2027-01-02T15:03:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:07:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.750779" lon="-73.989538"><time>2027-01-02T15:14:00Z</time><name>MACY&apos;S</name><desc>151 W 34th St · arrive Sat Jan 2, 10:14 AM</desc><extensions><mctrot:stop><mctrot:mcdId>25055</mctrot:mcdId><mctrot:address>151 W 34th St</mctrot:address><mctrot:arrive>2027-01-02T15:14:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:18:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.752510" lon="-73.993004"><time>2027-01-02T15:21:00Z</time><name>B&amp;H</name><desc>490 8th Ave · arrive Sat Jan 2, 10:21 AM</desc><extensions><mctrot:stop><mctrot:mcdId>3078</mctrot:mcdId><mctrot:address>490 8th Ave</mctrot:address><mctrot:arrive>2027-01-02T15:21:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:25:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.757477" lon="-73.989891"><time>2027-01-02T15:30:00Z</time><name>GIRAFFE</name><desc>661 8th Ave · arrive Sat Jan 2, 10:30 AM</desc><extensions><mctrot:stop><mctrot:mcdId>39704</mctrot:mcdId><mctrot:address>661 8th Ave</mctrot:address><mctrot:arrive>2027-01-02T15:30:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:34:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.754673" lon="-73.988188"><time>2027-01-02T15:38:00Z</time><name>MARGARITAVILLE</name><desc>556 Fashion Ave · arrive Sat Jan 2, 10:38 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4019</mctrot:mcdId><mctrot:address>556 Fashion Ave</mctrot:address><mctrot:arrive>2027-01-02T15:38:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:42:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.757385" lon="-73.985452"><time>2027-01-02T15:45:00Z</time><name>SHOWCASE</name><desc>1528 Broadway · arrive Sat Jan 2, 10:45 AM</desc><extensions><mctrot:stop><mctrot:mcdId>39147</mctrot:mcdId><mctrot:address>1528 Broadway</mctrot:address><mctrot:arrive>2027-01-02T15:45:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:49:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.757629" lon="-73.981850"><time>2027-01-02T15:54:00Z</time><name>WHORL</name><desc>1188 6th Ave · arrive Sat Jan 2, 10:54 AM</desc><extensions><mctrot:stop><mctrot:mcdId>14106</mctrot:mcdId><mctrot:address>1188 6th Ave</mctrot:address><mctrot:arrive>2027-01-02T15:54:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:58:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.762244" lon="-73.983757"><time>2027-01-02T16:04:00Z</time><name>CHURCH</name><desc>1651 Broadway (51st &amp; Broadway) · arrive Sat Jan 2, 11:04 AM</desc><extensions><mctrot:stop><mctrot:mcdId>18884</mctrot:mcdId><mctrot:address>1651 Broadway (51st &amp; Broadway)</mctrot:address><mctrot:arrive>2027-01-02T16:04:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:08:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.765877" lon="-73.983273"><time>2027-01-02T16:13:00Z</time><name>PUNCH</name><desc>946 8th Ave · arrive Sat Jan 2, 11:13 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2446</mctrot:mcdId><mctrot:address>946 8th Ave</mctrot:address><mctrot:arrive>2027-01-02T16:13:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:17:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.777901" lon="-73.982472"><time>2027-01-02T16:30:00Z</time><name>72ND</name><desc>2049 Broadway · arrive Sat Jan 2, 11:30 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2292</mctrot:mcdId><mctrot:address>2049 Broadway</mctrot:address><mctrot:arrive>2027-01-02T16:30:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:34:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.794389" lon="-73.972343"><time>2027-01-02T16:53:00Z</time><name>OG</name><desc>2549 Broadway · arrive Sat Jan 2, 11:53 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2002</mctrot:mcdId><mctrot:address>2549 Broadway</mctrot:address><mctrot:arrive>2027-01-02T16:53:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:57:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.815821" lon="-73.958570"><time>2027-01-02T17:22:00Z</time><name>COLUMBIA</name><desc>600a W. 125 Street Broadway · arrive Sat Jan 2, 12:22 PM</desc><extensions><mctrot:stop><mctrot:mcdId>39596</mctrot:mcdId><mctrot:address>600a W. 125 Street Broadway</mctrot:address><mctrot:arrive>2027-01-02T17:22:00Z</mctrot:arrive><mctrot:depart>2027-01-02T17:26:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.810780" lon="-73.953039"><time>2027-01-02T17:33:00Z</time><name>BRACES</name><desc>354 W 125th St · arrive Sat Jan 2, 12:33 PM</desc><extensions><mctrot:stop><mctrot:mcdId>18093</mctrot:mcdId><mctrot:address>354 W 125th St</mctrot:address><mctrot:arrive>2027-01-02T17:33:00Z</mctrot:arrive><mctrot:depart>2027-01-02T17:37:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.808569" lon="-73.947756"><time>2027-01-02T17:41:00Z</time><name>ACP</name><desc>148 W 125th Street · arrive Sat Jan 2, 12:41 PM</desc><extensions><mctrot:stop><mctrot:mcdId>35741</mctrot:mcdId><mctrot:address>148 W 125th Street</mctrot:address><mctrot:arrive>2027-01-02T17:41:00Z</mctrot:arrive><mctrot:depart>2027-01-02T17:45:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.817932" lon="-73.941360"><time>2027-01-02T17:56:00Z</time><name>DRIVETHRU</name><desc>2379 Adam Clayton Powell Jr Blvd · arrive Sat Jan 2, 12:56 PM</desc><extensions><mctrot:stop><mctrot:mcdId>17630</mctrot:mcdId><mctrot:address>2379 Adam Clayton Powell Jr Blvd</mctrot:address><mctrot:arrive>2027-01-02T17:56:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:00:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.826694" lon="-73.950630"><time>2027-01-02T18:14:00Z</time><name>RIVERVIEW</name><desc>3543-49 Broadway · arrive Sat Jan 2, 1:14 PM</desc><extensions><mctrot:stop><mctrot:mcdId>3081</mctrot:mcdId><mctrot:address>3543-49 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:14:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:18:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.835319" lon="-73.944335"><time>2027-01-02T18:29:00Z</time><name>RAMP</name><desc>3809 Broadway · arrive Sat Jan 2, 1:29 PM</desc><extensions><mctrot:stop><mctrot:mcdId>34458</mctrot:mcdId><mctrot:address>3809 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:29:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:33:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.842594" lon="-73.938972"><time>2027-01-02T18:41:00Z</time><name>SHIP</name><desc>4040 Broadway · arrive Sat Jan 2, 1:41 PM</desc><extensions><mctrot:stop><mctrot:mcdId>3095</mctrot:mcdId><mctrot:address>4040 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:41:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:45:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.850094" lon="-73.936035"><time>2027-01-02T18:54:00Z</time><name>CHAMFER</name><desc>4259 Broadway · arrive Sat Jan 2, 1:54 PM</desc><extensions><mctrot:stop><mctrot:mcdId>2970</mctrot:mcdId><mctrot:address>4259 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:54:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:58:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.865080" lon="-73.927202"><time>2027-01-02T19:16:00Z</time><name>STRADDLER</name><desc>208 Dyckman St · arrive Sat Jan 2, 2:16 PM</desc><extensions><mctrot:stop><mctrot:mcdId>7762</mctrot:mcdId><mctrot:address>208 Dyckman St</mctrot:address><mctrot:arrive>2027-01-02T19:16:00Z</mctrot:arrive><mctrot:depart>2027-01-02T19:20:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
-<wpt lat="40.867396" lon="-73.921301"><time>2027-01-02T19:25:00Z</time><name>SLOPER</name><desc>608 West 207th Street · arrive Sat Jan 2, 2:25 PM</desc><extensions><mctrot:stop><mctrot:mcdId>20450</mctrot:mcdId><mctrot:address>608 West 207th Street</mctrot:address><mctrot:arrive>2027-01-02T19:25:00Z</mctrot:arrive><mctrot:depart>2027-01-02T19:29:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.757629" lon="-73.981850"><time>2027-01-02T11:29:00Z</time><name>WHORL</name><desc>1188 6th Ave · arrive Sat Jan 2, 6:29 AM</desc><extensions><mctrot:stop><mctrot:mcdId>14106</mctrot:mcdId><mctrot:address>1188 6th Ave</mctrot:address><mctrot:arrive>2027-01-02T11:29:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:33:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.753042" lon="-73.980280"><time>2027-01-02T11:40:00Z</time><name>PIANO FACTORY</name><desc>18 E 42nd St · arrive Sat Jan 2, 6:40 AM</desc><extensions><mctrot:stop><mctrot:mcdId>25696</mctrot:mcdId><mctrot:address>18 E 42nd St</mctrot:address><mctrot:arrive>2027-01-02T11:40:00Z</mctrot:arrive><mctrot:depart>2027-01-02T11:44:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.744904" lon="-73.978949"><time>2027-01-02T11:56:00Z</time><name>SHORTY II</name><desc>480 3rd Ave · arrive Sat Jan 2, 6:56 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2813</mctrot:mcdId><mctrot:address>480 3rd Ave</mctrot:address><mctrot:arrive>2027-01-02T11:56:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:00:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.736945" lon="-73.979165"><time>2027-01-02T12:11:00Z</time><name>GLASS</name><desc>336 E 23rd St · arrive Sat Jan 2, 7:11 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2241</mctrot:mcdId><mctrot:address>336 E 23rd St</mctrot:address><mctrot:arrive>2027-01-02T12:11:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:15:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.731014" lon="-73.982277"><time>2027-01-02T12:21:00Z</time><name>IMMACULATE</name><desc>404 E 14th St · arrive Sat Jan 2, 7:21 AM</desc><extensions><mctrot:stop><mctrot:mcdId>13064</mctrot:mcdId><mctrot:address>404 E 14th St</mctrot:address><mctrot:arrive>2027-01-02T12:21:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:25:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.726555" lon="-73.985855"><time>2027-01-02T12:33:00Z</time><name>GREENHOUSE</name><desc>102 1st Ave · arrive Sat Jan 2, 7:33 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4020</mctrot:mcdId><mctrot:address>102 1st Ave</mctrot:address><mctrot:arrive>2027-01-02T12:33:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:37:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.718830" lon="-73.988281"><time>2027-01-02T12:47:00Z</time><name>DELANCEY</name><desc>114 Delancey St · arrive Sat Jan 2, 7:47 AM</desc><extensions><mctrot:stop><mctrot:mcdId>20219</mctrot:mcdId><mctrot:address>114 Delancey St</mctrot:address><mctrot:arrive>2027-01-02T12:47:00Z</mctrot:arrive><mctrot:depart>2027-01-02T12:51:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.718587" lon="-74.001052"><time>2027-01-02T13:04:00Z</time><name>麦当劳</name><desc>262 Canal St · arrive Sat Jan 2, 8:04 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4682</mctrot:mcdId><mctrot:address>262 Canal St</mctrot:address><mctrot:arrive>2027-01-02T13:04:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:08:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.709438" lon="-74.010086"><time>2027-01-02T13:20:00Z</time><name>OCCUPY</name><desc>160 Broadway · arrive Sat Jan 2, 8:20 AM</desc><extensions><mctrot:stop><mctrot:mcdId>10528</mctrot:mcdId><mctrot:address>160 Broadway</mctrot:address><mctrot:arrive>2027-01-02T13:20:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:24:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.716366" lon="-74.010736"><time>2027-01-02T13:32:00Z</time><name>GREENWICH</name><desc>167 Chambers St (Chambers &amp; Greenwich) · arrive Sat Jan 2, 8:32 AM</desc><extensions><mctrot:stop><mctrot:mcdId>11163</mctrot:mcdId><mctrot:address>167 Chambers St (Chambers &amp; Greenwich)</mctrot:address><mctrot:arrive>2027-01-02T13:32:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:36:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.728794" lon="-74.005090"><time>2027-01-02T13:52:00Z</time><name>VARICK</name><desc>208 Varick St · arrive Sat Jan 2, 8:52 AM</desc><extensions><mctrot:stop><mctrot:mcdId>23318</mctrot:mcdId><mctrot:address>208 Varick St</mctrot:address><mctrot:arrive>2027-01-02T13:52:00Z</mctrot:arrive><mctrot:depart>2027-01-02T13:56:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.729197" lon="-73.993408"><time>2027-01-02T14:07:00Z</time><name>NYU</name><desc>724 Broadway · arrive Sat Jan 2, 9:07 AM</desc><extensions><mctrot:stop><mctrot:mcdId>10407</mctrot:mcdId><mctrot:address>724 Broadway</mctrot:address><mctrot:arrive>2027-01-02T14:07:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:11:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.736977" lon="-73.990517"><time>2027-01-02T14:21:00Z</time><name>UNION</name><desc>39 Union Sq W · arrive Sat Jan 2, 9:21 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2702</mctrot:mcdId><mctrot:address>39 Union Sq W</mctrot:address><mctrot:arrive>2027-01-02T14:21:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:25:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.737864" lon="-73.996726"><time>2027-01-02T14:31:00Z</time><name>OVERLAND</name><desc>541 6th Ave · arrive Sat Jan 2, 9:31 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2968</mctrot:mcdId><mctrot:address>541 6th Ave</mctrot:address><mctrot:arrive>2027-01-02T14:31:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:35:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.741928" lon="-73.993286"><time>2027-01-02T14:40:00Z</time><name>MICHAEL&apos;S</name><desc>686 Avenue Of The Americas · arrive Sat Jan 2, 9:40 AM</desc><extensions><mctrot:stop><mctrot:mcdId>17480</mctrot:mcdId><mctrot:address>686 Avenue Of The Americas</mctrot:address><mctrot:arrive>2027-01-02T14:40:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:44:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.740654" lon="-73.987856"><time>2027-01-02T14:49:00Z</time><name>SHACK</name><desc>26 E 23rd St · arrive Sat Jan 2, 9:49 AM</desc><extensions><mctrot:stop><mctrot:mcdId>33536</mctrot:mcdId><mctrot:address>26 E 23rd St</mctrot:address><mctrot:arrive>2027-01-02T14:49:00Z</mctrot:arrive><mctrot:depart>2027-01-02T14:53:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.743156" lon="-73.983930"><time>2027-01-02T14:58:00Z</time><name>PARK</name><desc>401 Park Ave S · arrive Sat Jan 2, 9:58 AM</desc><extensions><mctrot:stop><mctrot:mcdId>14971</mctrot:mcdId><mctrot:address>401 Park Ave S</mctrot:address><mctrot:arrive>2027-01-02T14:58:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:02:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.745995" lon="-73.990845"><time>2027-01-02T15:08:00Z</time><name>MCCAFE PUNK</name><desc>809 Ave Of The Americas · arrive Sat Jan 2, 10:08 AM</desc><extensions><mctrot:stop><mctrot:mcdId>3835</mctrot:mcdId><mctrot:address>809 Ave Of The Americas</mctrot:address><mctrot:arrive>2027-01-02T15:08:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:12:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.750779" lon="-73.989538"><time>2027-01-02T15:19:00Z</time><name>MACY&apos;S</name><desc>151 W 34th St · arrive Sat Jan 2, 10:19 AM</desc><extensions><mctrot:stop><mctrot:mcdId>25055</mctrot:mcdId><mctrot:address>151 W 34th St</mctrot:address><mctrot:arrive>2027-01-02T15:19:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:23:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.752510" lon="-73.993004"><time>2027-01-02T15:26:00Z</time><name>B&amp;H</name><desc>490 8th Ave · arrive Sat Jan 2, 10:26 AM</desc><extensions><mctrot:stop><mctrot:mcdId>3078</mctrot:mcdId><mctrot:address>490 8th Ave</mctrot:address><mctrot:arrive>2027-01-02T15:26:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:30:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.757477" lon="-73.989891"><time>2027-01-02T15:35:00Z</time><name>GIRAFFE</name><desc>661 8th Ave · arrive Sat Jan 2, 10:35 AM</desc><extensions><mctrot:stop><mctrot:mcdId>39704</mctrot:mcdId><mctrot:address>661 8th Ave</mctrot:address><mctrot:arrive>2027-01-02T15:35:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:39:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.754673" lon="-73.988188"><time>2027-01-02T15:43:00Z</time><name>MARGARITAVILLE</name><desc>556 Fashion Ave · arrive Sat Jan 2, 10:43 AM</desc><extensions><mctrot:stop><mctrot:mcdId>4019</mctrot:mcdId><mctrot:address>556 Fashion Ave</mctrot:address><mctrot:arrive>2027-01-02T15:43:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:47:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.757385" lon="-73.985452"><time>2027-01-02T15:50:00Z</time><name>SHOWCASE</name><desc>1528 Broadway · arrive Sat Jan 2, 10:50 AM</desc><extensions><mctrot:stop><mctrot:mcdId>39147</mctrot:mcdId><mctrot:address>1528 Broadway</mctrot:address><mctrot:arrive>2027-01-02T15:50:00Z</mctrot:arrive><mctrot:depart>2027-01-02T15:54:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.762244" lon="-73.983757"><time>2027-01-02T15:59:00Z</time><name>CHURCH</name><desc>1651 Broadway (51st &amp; Broadway) · arrive Sat Jan 2, 10:59 AM</desc><extensions><mctrot:stop><mctrot:mcdId>18884</mctrot:mcdId><mctrot:address>1651 Broadway (51st &amp; Broadway)</mctrot:address><mctrot:arrive>2027-01-02T15:59:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:03:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.765877" lon="-73.983273"><time>2027-01-02T16:08:00Z</time><name>PUNCH</name><desc>946 8th Ave · arrive Sat Jan 2, 11:08 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2446</mctrot:mcdId><mctrot:address>946 8th Ave</mctrot:address><mctrot:arrive>2027-01-02T16:08:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:12:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.777901" lon="-73.982472"><time>2027-01-02T16:25:00Z</time><name>72ND</name><desc>2049 Broadway · arrive Sat Jan 2, 11:25 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2292</mctrot:mcdId><mctrot:address>2049 Broadway</mctrot:address><mctrot:arrive>2027-01-02T16:25:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:29:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.794389" lon="-73.972343"><time>2027-01-02T16:48:00Z</time><name>OG</name><desc>2549 Broadway · arrive Sat Jan 2, 11:48 AM</desc><extensions><mctrot:stop><mctrot:mcdId>2002</mctrot:mcdId><mctrot:address>2549 Broadway</mctrot:address><mctrot:arrive>2027-01-02T16:48:00Z</mctrot:arrive><mctrot:depart>2027-01-02T16:52:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.815821" lon="-73.958570"><time>2027-01-02T17:17:00Z</time><name>COLUMBIA</name><desc>600a W. 125 Street Broadway · arrive Sat Jan 2, 12:17 PM</desc><extensions><mctrot:stop><mctrot:mcdId>39596</mctrot:mcdId><mctrot:address>600a W. 125 Street Broadway</mctrot:address><mctrot:arrive>2027-01-02T17:17:00Z</mctrot:arrive><mctrot:depart>2027-01-02T17:21:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.810780" lon="-73.953039"><time>2027-01-02T17:28:00Z</time><name>BRACES</name><desc>354 W 125th St · arrive Sat Jan 2, 12:28 PM</desc><extensions><mctrot:stop><mctrot:mcdId>18093</mctrot:mcdId><mctrot:address>354 W 125th St</mctrot:address><mctrot:arrive>2027-01-02T17:28:00Z</mctrot:arrive><mctrot:depart>2027-01-02T17:32:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.802438" lon="-73.949875"><time>2027-01-02T17:43:00Z</time><name>SHABAZZ</name><desc>101 W 116th St · arrive Sat Jan 2, 12:43 PM</desc><extensions><mctrot:stop><mctrot:mcdId>45323</mctrot:mcdId><mctrot:address>101 W 116th St</mctrot:address><mctrot:arrive>2027-01-02T17:43:00Z</mctrot:arrive><mctrot:depart>2027-01-02T17:47:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.808569" lon="-73.947756"><time>2027-01-02T17:56:00Z</time><name>ACP</name><desc>148 W 125th Street · arrive Sat Jan 2, 12:56 PM</desc><extensions><mctrot:stop><mctrot:mcdId>35741</mctrot:mcdId><mctrot:address>148 W 125th Street</mctrot:address><mctrot:arrive>2027-01-02T17:56:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:00:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.817932" lon="-73.941360"><time>2027-01-02T18:11:00Z</time><name>DRIVETHRU</name><desc>2379 Adam Clayton Powell Jr Blvd · arrive Sat Jan 2, 1:11 PM</desc><extensions><mctrot:stop><mctrot:mcdId>17630</mctrot:mcdId><mctrot:address>2379 Adam Clayton Powell Jr Blvd</mctrot:address><mctrot:arrive>2027-01-02T18:11:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:15:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.826694" lon="-73.950630"><time>2027-01-02T18:29:00Z</time><name>RIVERVIEW</name><desc>3543-49 Broadway · arrive Sat Jan 2, 1:29 PM</desc><extensions><mctrot:stop><mctrot:mcdId>3081</mctrot:mcdId><mctrot:address>3543-49 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:29:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:33:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.835319" lon="-73.944335"><time>2027-01-02T18:44:00Z</time><name>RAMP</name><desc>3809 Broadway · arrive Sat Jan 2, 1:44 PM</desc><extensions><mctrot:stop><mctrot:mcdId>34458</mctrot:mcdId><mctrot:address>3809 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:44:00Z</mctrot:arrive><mctrot:depart>2027-01-02T18:48:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.842594" lon="-73.938972"><time>2027-01-02T18:56:00Z</time><name>SHIP</name><desc>4040 Broadway · arrive Sat Jan 2, 1:56 PM</desc><extensions><mctrot:stop><mctrot:mcdId>3095</mctrot:mcdId><mctrot:address>4040 Broadway</mctrot:address><mctrot:arrive>2027-01-02T18:56:00Z</mctrot:arrive><mctrot:depart>2027-01-02T19:00:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.850094" lon="-73.936035"><time>2027-01-02T19:09:00Z</time><name>CHAMFER</name><desc>4259 Broadway · arrive Sat Jan 2, 2:09 PM</desc><extensions><mctrot:stop><mctrot:mcdId>2970</mctrot:mcdId><mctrot:address>4259 Broadway</mctrot:address><mctrot:arrive>2027-01-02T19:09:00Z</mctrot:arrive><mctrot:depart>2027-01-02T19:13:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.865080" lon="-73.927202"><time>2027-01-02T19:31:00Z</time><name>STRADDLER</name><desc>208 Dyckman St · arrive Sat Jan 2, 2:31 PM</desc><extensions><mctrot:stop><mctrot:mcdId>7762</mctrot:mcdId><mctrot:address>208 Dyckman St</mctrot:address><mctrot:arrive>2027-01-02T19:31:00Z</mctrot:arrive><mctrot:depart>2027-01-02T19:35:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.867396" lon="-73.921301"><time>2027-01-02T19:40:00Z</time><name>SLOPER</name><desc>608 West 207th Street · arrive Sat Jan 2, 2:40 PM</desc><extensions><mctrot:stop><mctrot:mcdId>20450</mctrot:mcdId><mctrot:address>608 West 207th Street</mctrot:address><mctrot:arrive>2027-01-02T19:40:00Z</mctrot:arrive><mctrot:depart>2027-01-02T19:44:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
 <trk>
 <name>McTrot route, Saturday, January 2, 2027</name>
 <trkseg>
@@ -85,6 +86,7 @@
 <trkpt lat="40.75660" lon="-73.97454"/>
 <trkpt lat="40.75723" lon="-73.97605"/>
 <trkpt lat="40.75598" lon="-73.97696"/>
+<trkpt lat="40.75802" lon="-73.98179"/>
 <trkpt lat="40.75665" lon="-73.97857"/>
 <trkpt lat="40.75348" lon="-73.98089"/>
 <trkpt lat="40.75212" lon="-73.97768"/>
@@ -94,15 +96,14 @@
 <trkpt lat="40.74640" lon="-73.97972"/>
 <trkpt lat="40.74573" lon="-73.97812"/>
 <trkpt lat="40.74506" lon="-73.97861"/>
-<trkpt lat="40.74444" lon="-73.97906"/>
-<trkpt lat="40.74512" lon="-73.98066"/>
-<trkpt lat="40.74326" lon="-73.98201"/>
-<trkpt lat="40.74392" lon="-73.98356"/>
-<trkpt lat="40.74330" lon="-73.98401"/>
-<trkpt lat="40.74144" lon="-73.98536"/>
-<trkpt lat="40.74214" lon="-73.98706"/>
-<trkpt lat="40.74153" lon="-73.98753"/>
-<trkpt lat="40.74087" lon="-73.98798"/>
+<trkpt lat="40.74410" lon="-73.97636"/>
+<trkpt lat="40.74347" lon="-73.97676"/>
+<trkpt lat="40.74285" lon="-73.97721"/>
+<trkpt lat="40.74164" lon="-73.97817"/>
+<trkpt lat="40.74102" lon="-73.97862"/>
+<trkpt lat="40.74045" lon="-73.97731"/>
+<trkpt lat="40.73986" lon="-73.97774"/>
+<trkpt lat="40.73941" lon="-73.97670"/>
 <trkpt lat="40.73689" lon="-73.97854"/>
 <trkpt lat="40.73499" lon="-73.97988"/>
 <trkpt lat="40.73364" lon="-73.98090"/>
@@ -119,14 +120,12 @@
 <trkpt lat="40.72425" lon="-73.98484"/>
 <trkpt lat="40.72232" lon="-73.98625"/>
 <trkpt lat="40.71861" lon="-73.98817"/>
-<trkpt lat="40.71887" lon="-73.98897"/>
-<trkpt lat="40.72266" lon="-73.98704"/>
-<trkpt lat="40.72488" lon="-73.99227"/>
-<trkpt lat="40.72700" lon="-73.99151"/>
-<trkpt lat="40.72709" lon="-73.99155"/>
-<trkpt lat="40.72841" lon="-73.99425"/>
-<trkpt lat="40.72901" lon="-73.99375"/>
-<trkpt lat="40.71940" lon="-74.00188"/>
+<trkpt lat="40.71983" lon="-73.99212"/>
+<trkpt lat="40.72036" lon="-73.99394"/>
+<trkpt lat="40.72032" lon="-73.99404"/>
+<trkpt lat="40.72158" lon="-73.99776"/>
+<trkpt lat="40.72004" lon="-73.99906"/>
+<trkpt lat="40.71843" lon="-74.00053"/>
 <trkpt lat="40.71896" lon="-74.00127"/>
 <trkpt lat="40.71769" lon="-74.00236"/>
 <trkpt lat="40.71772" lon="-74.00242"/>
@@ -156,16 +155,29 @@
 <trkpt lat="40.72440" lon="-74.00604"/>
 <trkpt lat="40.72567" lon="-74.00578"/>
 <trkpt lat="40.72882" lon="-74.00529"/>
-<trkpt lat="40.72945" lon="-74.00517"/>
-<trkpt lat="40.73058" lon="-74.00168"/>
-<trkpt lat="40.73107" lon="-74.00141"/>
-<trkpt lat="40.73171" lon="-74.00095"/>
-<trkpt lat="40.73805" lon="-73.99634"/>
-<trkpt lat="40.73927" lon="-73.99545"/>
+<trkpt lat="40.72974" lon="-74.00241"/>
+<trkpt lat="40.72965" lon="-74.00220"/>
+<trkpt lat="40.72989" lon="-74.00135"/>
+<trkpt lat="40.73025" lon="-74.00102"/>
+<trkpt lat="40.72999" lon="-74.00050"/>
+<trkpt lat="40.73043" lon="-74.00012"/>
+<trkpt lat="40.72893" lon="-73.99712"/>
+<trkpt lat="40.72782" lon="-73.99475"/>
+<trkpt lat="40.72901" lon="-73.99375"/>
+<trkpt lat="40.73174" lon="-73.99146"/>
+<trkpt lat="40.73484" lon="-73.99075"/>
+<trkpt lat="40.73522" lon="-73.99171"/>
 <trkpt lat="40.73713" lon="-73.99033"/>
-<trkpt lat="40.73780" lon="-73.99012"/>
-<trkpt lat="40.74059" lon="-73.98939"/>
+<trkpt lat="40.73927" lon="-73.99545"/>
+<trkpt lat="40.73805" lon="-73.99634"/>
 <trkpt lat="40.74223" lon="-73.99329"/>
+<trkpt lat="40.74088" lon="-73.99007"/>
+<trkpt lat="40.74155" lon="-73.98958"/>
+<trkpt lat="40.74087" lon="-73.98798"/>
+<trkpt lat="40.74153" lon="-73.98753"/>
+<trkpt lat="40.74214" lon="-73.98706"/>
+<trkpt lat="40.74144" lon="-73.98536"/>
+<trkpt lat="40.74330" lon="-73.98401"/>
 <trkpt lat="40.74604" lon="-73.99052"/>
 <trkpt lat="40.74949" lon="-73.98797"/>
 <trkpt lat="40.74985" lon="-73.98794"/>
@@ -178,9 +190,8 @@
 <trkpt lat="40.75475" lon="-73.98789"/>
 <trkpt lat="40.75734" lon="-73.98601"/>
 <trkpt lat="40.75726" lon="-73.98582"/>
-<trkpt lat="40.75614" lon="-73.98317"/>
-<trkpt lat="40.75802" lon="-73.98179"/>
-<trkpt lat="40.75940" lon="-73.98510"/>
+<trkpt lat="40.75797" lon="-73.98554"/>
+<trkpt lat="40.75869" lon="-73.98534"/>
 <trkpt lat="40.76012" lon="-73.98484"/>
 <trkpt lat="40.76079" lon="-73.98451"/>
 <trkpt lat="40.76206" lon="-73.98363"/>
@@ -214,6 +225,13 @@
 <trkpt lat="40.81339" lon="-73.95626"/>
 <trkpt lat="40.81173" lon="-73.95483"/>
 <trkpt lat="40.81077" lon="-73.95259"/>
+<trkpt lat="40.81009" lon="-73.95308"/>
+<trkpt lat="40.80840" lon="-73.95295"/>
+<trkpt lat="40.80354" lon="-73.95269"/>
+<trkpt lat="40.80334" lon="-73.95282"/>
+<trkpt lat="40.80205" lon="-73.94974"/>
+<trkpt lat="40.80713" lon="-73.94605"/>
+<trkpt lat="40.80825" lon="-73.94872"/>
 <trkpt lat="40.80893" lon="-73.94823"/>
 <trkpt lat="40.81086" lon="-73.94685"/>
 <trkpt lat="40.81210" lon="-73.94591"/>
