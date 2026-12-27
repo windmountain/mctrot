@@ -305,7 +305,7 @@ step_down_dump() {
   else
     say "  radio-program.json: copy the show's program.json there"
   fi
-  say "  recorded.json: dump it from $(slug)-$(date_of)-prod.sqlite (its shape: export/db.ts; no emails, battery or speed; approved comments only)" \
+  say "  recorded.json: delete GPS points from outside the walk from a copy of $(slug)-$(date_of)-prod.sqlite, then dump it with export/dump-recorded.ts" \
     "  skips.json: only if a McDonald's was skipped (shape: export/zach-rose/2026-11-21/skips.json)"
   pause
   [ -f "$dir/recorded.json" ] || { say "${red}No recorded.json yet.${off}"; exit 1; }
