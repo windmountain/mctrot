@@ -31,6 +31,9 @@ GPS. Separate from the website and the recorder.
 - The sky is `recorder/api/src/sky.ts`, copied in by `sky.mjs`.
 - `hamburglar()` in the browser's console shows the secret controls, or hides
   them: building color, first person and the time of day.
+- While the trotter is in a McDonald's, the camera walks backward across the
+  street and comes back to meet them: `CROSSING` in `scene.js`. The "Next
+  McDonald's" button goes to just before one.
 - `main.js` lists the keys and the URL options.
 - The rivers are cut out along the borough outlines, by `streets.mjs`.
 - `node --test` walks both without drawing them.

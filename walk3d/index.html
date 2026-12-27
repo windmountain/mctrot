@@ -36,8 +36,8 @@
   #controls label { flex: 1; background: #17181bcc; padding: 8px 10px 0; font-size: 12px; }
   #controls label output { float: right; font-weight: bold; font-variant-numeric: tabular-nums; }
   #controls input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: #ffd100; touch-action: none; }
-  #jog, #first-person { height: 36px; padding: 0 10px; }
-  #jog, #first-person, #clock { flex: 1; }
+  #jog, #next-stop, #first-person { height: 36px; padding: 0 10px; }
+  #jog, #next-stop, #first-person, #clock { flex: 1; }
   #weather button { flex: 1; height: 36px; padding: 0; font-size: 12px; text-transform: capitalize; }
   #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -56,6 +56,7 @@
       <input type="color" id="building-color" title="Building color" aria-label="Building color">
     </div>
     <div>
+      <button id="next-stop">Next McDonald's</button>
       <button id="jog">Jog</button>
       <button class="secret" id="first-person">First person</button>
     </div>

@@ -33,6 +33,12 @@ export const LOOK = {
 const JOG_FROM = [2, 3.6];
 export const CAMERA = { back: 4.2, up: 2.35, shoulder: 0.65, lookAhead: 3.5, lookUp: 1.75, fov: 58, turn: 1.5 };
 
+// While the trotter is in a McDonald's, the camera walks backward across the
+// street, waits, and walks back in time to meet the trotter coming out.
+// pace: m/s. ease: s to get going, and to stop. most: m from the door. kerb: m
+// onto the far sidewalk. aim: m up the storefront.
+export const CROSSING = { pace: 1.45, ease: 1, most: 45, kerb: 1.5, aim: 2.2, turn: 2.5 };
+
 // Through the trotter's own eyes. eyes: how far up the body they are; bob: m.
 export const FIRST_PERSON = { eyes: 0.93, ahead: 0.12, bob: 0.018, fov: 72, turn: 3 };
 
@@ -492,14 +498,15 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
   let view = 0; // the way the camera looks, clockwise from north
   let reach = 1; // how much of the way back the camera is: walls push it in
   let firstPerson = false;
-  let held = null; // outside a McDonald's: where the camera waits, and how it's let go
+  let crossing = null; // outside a McDonald's: the camera's walk across the street and back
+  let held = null; // just after: where that ended, and how it's let go
   let fresh = true; // nothing to wait from: just started, or jumped
   const eye = new THREE.Vector3();
   const target = new THREE.Vector3();
   const swing = (from, to, f) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * f;
 
-  function moveCamera(w, seconds) {
-    // While the trotter is inside, look toward the next McDonald's.
+  function moveCamera(w, seconds, ms) {
+    // First person, inside: look toward the next McDonald's.
     const next = w.stop && table.stops.find((v) => v.s > w.s && v.arrive > w.stop.arrive);
     const facing = next ? Math.atan2(next.at[0] - w.stop.door[0], next.at[1] - w.stop.door[1])
       : w.stop && heading !== null ? heading
@@ -512,7 +519,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       look.yaw = swing(look.yaw, 0, f);
       look.pitch -= look.pitch * f;
     }
-    const a = (view = heading + look.yaw);
+    let a = (view = heading + look.yaw);
     const [fx, fn] = [Math.sin(a), Math.cos(a)]; // forward
     // Follow the pavement outside, not the trotter through the wall.
     const [mx, mn] = w.stop ? w.stop.door : [w.x, w.n];
@@ -522,12 +529,17 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       eye.set(mx + fx * FIRST_PERSON.ahead, (w.level ?? w.h) + up, -(mn + fn * FIRST_PERSON.ahead));
       const level = Math.cos(look.pitch);
       target.set(eye.x + fx * level, eye.y - Math.sin(look.pitch), eye.z - fn * level);
-    } else if (w.stop && !fresh) wait(fx, fn, seconds);
+    } else if (w.stop) a = cross(w, ms, tall);
     else {
+      if (crossing) {
+        held = { eye: crossing.end.eye, target: crossing.end.target, gone: 0, off: null };
+        crossing = null;
+      }
       followFrom(w, mx, mn, fx, fn, tall, seconds);
       if (held) letGo(mx, mn, seconds);
     }
     fresh = false;
+    view = a;
     camera.position.copy(eye);
     camera.lookAt(target);
     dome.position.set(eye.x, eye.y, eye.z);
@@ -536,20 +548,110 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     scene.fog.color.lerp(c, seconds > 0 ? 1 - Math.exp(-3 * seconds) : 1);
   }
 
-  // The trotter is inside: stay put, and only turn.
-  function wait(fx, fn, seconds) {
-    if (!held || held.gone) {
-      const level = Math.hypot(target.x - eye.x, target.z - eye.z);
-      held = { eye: eye.clone(), target: new THREE.Vector3(), level, down: eye.y - target.y, pitch: look.pitch, aside: null, for: 0, gone: 0, off: null };
-      // It was looking a little across the trotter's shoulder: ease that out too.
-      held.aside = (target.x - eye.x) * fn + (target.z - eye.z) * fx;
+  // How far across the street to go: just onto the far sidewalk, m from the door.
+  function farSide({ door, normal }) {
+    const spot = (m) => [door[0] + normal[0] * m, door[1] + normal[1] * m];
+    const wall = clearTo(...door, ...spot(60)) * 60;
+    const runs = []; // of sidewalk, past the first curb
+    let off = false;
+    for (let m = 0; m < Math.min(wall, CROSSING.most); m += 0.5) {
+      const paved = city.pavedAt?.(...spot(m));
+      if (!paved) off = true;
+      else if (off && runs.at(-1)?.[1] === m - 0.5) runs.at(-1)[1] = m;
+      else if (off) runs.push([m, m]);
     }
-    held.for += seconds;
-    const aside = held.aside * Math.exp(-2 * held.for);
-    const down = held.down + (Math.sin(look.pitch) - Math.sin(held.pitch)) * held.level;
-    eye.copy(held.eye);
-    target.set(eye.x + fx * held.level + fn * aside, eye.y - down, eye.z - fn * held.level + fx * aside);
-    held.target.copy(target);
+    // The one along the buildings, if there is one, and not an island in the road.
+    // With none at all, on to the building opposite, or as far as it goes.
+    const side = runs.find(([, to]) => to > wall - 2) ?? runs.findLast(([from, to]) => to - from > 2) ?? runs.at(-1);
+    return Math.max(3, Math.min(side ? side[0] + CROSSING.kerb : CROSSING.most, wall - 1));
+  }
+
+  // From one spot by the storefront to `far` m straight out from the door: points, and
+  // how far along each is. It's square to the storefront after the first few metres.
+  function wayOut({ door, normal: [nx, nn] }, from, far) {
+    const [dx, dn] = [from.x - door[0], -from.z - door[1]];
+    const out = dx * nx + dn * nn;
+    const aside = dx * nn - dn * nx;
+    const points = [];
+    for (let i = 0; i <= 80; i++) {
+      const m = out + ((far - out) * i) / 80;
+      const k = aside * (1 - THREE.MathUtils.smoothstep(m - out, 0, Math.min(9, far - out)));
+      const p = [door[0] + nx * m + nn * k, door[1] + nn * m - nx * k];
+      const last = points.at(-1);
+      points.push([...p, last ? last[2] + Math.hypot(p[0] - last[0], p[1] - last[1]) : 0]);
+    }
+    return points;
+  }
+  // m walked after some seconds of a way that long, easing off and to a stop; and how long it takes.
+  const { pace, ease } = CROSSING;
+  const takes = (long) => (long > pace * ease ? long / pace + ease : 2 * Math.sqrt((long * ease) / pace));
+  function walked(long, t) {
+    const all = takes(long);
+    if (t <= 0) return 0;
+    if (t >= all) return long;
+    const top = Math.min(ease, all / 2);
+    const part = (u) => (pace * u * u) / (2 * ease);
+    if (t < top) return part(t);
+    if (t > all - top) return long - part(all - t);
+    return part(top) + (pace / ease) * top * (t - top);
+  }
+
+  function startCrossing(w, tall) {
+    const { stop } = w;
+    const lasts = (stop.depart - stop.arrive) / 1000;
+    const before = { eye: eye.clone(), target: target.clone(), reach, pitch: look.pitch };
+    // Where it has to be when the trotter's off again: behind, as usual.
+    const { dir } = table.at(stop.depart + 2000);
+    look.pitch = 0;
+    reach = 1;
+    followFrom(w, ...stop.door, ...dir, tall, 0);
+    const end = { eye: eye.clone(), target: target.clone(), reach, heading: Math.atan2(...dir) };
+    look.pitch = before.pitch;
+    const start = fresh
+      ? { eye: new THREE.Vector3(stop.door[0] + stop.normal[0] * CAMERA.back, end.eye.y, -(stop.door[1] + stop.normal[1] * CAMERA.back)), target: new THREE.Vector3(stop.at[0], w.h + CROSSING.aim, -stop.at[1]) }
+      : before;
+    let far = farSide(stop);
+    let ways;
+    const plan = () => (ways = [start, end].map((v) => wayOut(stop, v.eye, far)));
+    const needs = () => plan().reduce((sum, v) => sum + takes(v.at(-1)[2]), 0);
+    while (needs() > lasts && far > 5) far -= 0.5; // a quick stop: turn round part way
+    const hurry = Math.max(1, needs() / lasts); // quicker still: walk faster
+    const [out, back] = ways.map((v) => (takes(v.at(-1)[2]) * 1000) / hurry);
+    crossing = { stop, start, end, hurry, dragged: fresh ? 0 : look.yaw, out: ways[0], in: ways[1], there: stop.arrive + out, back: Math.max(stop.depart - back, stop.arrive + out) };
+  }
+
+  // The trotter is inside. Gives the way the camera looks.
+  function cross(w, ms, tall) {
+    if (crossing?.stop !== w.stop) startCrossing(w, tall);
+    held = null;
+    const { stop, start, end } = crossing;
+    const coming = ms >= crossing.back;
+    const way = coming ? crossing.in : crossing.out;
+    const long = way.at(-1)[2];
+    // Coming back is the way out from where it ends, the other way round.
+    const m = walked(long, ((coming ? stop.depart - ms : ms - stop.arrive) / 1000) * crossing.hurry);
+    const i = Math.max(1, way.findIndex((p) => p[2] >= m));
+    const [p, q] = [way[i - 1], way[i]];
+    const u = q[2] > p[2] ? (m - p[2]) / (q[2] - p[2]) : 0;
+    const [x, n] = [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+    // As high off the ground as when following; the curbs evened out.
+    const near = coming ? end : start;
+    const rise = (px, pn) => city.ground(px, pn) + CAMERA.up * tall;
+    const k = THREE.MathUtils.smoothstep(m, 0, 4);
+    eye.set(x, rise(x, n) + (near.eye.y - rise(near.eye.x, -near.eye.z)) * (1 - k) + 0.15 * k, -n);
+
+    // Turn to the storefront going out, and coming back turn the way the trotter will go.
+    const angles = (from, to) => [Math.atan2(to.x - from.x, from.z - to.z), Math.atan2(from.y - to.y, Math.hypot(to.x - from.x, to.z - from.z))];
+    const shop = angles(eye, new THREE.Vector3(stop.at[0], w.h + CROSSING.aim, -stop.at[1]));
+    const other = angles(near.eye, near.target);
+    if (!coming) other[0] -= crossing.dragged; // which is added below
+    const f = THREE.MathUtils.smoothstep((coming ? stop.depart - ms : ms - stop.arrive) / 1000, 0, CROSSING.turn);
+    const yaw = swing(other[0], shop[0], f) + look.yaw;
+    const pitch = THREE.MathUtils.clamp(other[1] + (shop[1] - other[1]) * f + look.pitch, -1.2, 1.2);
+    target.set(eye.x + Math.sin(yaw) * Math.cos(pitch), eye.y - Math.sin(pitch), eye.z - Math.cos(yaw) * Math.cos(pitch));
+    heading = end.heading;
+    reach = end.reach;
+    return yaw;
   }
 
   // The trotter is out again: drift from there to the usual place behind, in a
@@ -613,9 +715,15 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       camera.updateProjectionMatrix();
       Object.assign(look, { yaw: 0, pitch: 0 });
       heading = null; // cut, don't swoop
-      held = null;
+      held = crossing = null;
       fresh = true;
       reach = 1;
+    },
+    // While the camera waits across the street there's nothing to see: until
+    // when, in ms, or null if there is.
+    idleUntil(ms) {
+      if (!crossing || ms < crossing.there || ms >= crossing.back) return null;
+      return crossing.back;
     },
     get jogging() {
       return jogging;
@@ -650,7 +758,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     // Start again somewhere else in the walk, with no swooping there.
     jump(ms) {
       heading = null;
-      held = null;
+      held = crossing = null;
       fresh = true;
       strode = null;
       reach = 1;
@@ -659,13 +767,14 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     },
     update(ms, seconds, elapsed) {
       const w = table.at(ms);
-      city.update?.(w.x, w.n);
+      // Across the street, the camera may see what can't be seen from the door.
+      city.update?.(...(crossing ? [eye.x, -eye.z] : [w.x, w.n]));
       trotter.visible = w.visible;
       trotter.position.set(w.x, w.h, -w.n);
       const face = Math.atan2(w.dir[0], -w.dir[1]);
       trotter.rotation.y = seconds > 0 ? swing(trotter.rotation.y, face, 1 - Math.exp(-8 * seconds)) : face;
       trotter.userData.pose(w.stride, gait(w, seconds));
-      moveCamera(w, seconds);
+      moveCamera(w, seconds, ms);
       skyStep(ms, hurry ? 64 : 6);
       fall?.userData.update(elapsed, eye);
       return w;

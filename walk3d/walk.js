@@ -14,14 +14,14 @@ function pathPoint(path, s) {
 }
 
 const STEP_IN = 2.6; // m from the pavement to out of sight indoors
-const DOORWAY = 0.08; // share of a stop spent walking in, and again out
+const DOORWAY = 2; // s to walk in, and again to walk out
 
 // Where the trotter is: x and n on the ground, h up; dir is the way it faces, [x, n].
-// u: how far through the stop, 0 to 1
-function inStore(stop, [x, n, h], u, s, indoors) {
+// since: s since arriving. left: s until leaving.
+function inStore(stop, [x, n, h], since, left, s, indoors) {
   const [nx, nn] = stop.normal;
-  const inside = Math.min(1, u / DOORWAY, (1 - u) / DOORWAY);
-  const leaving = u > 0.5;
+  const inside = Math.min(1, since / DOORWAY, left / DOORWAY);
+  const leaving = since > left;
   return {
     x: x - nx * STEP_IN * inside,
     n: n - nn * STEP_IN * inside,
@@ -142,7 +142,7 @@ export function trackWalk({ line, stops: visits }, stores, height) {
     const done = stops.filter((v) => v.depart < t).length;
     const stop = stops.find((v) => v.arrive <= t && t <= v.depart);
     const spot = pathPoint(path, s);
-    if (stop) return inStore(stop, spot, (t - stop.arrive) / (stop.depart - stop.arrive), s, 2 * STEP_IN * done);
+    if (stop) return inStore(stop, spot, (t - stop.arrive) / 1000, (stop.depart - t) / 1000, s, 2 * STEP_IN * done);
     return onTheWay(path, spot, s, 0, path.at(-1)[3], 2 * STEP_IN * done);
   };
   return { start, end, stops, path, at };

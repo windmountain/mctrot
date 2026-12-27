@@ -100,7 +100,7 @@ if (asked) {
 let speed = Math.max(0.1, Number(params.get("speed")) || 1);
 let paused = false;
 const JOG = 1.75; // times the planned pace: about 2.9 m/s, a 9-minute mile
-const INDOORS = 20; // a stop's few minutes pass in several seconds
+const INDOORS = 20; // times as fast, while there's nothing to see at a stop
 
 // The scrubber moves the trotter through the walk, and the sky with it.
 const scrubber = document.getElementById("walk-time");
@@ -187,6 +187,16 @@ const toggleJog = () => setSpeed(speed === JOG ? 1 : JOG);
 jogButton.addEventListener("click", toggleJog);
 setSpeed(speed);
 
+// To just before the trotter gets to a McDonald's, the next each time.
+const LEAD = 8000; // ms
+document.getElementById("next-stop").addEventListener("click", () => {
+  const stop = world.table.stops.find((v) => v.arrive - LEAD > ms + 500) ?? world.table.stops[0];
+  scrubTo = null;
+  world.jump((ms = clamp(stop.arrive - LEAD)));
+  setSpeed(1);
+  setPaused(false);
+});
+
 const firstPersonButton = document.getElementById("first-person");
 function setFirstPerson(on) {
   world.firstPerson = on;
@@ -212,7 +222,13 @@ renderer.setAnimationLoop((t) => {
     scrubTo = null;
   }
   const walker = world.update(ms, seconds, t / 1000);
-  if (!paused) ms += seconds * 1000 * (walker.stop ? Math.max(speed, INDOORS) : speed);
+  if (!paused) {
+    // Time flies while the camera waits across the street, or in first
+    // person all the time the trotter's inside.
+    const until = world.firstPerson && walker.stop ? walker.stop.depart : world.idleUntil(ms);
+    if (until === null) ms += seconds * 1000 * speed;
+    else ms = Math.min(ms + seconds * 1000 * Math.max(speed, INDOORS), Math.max(until, ms + 1));
+  }
   if (ms >= end) world.jump((ms = start));
   renderer.shadowMap.autoUpdate = world.sun.intensity > 0; // no sun, no shadows to draw
   renderer.render(world.scene, world.camera);

@@ -145,7 +145,7 @@ test("the camera follows the trotter, outdoors, for the whole walk", async () =>
     const p = world.camera.position;
     assert.ok([p.x, p.y, p.z, ...world.camera.quaternion.toArray()].every(Number.isFinite), `frame ${k}`);
     const gap = Math.hypot(p.x - w.x, p.z + w.n);
-    assert.ok(gap < 8, `${gap} m away at frame ${k}`);
+    assert.ok(gap < (w.stop ? 52 : 8), `${gap} m away at frame ${k}`);
     frames++;
     if (!w.stop && gap < 1.5) pinched++;
     if (k % 5 === 0 && inside(p.x, -p.z)) indoors++;
@@ -416,36 +416,74 @@ test("every weather runs, and the picture has light in it", async () => {
   }
 });
 
-test("outside a McDonald's the camera waits where it is and turns to the next one", async () => {
+test("while the trotter's in a McDonald's, the camera walks across the street and back to meet them", async () => {
   const world = createWorld(place, await model());
-  const [first, second] = stops;
-  const { position: p } = world.camera;
-  const ahead = new THREE.Vector3();
-  const from = first.arrive - 5000;
-  world.jump(from);
-  let before = null;
-  let waited = null;
-  let turn = 0;
-  let most = 0;
-  for (let ms = from; ms < first.depart + 10_000; ms += 16) {
-    const w = world.update(ms, 0.016, 0);
-    const was = ahead.clone();
-    world.camera.getWorldDirection(ahead);
-    if (before) {
-      most = Math.max(most, p.distanceTo(before));
-      turn = Math.max(turn, ahead.angleTo(was));
+  const says = [];
+  for (const stop of stops) {
+    world.jump(stop.arrive - 10_000);
+    const [nx, nn] = stop.normal;
+    let last = null;
+    let [far, fastest, waited, turned, off] = [0, 0, 0, 0, 0];
+    const look = new THREE.Vector3();
+    const was = new THREE.Vector3();
+    for (let ms = stop.arrive - 10_000; ms < stop.depart + 8000; ms += 50) {
+      const w = world.update(ms, 0.05, ms / 1000);
+      const p = world.camera.position.clone();
+      world.camera.getWorldDirection(look);
+      if (last) {
+        const v = p.distanceTo(last) / 0.05;
+        // Nothing jumps, in or out or between.
+        if (ms > stop.arrive) assert.ok(v < 7, `${stop.name}: ${v.toFixed(1)} m/s at ${(ms - stop.arrive) / 1000} s`);
+        if (ms > stop.arrive) turned = Math.max(turned, look.angleTo(was) / 0.05);
+        if (w.stop) fastest = Math.max(fastest, v);
+      }
+      if (w.stop) {
+        const [dx, dn] = [p.x - stop.door[0], -p.z - stop.door[1]];
+        const out = dx * nx + dn * nn;
+        far = Math.max(far, out);
+        if (world.idleUntil(ms) !== null) {
+          waited += 0.05;
+          assert.ok(p.distanceTo(last) < 0.02);
+          off = Math.max(off, Math.abs(dx * nn - dn * nx), Math.acos(Math.min(1, -(look.x * nx - look.z * nn) / Math.hypot(look.x, look.z))));
+          assert.ok(!inside(p.x, -p.z));
+        }
+      }
+      last = p;
+      was.copy(look);
     }
-    before = p.clone();
-    if (!w.stop) continue;
-    waited ??= p.clone();
-    assert.ok(p.distanceTo(waited) < 0.1, "it moved");
-    if (ms > first.arrive + 8000) {
-      const to = new THREE.Vector3(second.at[0] - p.x, 0, -second.at[1] - p.z).normalize();
-      assert.ok(ahead.clone().setY(0).normalize().angleTo(to) < 0.15, "not toward the next");
+    // There when the trotter's off, and behind as usual soon after.
+    const w = walk.at(stop.depart + 8000);
+    assert.ok(Math.hypot(last.x - w.x, last.z + w.n) < 5.5, stop.name);
+    says.push(`${stop.name} ${far.toFixed(0)} m`);
+    assert.ok(far > 8 && far < 46, `${stop.name}: ${far} m`);
+    assert.ok(island.pavedAt(stop.door[0] + nx * far, stop.door[1] + nn * far) === 1, `${stop.name}: not on a sidewalk`);
+    assert.ok(fastest < 1.75, `${stop.name}: ${fastest} m/s`); // a walk
+    assert.ok(waited > 60 && off < 0.05, `${stop.name}: waits ${waited} s, off by ${off}`);
+    assert.ok(turned < 2.5, `${stop.name}: turns ${turned} rad/s`);
+  }
+  console.log(`  across the street: ${says.join(", ")}`);
+});
+
+test("at a quick stop the camera turns back in time, and can start part way through one", async () => {
+  const [stop] = stops;
+  for (const lasts of [6, 15, 30]) {
+    const quick = { ...stop, depart: stop.arrive + lasts * 1000 };
+    const at = (ms) => (ms >= quick.arrive && ms <= quick.depart ? { ...walk.at(stop.arrive), stop: quick } : walk.at(ms < quick.arrive ? ms : ms - quick.depart + stop.depart));
+    const world = createWorld({ ...place, walk: { ...walk, at } }, await model());
+    world.jump(quick.arrive - 3000);
+    let last = null;
+    for (let ms = quick.arrive - 3000; ms < quick.depart + 3000; ms += 50) {
+      world.update(ms, 0.05, 0);
+      const p = world.camera.position.clone();
+      if (last && ms > quick.arrive) assert.ok(p.distanceTo(last) / 0.05 < 9, `${lasts} s stop: ${p.distanceTo(last) / 0.05} m/s, ${(ms - quick.arrive) / 1000} s in`);
+      last = p;
     }
   }
-  assert.ok(waited);
-  assert.ok(most < 0.15 && turn < 0.12, `jerky: ${most} m, ${turn} rad in a frame`);
+  const world = createWorld(place, await model());
+  world.jump(stop.arrive + 100_000);
+  world.update(stop.arrive + 100_000, 0.05, 0);
+  const [dx, dn] = [world.camera.position.x - stop.door[0], -world.camera.position.z - stop.door[1]];
+  assert.ok(dx * stop.normal[0] + dn * stop.normal[1] > 8);
 });
 
 test("the minimap zooms out to the whole island, with the whole route on it", () => {
