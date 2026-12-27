@@ -47,14 +47,14 @@ borough_svg, xmin, xmax, ymin, ymax = conn.execute(
 location_rows = conn.execute(
     """
     WITH l AS (
-      SELECT ogc_fid, ST_Rotate(
+      SELECT mcd_id, ST_Rotate(
         ST_Transform(the_geog::geometry, 2263),
         radians(%(rotation)s),
         ST_GeomFromText(%(center)s, 2263)
       ) AS g
       FROM mcisland_mcd
     )
-    SELECT ogc_fid, ST_AsSVG(g, 0, 1) FROM l ORDER BY ogc_fid
+    SELECT mcd_id, ST_AsSVG(g, 0, 1) FROM l ORDER BY mcd_id
     """,
     params,
 ).fetchall()
@@ -121,8 +121,8 @@ view_w = (xmax - xmin) + 2 * VIEWBOX_PADDING_FEET
 view_h = (ymax - ymin) + 2 * VIEWBOX_PADDING_FEET
 
 location_elements = "\n".join(
-    f'      <circle id="mcd-{ogc_fid}" class="location" data-mcd-id="{ogc_fid}" {svg} r="150"/>'
-    for ogc_fid, svg in location_rows
+    f'      <circle id="mcd-{mcd_id}" class="location" data-mcd-id="{mcd_id}" {svg} r="150"/>'
+    for mcd_id, svg in location_rows
 )
 
 edge_elements = "\n".join(

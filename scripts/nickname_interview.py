@@ -30,9 +30,9 @@ with psycopg.connect(DB) as conn:
                 m.addressline1,
                 n.nickname
             FROM mcisland_mcd m
-            LEFT JOIN tsp_route t ON t.mcd_id = m.ogc_fid
+            LEFT JOIN tsp_route t ON t.mcd_id = m.mcd_id
             LEFT JOIN nicknames n ON n.nationalstorenumber = m.nationalstorenumber
-            ORDER BY t.stop_order NULLS LAST, m.ogc_fid
+            ORDER BY t.stop_order NULLS LAST, m.mcd_id
         """)
         locations = cur.fetchall()
 

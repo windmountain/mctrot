@@ -46,7 +46,14 @@ For some of these dependencies, you will need an account with NYC Open Data. Fol
 
 Once set up, fetch the data by running the fetch.py Python script.
 
-Current McDonald's locations aren't open data: they're scraped from the McDonald's restaurant locator API by `scripts/fetch_mcds.sh`, which fetch.py runs for that resource (it's named as the resource's `script` in datapackage.json). It writes the raw API responses and the massaged `data/manhattan-mcdonalds-locations.geojson`. Hours change, so re-scrape with `python fetch.py --force` (which re-fetches everything) or by running the script directly, then update that resource's hash and `accessed` date in datapackage.json.
+Current McDonald's locations aren't open data: `scripts/fetch_mcds.sh` gets them from the McDonald's restaurant locator API. `run-all` always runs it; fetch.py runs it if the file is missing, or with `--force`. It keeps only the stores inside Manhattan's outline (`data/borough-boundaries.geojson`) and writes:
+
+- `mcdonalds-locations/manhattan/<date>.geojson`, a dated snapshot, but only if anything in it changed since the last one. These are committed: they're the history. The script prints what changed.
+- `data/manhattan-mcdonalds-locations.geojson`, a copy of the latest snapshot, which is what everything else here reads. Its hash and `accessed` date in datapackage.json are updated too.
+
+An archived attempt keeps its own copy, from the newest snapshot up to its day (`recorder/export/<mctrotter>/<date>/mcdonalds-locations.geojson`), so its replay shows that day's hours.
+
+Stores are identified everywhere by McDonald's national store number (`nationalStoreNumber`; `mcd_id` in the database and the website's data). App receipts have it as "MCD-US-<number>". `NED` and `ROA` are McDonald's own tags; we don't know what they mean.
 
 # Postgres and QGIS
 

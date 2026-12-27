@@ -4,9 +4,9 @@ module Link exposing (Settings, formatTime, fromQuery, toQuery)
 a search exactly (the search is deterministic given its settings; see
 Simulator's `startSearch`):
 
-    ?date=2026-11-21&start=05:00&pace=20&stop=5&seed=1&from=40&to=106
+    ?date=2026-11-21&start=05:00&pace=20&stop=5&seed=1&from=20450&to=10528
 
-`from` and `to` are location ids from website/data/mcd_locations.csv
+`from` and `to` are McDonald's national store numbers
 (`MctrotMapData.mcdIds`), not city indices, so a link keeps naming the same
 locations if one is added or removed; `any` means flexible.
 

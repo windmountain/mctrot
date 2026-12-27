@@ -5,7 +5,8 @@ Writes:
   - mcd_locations.csv: one row per Manhattan location (mcisland_mcd), with its
     nickname (or its street address if it has none yet; run the
     nickname-interview devenv script to name it), its coordinates, and the
-    raw per-day hours for reference.
+    raw per-day hours for reference. Its id (mcd_id here and below) is
+    McDonald's national store number.
   - mcd_hours.csv: the parsed hours from the mcd_hours view (one row per
     location per weekday, 0 = Monday), which the simulator actually uses.
   - route_summary.csv: walking distance for each ordered location pair.
@@ -40,7 +41,7 @@ conn = psycopg.connect("dbname=mctrot host=127.0.0.1 port=5432")
 
 locations = conn.execute("""
     SELECT
-        m.ogc_fid,
+        m.mcd_id,
         COALESCE(n.nickname, m.addressline1),
         m.shortdescription,
         m.longdescription,
@@ -50,13 +51,13 @@ locations = conn.execute("""
         string_agg(h.hours, '|' ORDER BY h.weekday)
     FROM mcisland_mcd m
     LEFT JOIN nicknames n ON n.nationalstorenumber = m.nationalstorenumber
-    JOIN mcd_hours h ON h.mcd_id = m.ogc_fid
-    GROUP BY m.ogc_fid, n.nickname, m.shortdescription, m.longdescription, m.addressline1, m.customaddress, m.the_geog
-    ORDER BY m.ogc_fid
+    JOIN mcd_hours h ON h.mcd_id = m.mcd_id
+    GROUP BY m.mcd_id, n.nickname, m.shortdescription, m.longdescription, m.addressline1, m.customaddress, m.the_geog
+    ORDER BY m.mcd_id
 """).fetchall()
 
 missing = conn.execute("""
-    SELECT m.ogc_fid, m.addressline1
+    SELECT m.mcd_id, m.addressline1
     FROM mcisland_mcd m
     LEFT JOIN nicknames n ON n.nationalstorenumber = m.nationalstorenumber
     WHERE n.nickname IS NULL
@@ -67,7 +68,7 @@ for mcd_id, address in missing:
 hours = conn.execute("""
     SELECT h.mcd_id, h.weekday, h.open_minute, h.close_minute
     FROM mcd_hours h
-    JOIN mcisland_mcd m ON m.ogc_fid = h.mcd_id
+    JOIN mcisland_mcd m ON m.mcd_id = h.mcd_id
     ORDER BY h.mcd_id, h.weekday
 """).fetchall()
 

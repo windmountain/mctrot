@@ -424,7 +424,8 @@ boroughPath =
     {elm_string(borough_d)}
 
 
-{{-| The real `mcd_id` (see website/data/mcd_locations.csv) for each stop, in the
+{{-| The `mcd_id` (McDonald's national store number; see
+website/data/mcd_locations.csv) for each stop, in the
 same ascending order as Simulator's `cities` array -- so `Array.get i mcdIds`
 gives the id for city index `i`.
 -}}

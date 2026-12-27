@@ -168,7 +168,6 @@ def fetch_resource(resource, force=False):
             print(f"    FAILED — {e}")
             return False
         print(f"    wrote {resource['path']}")
-        verify_hash(filepath, resource.get("hash"))
         return True
 
     if not api_url:
@@ -295,6 +294,9 @@ def main():
             skipped += 1
 
     print(f"\nDone: {ok} OK, {skipped} need manual action")
+    # A resource's script may have updated its own hash (fetch_mcds.sh does).
+    with open(DATAPACKAGE) as f:
+        resources = json.load(f)["resources"]
     print_hash_summary(collect_hash_changes(resources))
 
 

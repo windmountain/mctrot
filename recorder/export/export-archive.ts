@@ -14,6 +14,10 @@
 //       weather readings, guests' approved comments and likes (dumped from
 //       the event's redacted database; see db.ts)
 //   route-plan.json   the plan the server used, made from route-plan.gpx
+//   mcdonalds-locations.geojson  Manhattan's McDonald's as last fetched before
+//       the attempt, for their hours (the site's own change over time)
+//   macys-herald-square-hours.json  (optional) Macy's hours then, for the
+//       McDonald's inside it
 //   radio-program.json  the radio's program (what was on when)
 //   skips.json        (optional) McDonald's skipped because they weren't open,
 //       which /post had no button for; each becomes a "skipped" check-in
@@ -42,6 +46,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { type Db, openRecorded, readRecorded } from "./db.ts";
+import { type Locations, type MacysHours, openWindows } from "./hours.ts";
 import { loadPlan } from "./plan.ts";
 import { recentPosts } from "./posts.ts";
 import { nowPlaying, readProgram } from "./radio.ts";
@@ -69,6 +74,8 @@ if (!/^[a-z0-9]+(-[a-z0-9]+)*\/\d{4}-\d{2}-\d{2}$/.test(attempt)) {
 const inputs = join(here, attempt);
 const recordedPath = process.env.ARCHIVE_RECORDED ?? join(inputs, "recorded.json");
 const planPath = process.env.ARCHIVE_PLAN ?? join(inputs, "route-plan.json");
+const locationsPath = join(inputs, "mcdonalds-locations.geojson");
+const macysPath = join(inputs, "macys-herald-square-hours.json");
 const programPath = process.env.ARCHIVE_PROGRAM ?? join(inputs, "radio-program.json");
 const defaultSkips = join(inputs, "skips.json");
 const skipsPath = process.env.ARCHIVE_SKIPS ?? (existsSync(defaultSkips) ? defaultSkips : "");
@@ -77,6 +84,13 @@ const outPath = process.argv[3] ?? join(here, "..", "..", "website", attempt, "a
 const recorded = readRecorded(recordedPath);
 const db: Db = openRecorded(recorded);
 const plan = loadPlan(planPath);
+const hours = openWindows(
+  JSON.parse(readFileSync(locationsPath, "utf8")) as Locations,
+  existsSync(macysPath) ? (JSON.parse(readFileSync(macysPath, "utf8")) as MacysHours) : undefined,
+);
+for (const s of plan.stores) {
+  if (!hours.has(s.id)) throw new Error(`${s.name}: national store number ${s.id} isn't in mcdonalds-locations.geojson`);
+}
 const program = readProgram(readFileSync(programPath, "utf8"));
 
 const round6 = (deg: number) => Math.round(deg * 1e6) / 1e6;
@@ -263,6 +277,7 @@ const archive = {
     lon,
     arrive: time(arrive),
     depart: time(depart),
+    openWindows: hours.get(id)!,
   })),
   plannedTrack: plan.track,
   points,

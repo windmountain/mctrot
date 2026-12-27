@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 
 export type Store = {
-  id: string;
+  id: string; // McDonald's national store number
   name: string;
   address: string;
   lat: number;

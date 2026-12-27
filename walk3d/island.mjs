@@ -310,7 +310,7 @@ async function main() {
   let guessed = 0;
   const stores = JSON.parse(readFileSync(here("../data/manhattan-mcdonalds-locations.geojson"), "utf8")).features.flatMap((f) => {
     const p = project(f.geometry.coordinates[1], f.geometry.coordinates[0]);
-    if (!wanted.has(tileOf(...p))) return []; // the file has some of the Bronx too
+    if (!wanted.has(tileOf(...p))) return [];
     const candidates = [];
     for (const b of buildings) {
       if (dist(b.rings[0][0], p) > 300) continue;

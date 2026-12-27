@@ -348,7 +348,9 @@ type alias Attempt =
 
 
 {-| A store in the route plan, in planned order, with its planned arrival
-and departure (ms since epoch; Nothing in a hand-written plan).
+and departure (ms since epoch; Nothing in a hand-written plan). Its id is
+McDonald's national store number. An archive has each store's weekly hours
+as they were that day (see storeWindows); live, there are none.
 -}
 type alias Store =
     { id : String
@@ -358,6 +360,7 @@ type alias Store =
     , lon : Float
     , arrive : Maybe Int
     , depart : Maybe Int
+    , openWindows : Maybe (List ( Int, Int ))
     }
 
 
@@ -552,7 +555,7 @@ attemptDecoder =
 
 storeDecoder : Decoder Store
 storeDecoder =
-    Decode.map7 Store
+    Decode.map8 Store
         (Decode.field "id" Decode.string)
         (Decode.field "name" Decode.string)
         (Decode.field "address" Decode.string)
@@ -561,6 +564,11 @@ storeDecoder =
         -- Optional: a recorder from before planned times sends none.
         (Decode.oneOf [ Decode.field "arrive" (Decode.nullable Decode.int), Decode.succeed Nothing ])
         (Decode.oneOf [ Decode.field "depart" (Decode.nullable Decode.int), Decode.succeed Nothing ])
+        (Decode.maybe
+            (Decode.field "openWindows"
+                (Decode.list (Decode.map2 Tuple.pair (Decode.index 0 Decode.int) (Decode.index 1 Decode.int)))
+            )
+        )
 
 
 visitDecoder : Decoder Visit
@@ -3086,13 +3094,26 @@ stretchBox =
     LiveMapData.stretchViewBox |> String.words |> List.filterMap String.toFloat
 
 
+{-| A McDonald's weekly hours: the archive's, from the day it replays, or
+the site's current ones (LiveMapData.openWindows). Nothing for a store
+that has neither (a hand-written plan's).
+-}
+storeWindows : Store -> Maybe (List ( Int, Int ))
+storeWindows store =
+    case store.openWindows of
+        Just windows ->
+            Just windows
+
+        Nothing ->
+            Dict.get store.id LiveMapData.openWindows
+
+
 {-| Whether a McDonald's is open at this moment, from its weekly hours
-(LiveMapData.openWindows). A store without hours (a hand-written plan's)
-counts as open.
+(storeWindows). A store without hours counts as open.
 -}
 isOpen : Int -> Store -> Bool
 isOpen ms store =
-    case Dict.get store.id LiveMapData.openWindows of
+    case storeWindows store of
         Just windows ->
             let
                 minute =
@@ -3706,7 +3727,7 @@ visitNote now ( skipped, ts ) =
 
 {-| When a store next closes, if it's open ("Open until 11:00 PM"), or next
 opens, if it's closed ("Opens 5:00 AM"), from its weekly hours
-(LiveMapData.openWindows). The day is added when that's more than 18 hours
+(storeWindows). The day is added when that's more than 18 hours
 off ("Opens Monday 6:00 AM"). Nothing for a store without hours.
 -}
 hoursNote : Int -> Store -> Maybe String
@@ -3729,7 +3750,7 @@ hoursNote ms store =
             else
                 NewYorkTime.clock moment
     in
-    Dict.get store.id LiveMapData.openWindows
+    storeWindows store
         |> Maybe.andThen
             (\windows ->
                 if windows == [ ( 0, week ) ] then

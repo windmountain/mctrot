@@ -38,7 +38,8 @@ off. Finishing deletes it; `abort` deletes it too and undoes nothing.
 Only one run at a time. `recorder` is the devenv script; outside
 `devenv shell`, run `recorder/lifecycle.sh` the same way.
 
-**Up:** code (restore the server if it's gone, `recorder.live` off) → page (`new-attempt`) → route plan → Droplet,
+**Up:** code (restore the server if it's gone, `recorder.live` off) → page (`new-attempt`) → route plan (after a
+`run-all`, for the latest McDonald's) → Droplet,
 Volume and firewall → DNS → install → re-key the secrets for the new
 host key → deploy → accounts (Face ID, Overland, guest email) → radio →
 rehearse, then wipe or dislocate → lock (`recorder.live` on, snapshot) →
@@ -338,7 +339,8 @@ curl -s https://api.mctrot.nyc/live    # attempt, stores, visits
 
 **The route plan** is a GPX: the simulator's GPX download, saved as
 `route-plan.gpx` here. Each waypoint carries a `<mctrot:stop>` extension
-(mcd_id, address, planned arrive/depart) that other GPX apps ignore.
+(mcdId, which is McDonald's national store number; address; planned
+arrive/depart) that other GPX apps ignore.
 Point `recorder.routePlan` at it in `host/configuration.nix` and deploy;
 the build converts it to the JSON the API reads (`tools/route_plan.py`).
 Without a route plan, the API has no stores and no tap can match.

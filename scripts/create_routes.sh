@@ -45,7 +45,7 @@ DROP TABLE IF EXISTS mcd_routing_node CASCADE;
 
 CREATE TABLE mcd_routing_node AS
 SELECT
-  m.ogc_fid AS mcd_id,
+  m.mcd_id,
   m.addressline1,
   m.shortdescription,
   v.id AS vertex_id,

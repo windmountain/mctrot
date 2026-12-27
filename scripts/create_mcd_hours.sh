@@ -19,7 +19,7 @@ psql -h 127.0.0.1 -p 5432 -d mctrot << 'SQL'
 
 CREATE OR REPLACE VIEW mcd_hours AS
 WITH day AS (
-  SELECT mcd.ogc_fid AS mcd_id, d.weekday, d.hours
+  SELECT mcd.mcd_id, d.weekday, d.hours
   FROM mcd
   CROSS JOIN LATERAL (VALUES
     (0, mcd.restauranthoursmonday),

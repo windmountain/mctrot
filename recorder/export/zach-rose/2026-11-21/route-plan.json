@@ -1,7 +1,7 @@
 {
   "stores": [
     {
-      "id": "39",
+      "id": "20450",
       "name": "SLOPER",
       "address": "608 West 207th Street",
       "lat": 40.867396,
@@ -10,7 +10,7 @@
       "depart": "2026-11-21T10:09:00Z"
     },
     {
-      "id": "35",
+      "id": "7762",
       "name": "STRADDLER",
       "address": "208 Dyckman St",
       "lat": 40.86508,
@@ -19,7 +19,7 @@
       "depart": "2026-11-21T10:18:00Z"
     },
     {
-      "id": "19",
+      "id": "2970",
       "name": "CHAMFER",
       "address": "4259 Broadway",
       "lat": 40.850094,
@@ -28,7 +28,7 @@
       "depart": "2026-11-21T10:40:00Z"
     },
     {
-      "id": "14",
+      "id": "3095",
       "name": "SHIP",
       "address": "4040 Broadway",
       "lat": 40.842594,
@@ -37,7 +37,7 @@
       "depart": "2026-11-21T10:53:00Z"
     },
     {
-      "id": "10",
+      "id": "34458",
       "name": "RAMP",
       "address": "3809 Broadway",
       "lat": 40.835319,
@@ -46,7 +46,7 @@
       "depart": "2026-11-21T11:05:00Z"
     },
     {
-      "id": "4",
+      "id": "3081",
       "name": "RIVERVIEW",
       "address": "3543-49 Broadway",
       "lat": 40.826694,
@@ -55,7 +55,7 @@
       "depart": "2026-11-21T11:20:00Z"
     },
     {
-      "id": "1",
+      "id": "17630",
       "name": "DRIVETHRU",
       "address": "2379 Adam Clayton Powell Jr Blvd",
       "lat": 40.817932,
@@ -64,7 +64,7 @@
       "depart": "2026-11-21T11:38:00Z"
     },
     {
-      "id": "2",
+      "id": "35741",
       "name": "ACP",
       "address": "148 W 125th Street",
       "lat": 40.808569,
@@ -73,7 +73,7 @@
       "depart": "2026-11-21T11:53:00Z"
     },
     {
-      "id": "5",
+      "id": "18093",
       "name": "BRACES",
       "address": "354 W 125th St",
       "lat": 40.81078,
@@ -82,7 +82,7 @@
       "depart": "2026-11-21T12:01:00Z"
     },
     {
-      "id": "6",
+      "id": "39596",
       "name": "COLUMBIA",
       "address": "600a W. 125 Street Broadway",
       "lat": 40.815821,
@@ -91,7 +91,7 @@
       "depart": "2026-11-21T12:12:00Z"
     },
     {
-      "id": "21",
+      "id": "2002",
       "name": "OG",
       "address": "2549 Broadway",
       "lat": 40.794389,
@@ -100,7 +100,7 @@
       "depart": "2026-11-21T12:41:00Z"
     },
     {
-      "id": "37",
+      "id": "2292",
       "name": "72ND",
       "address": "2049 Broadway",
       "lat": 40.777901,
@@ -109,7 +109,7 @@
       "depart": "2026-11-21T13:04:00Z"
     },
     {
-      "id": "50",
+      "id": "2446",
       "name": "PUNCH",
       "address": "946 8th Ave",
       "lat": 40.765877,
@@ -118,7 +118,7 @@
       "depart": "2026-11-21T13:21:00Z"
     },
     {
-      "id": "52",
+      "id": "18884",
       "name": "CHURCH",
       "address": "1651 Broadway (51st & Broadway)",
       "lat": 40.762244,
@@ -127,7 +127,7 @@
       "depart": "2026-11-21T13:30:00Z"
     },
     {
-      "id": "60",
+      "id": "39147",
       "name": "SHOWCASE",
       "address": "1528 Broadway",
       "lat": 40.757385,
@@ -136,7 +136,7 @@
       "depart": "2026-11-21T13:39:00Z"
     },
     {
-      "id": "64",
+      "id": "4019",
       "name": "7TH",
       "address": "556 Fashion Ave",
       "lat": 40.754673,
@@ -145,7 +145,7 @@
       "depart": "2026-11-21T13:46:00Z"
     },
     {
-      "id": "62",
+      "id": "39704",
       "name": "GIRAFFE",
       "address": "661 8th Ave",
       "lat": 40.757477,
@@ -154,7 +154,7 @@
       "depart": "2026-11-21T13:54:00Z"
     },
     {
-      "id": "69",
+      "id": "3078",
       "name": "B&H",
       "address": "490 8th Ave",
       "lat": 40.75251,
@@ -163,7 +163,7 @@
       "depart": "2026-11-21T14:03:00Z"
     },
     {
-      "id": "70",
+      "id": "25055",
       "name": "MACYS",
       "address": "151 W 34th St",
       "lat": 40.750779,
@@ -172,7 +172,7 @@
       "depart": "2026-11-21T14:10:00Z"
     },
     {
-      "id": "78",
+      "id": "3835",
       "name": "MCCAFE PUNK",
       "address": "809 Ave Of The Americas",
       "lat": 40.745995,
@@ -181,7 +181,7 @@
       "depart": "2026-11-21T14:21:00Z"
     },
     {
-      "id": "83",
+      "id": "17480",
       "name": "MICHAELS",
       "address": "686 Avenue Of The Americas",
       "lat": 40.741928,
@@ -190,7 +190,7 @@
       "depart": "2026-11-21T14:30:00Z"
     },
     {
-      "id": "91",
+      "id": "2968",
       "name": "OVERLAND",
       "address": "541 6th Ave",
       "lat": 40.737864,
@@ -199,7 +199,7 @@
       "depart": "2026-11-21T14:39:00Z"
     },
     {
-      "id": "89",
+      "id": "2702",
       "name": "UNION",
       "address": "39 Union Sq W",
       "lat": 40.736977,
@@ -208,7 +208,7 @@
       "depart": "2026-11-21T14:49:00Z"
     },
     {
-      "id": "99",
+      "id": "10407",
       "name": "NYU",
       "address": "724 Broadway",
       "lat": 40.729197,
@@ -217,7 +217,7 @@
       "depart": "2026-11-21T15:03:00Z"
     },
     {
-      "id": "101",
+      "id": "23318",
       "name": "VARICK",
       "address": "208 Varick St",
       "lat": 40.728794,
@@ -226,7 +226,7 @@
       "depart": "2026-11-21T15:18:00Z"
     },
     {
-      "id": "104",
+      "id": "11163",
       "name": "GREENWICH",
       "address": "167 Chambers St (Chambers & Greenwich)",
       "lat": 40.716366,
@@ -235,7 +235,7 @@
       "depart": "2026-11-21T15:38:00Z"
     },
     {
-      "id": "105",
+      "id": "10528",
       "name": "OCCUPY",
       "address": "160 Broadway",
       "lat": 40.709438,
@@ -244,7 +244,7 @@
       "depart": "2026-11-21T15:50:00Z"
     },
     {
-      "id": "102",
+      "id": "4682",
       "name": "\u9ea6\u5f53\u52b3",
       "address": "262 Canal St",
       "lat": 40.718587,
@@ -253,7 +253,7 @@
       "depart": "2026-11-21T16:06:00Z"
     },
     {
-      "id": "103",
+      "id": "20219",
       "name": "DELANCEY",
       "address": "114 Delancey St",
       "lat": 40.71883,
@@ -262,7 +262,7 @@
       "depart": "2026-11-21T16:23:00Z"
     },
     {
-      "id": "100",
+      "id": "4020",
       "name": "GREENHOUSE",
       "address": "102 1st Ave",
       "lat": 40.726555,
@@ -271,7 +271,7 @@
       "depart": "2026-11-21T16:37:00Z"
     },
     {
-      "id": "95",
+      "id": "13064",
       "name": "IMMACULATE",
       "address": "404 E 14th St",
       "lat": 40.731014,
@@ -280,7 +280,7 @@
       "depart": "2026-11-21T16:49:00Z"
     },
     {
-      "id": "85",
+      "id": "2241",
       "name": "TALLBOY",
       "address": "336 E 23rd St",
       "lat": 40.736945,
@@ -289,7 +289,7 @@
       "depart": "2026-11-21T16:59:00Z"
     },
     {
-      "id": "82",
+      "id": "33536",
       "name": "SHORTY III",
       "address": "26 E 23rd St",
       "lat": 40.740654,
@@ -298,7 +298,7 @@
       "depart": "2026-11-21T17:12:00Z"
     },
     {
-      "id": "79",
+      "id": "14971",
       "name": "PARK",
       "address": "401 Park Ave S",
       "lat": 40.743156,
@@ -307,7 +307,7 @@
       "depart": "2026-11-21T17:21:00Z"
     },
     {
-      "id": "73",
+      "id": "2813",
       "name": "SHORTY II",
       "address": "480 3rd Ave",
       "lat": 40.744904,
@@ -316,7 +316,7 @@
       "depart": "2026-11-21T17:31:00Z"
     },
     {
-      "id": "63",
+      "id": "25696",
       "name": "PIANO FACTORY",
       "address": "18 E 42nd St",
       "lat": 40.753042,
@@ -325,7 +325,7 @@
       "depart": "2026-11-21T17:47:00Z"
     },
     {
-      "id": "58",
+      "id": "14106",
       "name": "WHORL",
       "address": "1188 6th Ave",
       "lat": 40.757629,
@@ -334,7 +334,7 @@
       "depart": "2026-11-21T17:58:00Z"
     },
     {
-      "id": "57",
+      "id": "7552",
       "name": "CONNOLY'S",
       "address": "14 E 47th St",
       "lat": 40.756223,
@@ -343,7 +343,7 @@
       "depart": "2026-11-21T18:06:00Z"
     },
     {
-      "id": "54",
+      "id": "17631",
       "name": "SHORTY",
       "address": "824 3rd Avenue 50th St",
       "lat": 40.756163,
@@ -352,7 +352,7 @@
       "depart": "2026-11-21T18:17:00Z"
     },
     {
-      "id": "48",
+      "id": "2663",
       "name": "STIJL",
       "address": "966 3rd Ave",
       "lat": 40.760838,
@@ -361,7 +361,7 @@
       "depart": "2026-11-21T18:27:00Z"
     },
     {
-      "id": "42",
+      "id": "14780",
       "name": "CORNELL",
       "address": "1286 1st Ave",
       "lat": 40.765888,
@@ -370,7 +370,7 @@
       "depart": "2026-11-21T18:43:00Z"
     },
     {
-      "id": "28",
+      "id": "2814",
       "name": "CLOCK",
       "address": "1499 3rd Ave",
       "lat": 40.777789,
@@ -379,7 +379,7 @@
       "depart": "2026-11-21T19:03:00Z"
     },
     {
-      "id": "23",
+      "id": "24739",
       "name": "METROPOLITAN",
       "address": "1871 2nd Ave",
       "lat": 40.784657,
@@ -388,7 +388,7 @@
       "depart": "2026-11-21T19:17:00Z"
     },
     {
-      "id": "16",
+      "id": "3364",
       "name": "103",
       "address": "1872 3rd Ave",
       "lat": 40.789984,
@@ -397,7 +397,7 @@
       "depart": "2026-11-21T19:27:00Z"
     },
     {
-      "id": "12",
+      "id": "4825",
       "name": "BIGMAC",
       "address": "2142 3rd Ave",
       "lat": 40.798618,

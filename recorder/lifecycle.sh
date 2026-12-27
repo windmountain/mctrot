@@ -157,7 +157,7 @@ step_up_page() {
 }
 
 step_up_route_plan() {
-  say "In the simulator, set the day to $(date_of) and the start time, download the GPX, and save it as recorder/route-plan.gpx, then commit it in git (the deploy builds from git)."
+  say "In the simulator, set the day to $(date_of) and the start time, download the GPX, and save it as recorder/route-plan.gpx, then commit it in git (the deploy builds from git). First run-all, so it has the latest McDonald's."
   pause
   if ! grep -q "<time>$(date_of)T" "$REC/route-plan.gpx"; then
     say "${red}recorder/route-plan.gpx has no times on $(date_of): is it still an old plan?${off}"
@@ -298,6 +298,17 @@ step_down_dump() {
   (cd "$REC" && nix run .#route-plan -- route-plan.gpx >"$dir/route-plan.json")
   cp "$REC/route-plan.gpx" "$dir/route-plan.gpx"
   say "  route-plan.json and .gpx: written"
+  # A snapshot is dated when something changed, so the newest one up to the
+  # day is how McDonald's stood going into it.
+  local f snapshot=""
+  for f in "$ROOT"/mcdonalds-locations/manhattan/*.geojson; do
+    [[ "$(basename "$f" .geojson)" > "$(date_of)" ]] || snapshot="$f"
+  done
+  [ -f "$snapshot" ] || { say "${red}No snapshot in mcdonalds-locations/manhattan/ from before $(date_of).${off}"; exit 1; }
+  cp "$snapshot" "$dir/mcdonalds-locations.geojson"
+  cp "$ROOT/data/macys-herald-square-hours.json" "$dir/"
+  say "  mcdonalds-locations.geojson: copied from $(basename "$snapshot")" \
+    "  macys-herald-square-hours.json: copied from data/"
   ask show_dir "The show's folder (e.g. ../jan-2-radio)"
   if [ -f "$show_dir/program.json" ]; then
     cp "$show_dir/program.json" "$dir/radio-program.json"

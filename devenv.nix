@@ -32,23 +32,21 @@
   # README), and .env credentials for NYC Open Data if any data is missing.
   #
   # Not included: naming new locations (interactive; see nickname-interview
-  # below -- until then the simulator export uses their addresses), and
-  # updating the McDonald's resource's hash and "accessed" date in
-  # datapackage.json (fetch.py prints the new hash).
+  # below -- until then the simulator export uses their addresses).
   scripts.run-all.exec = ''
     set -euo pipefail
     cd "$DEVENV_ROOT"
 
     step() { printf '\n==> %s\n' "$*"; }
 
-    step "Scrape current McDonald's locations"
+    step "Fetch any missing data"
+    uv run fetch.py
+
+    step "Fetch Manhattan's current McDonald's"
     bash scripts/fetch_mcds.sh
 
     step "Scrape Macy's Herald Square hours (for the McDonald's inside it)"
     bash scripts/fetch_macys_hours.sh
-
-    step "Fetch any other missing data"
-    uv run fetch.py
 
     step "Load the database"
     bash scripts/load.sh
