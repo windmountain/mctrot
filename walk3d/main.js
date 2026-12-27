@@ -8,7 +8,8 @@
 //   ?later=60          the sky of 60 minutes later, to try other light
 //
 // hamburglar() in the browser's console shows or hides the secret controls: the
-// building colour, first person and the time of day.
+// building colour, first person, the time of day, and
+// the ways to a McDonald's.
 //
 // The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
 // J jogs, F is first person and back (once the secrets are out), ← → jump 30 seconds, W changes the weather,
@@ -108,8 +109,12 @@ const playButton = document.getElementById("play");
 const walkShown = document.getElementById("walk-shown");
 scrubber.max = Math.floor((end - start) / 1000);
 let scrubTo = null; // jumps once a frame, however fast it's dragged
+let ended = false; // stopped because the walk is over
 function setPaused(on) {
+  if (!on && ms >= end) world.jump((ms = start)); // Play, at the end: from the top
   paused = on;
+  ended = false;
+  if (!paused && world.parked) world.parked = false;
   playButton.textContent = paused ? "Play" : "Pause";
 }
 playButton.addEventListener("click", () => setPaused(!paused));
@@ -197,6 +202,22 @@ document.getElementById("next-stop").addEventListener("click", () => {
   setPaused(false);
 });
 
+// Outside a McDonald's, stopped, to look at the storefront: the next each
+// time. Drag goes round it, and the wheel nearer or farther.
+document.getElementById("park").addEventListener("click", () => {
+  const middle = (v) => (v.arrive + v.depart) / 2;
+  const stop = world.table.stops.find((v) => middle(v) > ms + 500) ?? world.table.stops[0];
+  scrubTo = null;
+  world.jump((ms = middle(stop)));
+  setPaused(true);
+  world.parked = true;
+});
+renderer.domElement.addEventListener("wheel", (e) => {
+  if (!world.parked) return;
+  e.preventDefault();
+  world.dolly(Math.exp(e.deltaY * 0.0015));
+}, { passive: false });
+
 const firstPersonButton = document.getElementById("first-person");
 function setFirstPerson(on) {
   world.firstPerson = on;
@@ -229,7 +250,12 @@ renderer.setAnimationLoop((t) => {
     if (until === null) ms += seconds * 1000 * speed;
     else ms = Math.min(ms + seconds * 1000 * Math.max(speed, INDOORS), Math.max(until, ms + 1));
   }
-  if (ms >= end) world.jump((ms = start));
+  if (ended && ms < end) setPaused(false); // scrubbed back from the end: carry on
+  if (ms >= end && !paused) {
+    ms = end;
+    setPaused(true);
+    ended = true;
+  }
   renderer.shadowMap.autoUpdate = world.sun.intensity > 0; // no sun, no shadows to draw
   renderer.render(world.scene, world.camera);
   drawMinimap(walker, world.view, MAP.zooms[zoom]);

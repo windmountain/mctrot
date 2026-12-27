@@ -30,10 +30,11 @@ GPS. Separate from the website and the recorder.
 - `trotter.mjs` turns a rigged FBX into `trotter.glb`, the model that walks.
 - The sky is `recorder/api/src/sky.ts`, copied in by `sky.mjs`.
 - `hamburglar()` in the browser's console shows the secret controls, or hides
-  them: building color, first person and the time of day.
+  them: building color, first person, the time of day, and a jump to
+  just before the next McDonald's.
 - While the trotter is in a McDonald's, the camera walks backward across the
-  street and comes back to meet them: `CROSSING` in `scene.js`. The "Next
-  McDonald's" button goes to just before one.
+  street and comes back to meet them: `CROSSING` in `scene.js`. "Park at
+  a McD's", one of the secret controls, stops outside one, to look at the storefront: drag to go round it.
 - `main.js` lists the keys and the URL options.
 - The rivers are cut out along the borough outlines, by `streets.mjs`.
 - `node --test` walks both without drawing them.

@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { sky } from "./baked/sky.js";
 
-const RED = 0xda291c;
 const YELLOW = 0xffd100; // the site's yellow
 const RAD = Math.PI / 180;
 
@@ -24,8 +23,7 @@ export const LOOK = {
   sun: 1.1, // direct sunlight, at its strongest
   shade: 0.4, // how much the sides dim when the sun is out: deeper shadows
   floor: 0.012, // light that's there even at night
-  storeLight: 32, // glow on the pavement outside a McDonald's
-  halo: 0.4,
+  storeLight: 32, // light on the pavement outside a McDonald's
   skyline: 0.82, // the most the haze ever hides of a far-off tower on a clear day
 };
 // m/s: a walk below the first, a full run above the second. A jog is part
@@ -38,6 +36,9 @@ export const CAMERA = { back: 4.2, up: 2.35, shoulder: 0.65, lookAhead: 3.5, loo
 // pace: m/s. ease: s to get going, and to stop. most: m from the door. kerb: m
 // onto the far sidewalk. aim: m up the storefront.
 export const CROSSING = { pace: 1.45, ease: 1, most: 45, kerb: 1.5, aim: 2.2, turn: 2.5 };
+
+// Where the camera parks to look at a storefront. radians, radians, m, m up.
+const PARKED = { round: 0.6, up: 0.02, off: 13, aim: 2.8 };
 
 // Through the trotter's own eyes. eyes: how far up the body they are; bob: m.
 export const FIRST_PERSON = { eyes: 0.93, ahead: 0.12, bob: 0.018, fov: 72, turn: 3 };
@@ -69,60 +70,39 @@ export function wallColumns(b, i, [ox, on], pos, col) {
       }
     }
 }
-// A soft round glow, fading to nothing at the edge.
-function haloTexture() {
-  const N = 64;
-  const data = new Uint8Array(N * N * 4);
-  for (let i = 0; i < N * N; i++) {
-    const d = Math.hypot((i % N) - 31.5, Math.floor(i / N) - 31.5) / 32;
-    data.set([255, 255, 255, Math.round(255 * Math.max(0, 1 - d) ** 2.5)], i * 4);
-  }
-  const t = new THREE.DataTexture(data, N, N);
-  t.needsUpdate = true;
-  return t;
-}
-
+// A McDonald's: a window, a band over it, and a sign that sticks out over the
+// sidewalk, all yellow.
+const WINDOW = 2.9; // m tall
+const BAND = { tall: 0.95, thick: 0.35 }; // m; right on top of the window
+const SIGN = { side: 1.5, thick: 0.16, up: 5.1, out: 1.1 }; // m
 // stops: { at, h, normal, width }. Only the nearest two really light the street:
 // lights are dear, and nobody can see one from the next.
 export function buildStores(stops) {
   const all = new THREE.Group();
-  const halo = haloTexture();
+  const yellow = new THREE.MeshBasicMaterial({ color: YELLOW });
+  const square = new THREE.BoxGeometry(SIGN.thick, SIGN.side, SIGN.side);
   for (const stop of stops) {
     const g = new THREE.Group();
     const [nx, nn] = stop.normal;
     // Inside this group, +z is out into the street and x runs along the wall.
     g.position.set(stop.at[0], stop.h, -stop.at[1]);
     g.rotation.y = Math.atan2(nx, -nn);
-    const w = stop.width;
-    const box = (sx, sy, sz, x, y, z, color) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshBasicMaterial({ color }));
+    const add = (name, shape, material, x, y, z) => {
+      const m = new THREE.Mesh(shape, material);
       m.position.set(x, y, z);
+      m.name = name;
       g.add(m);
-      return m;
     };
-    box(w, 2.9, 0.1, 0, 1.45, 0.02, YELLOW).name = "window";
-    const mullions = Math.max(2, Math.round(w / 1.8));
-    for (let i = 0; i <= mullions; i++) box(0.07, 2.9, 0.06, -w / 2 + (i * w) / mullions, 1.45, 0.09, 0x3a0c08);
-    box(w, 0.95, 0.35, 0, 3.4, 0.15, RED);
-    // The sign that sticks out over the sidewalk, seen from down the block.
-    const x = w / 2 - 0.3;
-    box(0.16, 1.7, 1.5, x, 5.1, 1.1, RED);
-    box(0.2, 0.5, 1.54, x, 5.1, 1.1, YELLOW); // a plain band, no logo
-    for (const [color, size, y, z, strength] of [[YELLOW, 11, 2, 0.8, 1], [RED, 8, 4.9, 1.1, 0.9]]) {
-      const s = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: halo, color, blending: THREE.AdditiveBlending, depthWrite: false, opacity: LOOK.halo * strength }),
-      );
-      s.position.set(y > 4 ? x : 0, y, z);
-      s.scale.setScalar(size);
-      g.add(s);
-    }
+    add("window", new THREE.BoxGeometry(stop.width, WINDOW, 0.1), yellow, 0, WINDOW / 2, 0.02);
+    add("band", new THREE.BoxGeometry(stop.width, BAND.tall, BAND.thick), yellow, 0, WINDOW + BAND.tall / 2, 0.15);
+    add("sign", square, yellow, stop.width / 2 - 0.3, SIGN.up, SIGN.out);
     all.add(g);
   }
   const lamps = stops.slice(0, 2).map(() => {
     const lamp = new THREE.Group();
     const glow = new THREE.PointLight(YELLOW, LOOK.storeLight, 32, 2);
-    const redGlow = new THREE.PointLight(RED, LOOK.storeLight * 0.2, 6, 2); // kept close, or it turns the yellow orange
-    lamp.add(glow, redGlow);
+    const signGlow = new THREE.PointLight(YELLOW, LOOK.storeLight * 0.2, 6, 2);
+    lamp.add(glow, signGlow);
     all.add(lamp);
     return lamp;
   });
@@ -499,6 +479,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
   let reach = 1; // how much of the way back the camera is: walls push it in
   let firstPerson = false;
   let crossing = null; // outside a McDonald's: the camera's walk across the street and back
+  let parked = null; // looking at a storefront: how far round, how far up, how far off
   let held = null; // just after: where that ended, and how it's let go
   let fresh = true; // nothing to wait from: just started, or jumped
   const eye = new THREE.Vector3();
@@ -529,7 +510,8 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       eye.set(mx + fx * FIRST_PERSON.ahead, (w.level ?? w.h) + up, -(mn + fn * FIRST_PERSON.ahead));
       const level = Math.cos(look.pitch);
       target.set(eye.x + fx * level, eye.y - Math.sin(look.pitch), eye.z - fn * level);
-    } else if (w.stop) a = cross(w, ms, tall);
+    } else if (w.stop && parked) a = park(w);
+    else if (w.stop) a = cross(w, ms, tall);
     else {
       if (crossing) {
         held = { eye: crossing.end.eye, target: crossing.end.target, gone: 0, off: null };
@@ -546,6 +528,21 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     // Things fade into the sky behind them, near enough: the horizon ahead.
     domeColor(4, (a / Math.PI) * 180 + turn, c);
     scene.fog.color.lerp(c, seconds > 0 ? 1 - Math.exp(-3 * seconds) : 1);
+  }
+
+  // Outside a McDonald's, to look it over: dragging goes round it.
+  function park({ stop, h }) {
+    const { at, door, normal: [nx, nn] } = stop;
+    const [c, s] = [Math.cos(parked.round), Math.sin(parked.round)];
+    const [dx, dn] = [nx * c + nn * s, nn * c - nx * s]; // from the store, toward the camera
+    const level = Math.cos(parked.up) * parked.off;
+    const free = clearTo(...door, at[0] + dx * level, at[1] + dn * level);
+    const room = free >= 1 ? 1 : Math.max(0.1, free - 0.05);
+    const [x, n] = [at[0] + dx * level, at[1] + dn * level].map((v, i) => door[i] + (v - door[i]) * room);
+    eye.set(x, Math.max(city.ground(x, n) + 0.5, h + PARKED.aim + Math.sin(parked.up) * parked.off), -n);
+    target.set(at[0], h + PARKED.aim, -at[1]);
+    crossing = held = null;
+    return Math.atan2(at[0] - x, at[1] - n);
   }
 
   // How far across the street to go: just onto the far sidewalk, m from the door.
@@ -749,14 +746,33 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       return weather;
     },
     drag(dx, dy) {
+      if (parked) {
+        parked.round = THREE.MathUtils.clamp(parked.round + dx, -1.3, 1.3);
+        parked.up = THREE.MathUtils.clamp(parked.up + dy, -0.15, 1.1);
+        return;
+      }
       look.yaw += dx;
       // Your own eyes can look right up at the towers.
       const [lo, hi] = firstPerson ? [-1.45, 1.2] : [-0.35, 0.9];
       look.pitch = Math.max(lo, Math.min(hi, look.pitch + dy));
       look.idle = 0;
     },
+    // While the trotter's in a McDonald's: park outside it, until the next
+    // jump, or stop that.
+    set parked(on) {
+      parked = on ? { ...PARKED } : null;
+      fresh = true;
+    },
+    get parked() {
+      return Boolean(parked);
+    },
+    // Nearer, or farther, while parked.
+    dolly(times) {
+      if (parked) parked.off = THREE.MathUtils.clamp(parked.off * times, 4, 45);
+    },
     // Start again somewhere else in the walk, with no swooping there.
     jump(ms) {
+      parked = null;
       heading = null;
       held = crossing = null;
       fresh = true;

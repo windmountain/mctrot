@@ -515,3 +515,44 @@ test("the minimap zooms out to the whole island, with the whole route on it", ()
   // The last is tall enough, from the middle, for all of the shore.
   assert.ok(MAP.zooms.at(-1) * (300 / 2 - 9) / (200 / 2 - 9) > (image.height * at.cell) / 2 - 1100);
 });
+
+test("a McDonald's is a window, a band and a sign, all yellow, and lights the pavement", async () => {
+  const shop = island.group.getObjectByName("sign").parent;
+  assert.deepEqual(shop.children.map((m) => [m.name, m.material.color.getHexString()]), [["window", "ffd100"], ["band", "ffd100"], ["sign", "ffd100"]]);
+  const [stop] = stops;
+  const lit = [];
+  island.update(...stop.door);
+  island.group.updateMatrixWorld(true);
+  island.group.traverse((o) => o.isPointLight && lit.push(o.getWorldPosition(new THREE.Vector3())));
+  assert.equal(lit.length, 4); // the nearest two, each with its window and its sign
+  assert.ok(lit.some((p) => Math.hypot(p.x - stop.door[0], p.z + stop.door[1]) < 2));
+});
+
+test("parked outside a McDonald's, the storefront is in view, and dragging goes round it", async () => {
+  const world = createWorld(place, await model());
+  world.camera.aspect = 1.6;
+  world.camera.updateProjectionMatrix();
+  for (const stop of stops) {
+    const ms = (stop.arrive + stop.depart) / 2;
+    world.jump(ms);
+    world.parked = true;
+    const seen = () => {
+      world.update(ms, 0.1, 0);
+      world.camera.updateMatrixWorld();
+      const p = world.camera.position;
+      assert.ok(!inside(p.x, -p.z), stop.name);
+      const on = new THREE.Vector3(stop.at[0], walk.at(ms).h + 2, -stop.at[1]).project(world.camera);
+      assert.ok(Math.abs(on.x) < 0.2 && Math.abs(on.y) < 0.5 && on.z < 1, `${stop.name}: ${on.x} ${on.y}`);
+      return p.clone();
+    };
+    const from = seen();
+    assert.ok(!world.trotter.visible);
+    world.drag(-0.6, 0.2);
+    const round = seen();
+    assert.ok(round.distanceTo(from) > 3 && round.y > from.y + 1, stop.name);
+    world.dolly(0.6);
+    assert.ok(seen().distanceTo(new THREE.Vector3(stop.at[0], round.y, -stop.at[1])) < round.distanceTo(new THREE.Vector3(stop.at[0], round.y, -stop.at[1])));
+  }
+  world.jump(FROM);
+  assert.ok(!world.parked);
+});
