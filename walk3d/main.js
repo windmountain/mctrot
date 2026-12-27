@@ -1,27 +1,42 @@
 // The page: draws the world, moves the clock, takes drags and keys.
 //
+//   ?walk=2026-11-21   a real walk, over the whole island (walk-track.mjs)
 //   ?t=6:28            start at a time in the walk (AM, New York)
 //   ?speed=4           times as fast
 //   ?weather=rain      clear, cloudy, rain or snow
 //   ?view=first        through the trotter's eyes
 //   ?later=60          the sky of 60 minutes later, to try other light
 //
-// Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
+// The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
 // J jogs, F is first person and back, ← → jump 30 seconds, W changes the weather,
 // + and - zoom the minimap,
 // C puts the buildings and the trotter back as they were.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { createMinimap, MAP } from "./minimap.js";
-import { BUILD, createWorld, WEATHER } from "./scene.js";
+import { createIsland, onIsland } from "./island.js";
+import { createMinimap, islandMap, MAP, stretchMap } from "./minimap.js";
+import { BUILD, createWorld, stretch, WEATHER } from "./scene.js";
 
 const params = new URLSearchParams(location.search);
 const kinds = Object.keys(WEATHER);
-const [slice, model] = await Promise.all([
-  fetch("baked/slice.json").then((r) => r.json()),
-  new GLTFLoader().loadAsync("trotter.glb"),
-]);
-const world = createWorld(slice, model, {
+const get = async (url) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} is missing: see README.md for how to bake it`);
+  return r.json();
+};
+async function findPlace() {
+  const day = /^\d{4}-\d\d-\d\d$/.exec(params.get("walk") ?? "")?.[0];
+  if (!day) {
+    const slice = await get("baked/slice.json");
+    return { place: stretch(slice), map: stretchMap(slice) };
+  }
+  const [city, walk] = await Promise.all([get("baked/island/city.json"), get(`baked/walks/${day}.json`)]);
+  const island = createIsland(city, (key) => get(`baked/island/${key}.json`));
+  const place = onIsland(island, walk);
+  return { place, map: islandMap(island, place.walk) };
+}
+const [{ place, map }, model] = await Promise.all([findPlace(), new GLTFLoader().loadAsync("trotter.glb")]);
+const world = createWorld(place, model, {
   weather: kinds.includes(params.get("weather")) ? params.get("weather") : "clear",
   later: (Number(params.get("later")) || 0) * 60_000,
 });
@@ -39,7 +54,7 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-const drawMinimap = createMinimap(slice, document.getElementById("minimap"));
+const drawMinimap = createMinimap(map, document.getElementById("minimap"));
 const zoomIn = document.getElementById("zoom-in");
 const zoomOut = document.getElementById("zoom-out");
 let zoom;
@@ -79,6 +94,27 @@ let speed = Math.max(0.1, Number(params.get("speed")) || 1);
 let paused = false;
 const JOG = 1.75; // times the planned pace: about 2.9 m/s, a 9-minute mile
 const INDOORS = 20; // a stop's few minutes pass in several seconds
+
+// The scrubber moves the trotter through the walk, and the sky with it.
+const scrubber = document.getElementById("walk-time");
+const playButton = document.getElementById("play");
+const walkShown = document.getElementById("walk-shown");
+scrubber.max = Math.floor((end - start) / 1000);
+let scrubTo = null; // jumps once a frame, however fast it's dragged
+function setPaused(on) {
+  paused = on;
+  playButton.textContent = paused ? "Play" : "Pause";
+}
+playButton.addEventListener("click", () => setPaused(!paused));
+scrubber.addEventListener("input", () => (scrubTo = start + scrubber.value * 1000));
+function showScrubber() {
+  const second = Math.floor((ms - start) / 1000);
+  if (showScrubber.shown === second) return;
+  showScrubber.shown = second;
+  scrubber.value = second;
+  walkShown.textContent = new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York" });
+  scrubber.setAttribute("aria-valuetext", walkShown.textContent);
+}
 
 // Time of day: the slider moves the sky, not the trotter. It keeps running
 // from there; the clock puts it back to the walk's own time.
@@ -154,13 +190,18 @@ setFirstPerson(params.get("view") === "first");
 
 // After a click or a drag, give the keys back to the walk.
 const hud = document.getElementById("hud");
-hud.addEventListener("pointerup", () => setTimeout(() => document.activeElement !== picker && document.activeElement.blur()));
+const bar = document.getElementById("scrubber");
+for (const part of [hud, bar]) part.addEventListener("pointerup", () => setTimeout(() => document.activeElement !== picker && document.activeElement.blur()));
 
 world.jump(ms);
 let last = performance.now();
 renderer.setAnimationLoop((t) => {
   const seconds = Math.min(0.1, Math.max(0, (t - last) / 1000));
   last = t;
+  if (scrubTo !== null) {
+    world.jump((ms = clamp(scrubTo)));
+    scrubTo = null;
+  }
   const walker = world.update(ms, seconds, t / 1000);
   if (!paused) ms += seconds * 1000 * (walker.stop ? Math.max(speed, INDOORS) : speed);
   if (ms >= end) world.jump((ms = start));
@@ -168,6 +209,7 @@ renderer.setAnimationLoop((t) => {
   renderer.render(world.scene, world.camera);
   drawMinimap(walker, world.view, MAP.zooms[zoom]);
   showTime();
+  showScrubber();
 });
 
 let held = null;
@@ -182,8 +224,8 @@ renderer.domElement.addEventListener("pointermove", (e) => {
 });
 for (const type of ["pointerup", "pointercancel"]) renderer.domElement.addEventListener(type, () => (held = null));
 addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || hud.contains(e.target)) return;
-  if (e.key === " ") paused = !paused;
+  if (e.metaKey || e.ctrlKey || e.altKey || hud.contains(e.target) || bar.contains(e.target)) return;
+  if (e.key === " ") setPaused(!paused);
   else if ("1234".includes(e.key)) setSpeed([1, 4, 16, 60][e.key - 1]);
   else if (e.key === "+" || e.key === "=") setZoom(zoom - 1);
   else if (e.key === "-") setZoom(zoom + 1);

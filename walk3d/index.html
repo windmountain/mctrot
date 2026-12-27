@@ -8,7 +8,13 @@
   body > canvas { display: block; touch-action: none; cursor: grab; }
   body > canvas:active { cursor: grabbing; }
   #hud { position: fixed; pointer-events: none; opacity: 0.92; display: flex; align-items: center; gap: 12px;
-    left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); }
+    left: calc(16px + env(safe-area-inset-left)); bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #scrubber { position: fixed; left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; gap: 12px; height: 44px; padding-right: 12px; background: #17181bcc; color: #fff; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #scrubber button { width: 72px; height: 44px; border: 0; margin: 0; padding: 0; cursor: pointer; background: #ffd100; color: #0b0c10; font: inherit; font-weight: bold; }
+  #scrubber input { flex: 1; min-width: 0; height: 44px; margin: 0; cursor: pointer; accent-color: #ffd100; touch-action: none; }
+  #scrubber output { min-width: 84px; text-align: right; font-size: 15px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  #scrubber :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #minimap { display: block; width: clamp(132px, 24vmin, 210px); aspect-ratio: 2 / 3; }
   #map { position: relative; }
   #zoom { position: absolute; right: 13px; bottom: 13px; display: grid; gap: 2px; }
@@ -28,11 +34,11 @@
   #clock { height: 44px; padding: 0 8px; font-size: 18px; font-weight: bold; font-variant-numeric: tabular-nums; }
   #controls label { flex: 1; background: #17181bcc; padding: 8px 10px 0; font-size: 12px; }
   #controls label output { float: right; font-weight: bold; font-variant-numeric: tabular-nums; }
-  #controls input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: #ffc72c; touch-action: none; }
+  #controls input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: #ffd100; touch-action: none; }
   #jog, #first-person { height: 36px; padding: 0 10px; }
   #first-person { flex: 1; }
   #weather button { flex: 1; height: 36px; padding: 0; font-size: 12px; text-transform: capitalize; }
-  #controls button[aria-pressed="true"] { background: #ffc72c; color: #0b0c10; font-weight: bold; }
+  #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
 <div id="hud">
@@ -61,6 +67,11 @@
       <label>Weight <output id="weight-shown"></output><input type="range" id="weight" min="90" max="400" step="5"></label>
     </div>
   </div>
+</div>
+<div id="scrubber">
+  <button id="play">Pause</button>
+  <input type="range" id="walk-time" min="0" step="1" aria-label="Time in the walk">
+  <output id="walk-shown"></output>
 </div>
 <p id="trouble" role="alert" hidden style="position: fixed; inset: 16px 16px auto; margin: 0; color: #fff; font: 15px/1.4 Helvetica, Arial, sans-serif"></p>
 <script>

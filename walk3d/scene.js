@@ -6,7 +6,7 @@ import { sky } from "./baked/sky.js";
 import { timetable, walkerAt, wallIndex } from "./walk.js";
 
 const RED = 0xda291c;
-const YELLOW = 0xffc72c;
+const YELLOW = 0xffd100; // the site's yellow
 const RAD = Math.PI / 180;
 
 // ---------- looks to tune ----------
@@ -26,6 +26,7 @@ export const LOOK = {
   floor: 0.012, // light that's there even at night
   storeLight: 32, // glow on the pavement outside a McDonald's
   halo: 0.4,
+  skyline: 0.82, // the most the haze ever hides of a far-off tower on a clear day
 };
 // m/s: a walk below the first, a full run above the second. A jog is part
 // way, for its shorter, quicker steps.
@@ -35,9 +36,9 @@ export const CAMERA = { back: 4.2, up: 2.35, shoulder: 0.65, lookAhead: 3.5, loo
 // Through the trotter's own eyes. eyes: how far up the body they are; bob: m.
 export const FIRST_PERSON = { eyes: 0.93, ahead: 0.12, bob: 0.018, fov: 72, turn: 3 };
 
-const gray = (v) => new THREE.Color().setRGB(v, v, v);
+export const gray = (v) => new THREE.Color().setRGB(v, v, v);
 
-function geometry(positions, colors) {
+export function geometry(positions, colors) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   if (colors) g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -45,27 +46,30 @@ function geometry(positions, colors) {
   return g;
 }
 
+// A building: walls only (nobody sees a roof from the street), darker toward
+// the street, each very slightly its own gray. rings: lists of [x, n].
+export function wallColumns(b, i, [ox, on], pos, col) {
+  const tone = 0.93 + 0.14 * ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 0.14;
+  const mid = Math.min(b.ground + 28, b.ground + (b.top - b.ground) * 0.6);
+  const bands = [[b.ground - 3, 0.5], [mid, 0.88], [b.top, 1]]; // from below ground, so slopes leave no gap
+  for (const r of b.rings)
+    for (let k = 0; k < r.length; k++) {
+      const q = r[(k + 1) % r.length];
+      const [ax, an, bx, bn] = [r[k][0] - ox, r[k][1] - on, q[0] - ox, q[1] - on];
+      for (let j = 0; j < 2; j++) {
+        const [[y0, c0], [y1, c1]] = [bands[j], bands[j + 1]];
+        pos.push(ax, y0, -an, bx, y0, -bn, bx, y1, -bn, ax, y0, -an, bx, y1, -bn, ax, y1, -an);
+        for (const c of [c0, c0, c1, c0, c1, c1]) col.push(c * tone, c * tone, c * tone);
+      }
+    }
+}
+const pairs = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
+
 function buildCity(slice) {
   const city = new THREE.Group();
-
-  // Buildings: walls only (nobody sees a roof from the street), darker
-  // toward the street, each very slightly its own gray.
   const pos = [];
   const col = [];
-  slice.buildings.forEach((b, i) => {
-    const tone = 0.93 + 0.14 * ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 0.14;
-    const mid = Math.min(b.ground + 28, b.ground + (b.top - b.ground) * 0.6);
-    const bands = [[b.base, 0.5], [mid, 0.88], [b.top, 1]];
-    for (const r of b.rings)
-      for (let k = 0; k < r.length; k += 2) {
-        const [ax, an, bx, bn] = [r[k], r[k + 1], r[(k + 2) % r.length], r[(k + 3) % r.length]];
-        for (let j = 0; j < 2; j++) {
-          const [[y0, c0], [y1, c1]] = [bands[j], bands[j + 1]];
-          pos.push(ax, y0, -an, bx, y0, -bn, bx, y1, -bn, ax, y0, -an, bx, y1, -bn, ax, y1, -an);
-          for (const c of [c0, c0, c1, c0, c1, c1]) col.push(c * tone, c * tone, c * tone);
-        }
-      }
-  });
+  slice.buildings.forEach((b, i) => wallColumns({ ...b, rings: b.rings.map(pairs) }, i, [0, 0], pos, col));
   const walls = new THREE.Mesh(geometry(pos, col), new THREE.MeshLambertMaterial({ color: gray(LOOK.wall), vertexColors: true }));
   walls.name = "buildings";
   walls.castShadow = true;
@@ -107,15 +111,16 @@ function haloTexture() {
   return t;
 }
 
-function buildStores(slice) {
+// stops: { at, h, normal, width }. Only the nearest two really light the street:
+// lights are dear, and nobody can see one from the next.
+export function buildStores(stops) {
   const all = new THREE.Group();
   const halo = haloTexture();
-  for (const stop of slice.stops) {
+  for (const stop of stops) {
     const g = new THREE.Group();
     const [nx, nn] = stop.normal;
-    const doorway = slice.path.reduce((a, p) => (Math.abs(p[3] - stop.s) < Math.abs(a[3] - stop.s) ? p : a));
     // Inside this group, +z is out into the street and x runs along the wall.
-    g.position.set(stop.at[0], doorway[2], -stop.at[1]);
+    g.position.set(stop.at[0], stop.h, -stop.at[1]);
     g.rotation.y = Math.atan2(nx, -nn);
     const w = stop.width;
     const box = (sx, sy, sz, x, y, z, color) => {
@@ -140,13 +145,28 @@ function buildStores(slice) {
       s.scale.setScalar(size);
       g.add(s);
     }
-    const glow = new THREE.PointLight(YELLOW, LOOK.storeLight, 32, 2);
-    glow.position.set(0, 2.2, 2);
-    const redGlow = new THREE.PointLight(RED, LOOK.storeLight * 0.7, 32, 2);
-    redGlow.position.set(x, 4.9, 2.6);
-    g.add(glow, redGlow);
     all.add(g);
   }
+  const lamps = stops.slice(0, 2).map(() => {
+    const lamp = new THREE.Group();
+    const glow = new THREE.PointLight(YELLOW, LOOK.storeLight, 32, 2);
+    const redGlow = new THREE.PointLight(RED, LOOK.storeLight * 0.2, 6, 2); // kept close, or it turns the yellow orange
+    lamp.add(glow, redGlow);
+    all.add(lamp);
+    return lamp;
+  });
+  all.userData.update = (px, pn) => {
+    const away = ({ at }) => Math.hypot(at[0] - px, at[1] - pn);
+    const nearest = stops.map((s) => [away(s), s]).sort((a, b) => a[0] - b[0]);
+    lamps.forEach((lamp, i) => {
+      const stop = nearest[i][1];
+      lamp.position.set(stop.at[0], stop.h, -stop.at[1]);
+      lamp.rotation.y = Math.atan2(stop.normal[0], -stop.normal[1]);
+      lamp.children[0].position.set(0, 2.2, 2);
+      lamp.children[1].position.set(stop.width / 2 - 0.3, 4.9, 2.6);
+    });
+  };
+  all.userData.update(0, 0);
   return all;
 }
 
@@ -193,6 +213,27 @@ function buildTrotter({ scene: body, animations }) {
   };
   trotter.userData.setBuild({});
 
+  // The clips let the feet dip a little under the ground, jogging most of all:
+  // lift the body by however far the lowest of the soles is under.
+  const soles = [];
+  body.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const { skinIndex, skinWeight } = o.geometry.attributes;
+    for (let k = 0; k < skinIndex.count; k++) {
+      let foot = 0;
+      for (let c = 0; c < 4; c++) if (/(Foot|Toe)/.test(o.skeleton.bones[skinIndex.getComponent(k, c)].name)) foot += skinWeight.getComponent(k, c);
+      if (foot > 0.5) soles.push([o, k]);
+    }
+  });
+  const sole = new THREE.Vector3();
+  function plant() {
+    body.position.y = 0;
+    trotter.updateMatrixWorld(true);
+    let low = 0;
+    for (const [mesh, k] of soles) low = Math.min(low, mesh.getVertexPosition(k, sole).applyMatrix4(mesh.matrixWorld).y - trotter.position.y);
+    body.position.y = -low;
+  }
+
   let phase = 0;
   let last = 0;
   // jogging: 0 is a walk, 1 a run, and between the two a bit of both, in step.
@@ -204,6 +245,7 @@ function buildTrotter({ scene: body, animations }) {
     jog.action.setEffectiveWeight(jogging);
     for (const { action, duration } of gaits) action.time = phase * duration;
     mixer.update(0);
+    plant();
   };
   return trotter;
 }
@@ -366,11 +408,29 @@ function buildFall(kind) {
   return fall;
 }
 
+// The baked stretch of the Jan 2 route, for createWorld.
+export function stretch(slice) {
+  const table = timetable(slice);
+  const group = buildCity(slice);
+  const stores = buildStores(slice.stops.map((stop) => {
+    const doorway = slice.path.reduce((a, p) => (Math.abs(p[3] - stop.s) < Math.abs(a[3] - stop.s) ? p : a));
+    return { ...stop, h: doorway[2] };
+  }));
+  group.add(stores);
+  return {
+    origin: slice.origin,
+    walk: { ...table, stops: slice.stops, at: (ms) => walkerAt(slice, table, ms) },
+    city: { group, clearTo: wallIndex(slice), color: group.getObjectByName("buildings").material.color, update: stores.userData.update },
+  };
+}
+
 // later: how much further on the sky is than the walk, in ms, to try other light.
 // model: trotter.glb, as GLTFLoader loads it. A world takes it over.
-export function createWorld(slice, model, { weather = "clear", later = 0 } = {}) {
-  const table = timetable(slice);
-  const clearTo = wallIndex(slice);
+// place: { origin, turn, walk, city }, from stretch() here or onIsland() in
+// island.js. turn: which way its "north" is, in degrees clockwise from north.
+export function createWorld(place, model, { weather = "clear", later = 0 } = {}) {
+  const { walk: table, city, turn = 0 } = place;
+  const { clearTo } = city;
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, LOOK.fog);
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, 0.1, 6000);
@@ -381,12 +441,13 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
   const floor = new THREE.AmbientLight(0xffffff, LOOK.floor * Math.PI);
   const sides = [90, 0, 270, 180].map((azimuth) => {
     const light = new THREE.DirectionalLight(0xffffff, 1);
-    light.position.set(Math.sin(azimuth * RAD) * 10, 4, -Math.cos(azimuth * RAD) * 10);
+    light.position.set(Math.sin((azimuth - turn) * RAD) * 10, 4, -Math.cos((azimuth - turn) * RAD) * 10);
     light.userData.azimuth = azimuth;
     return light;
   });
   const sun = buildSun();
-  scene.add(sun, dome, buildCity(slice), buildStores(slice), trotter, overhead, floor, ...sides);
+  dome.rotation.y = turn * RAD;
+  scene.add(sun, dome, city.group, trotter, overhead, floor, ...sides);
 
   // ---------- sky ----------
   const colors = dome.geometry.attributes.color;
@@ -404,7 +465,7 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
     const ms = walkMs + later;
     const key = `${weather}:${Math.round(ms / 20_000)}`;
     if (!job && key !== skyFor) {
-      const { lat, lon } = slice.origin;
+      const { lat, lon } = place.origin;
       job = { key, i: 0, sky: sky(ms, lat, lon, WEATHER[weather]) };
     }
     if (!job) {
@@ -434,7 +495,7 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
       const most = Math.max(...direct);
       sun.color.setRGB(direct[0] / most, direct[1] / most, direct[2] / most);
       const level = Math.cos(elevation * RAD);
-      sun.position.set(level * Math.sin(azimuth * RAD), Math.sin(elevation * RAD), -level * Math.cos(azimuth * RAD));
+      sun.position.set(level * Math.sin((azimuth - turn) * RAD), Math.sin(elevation * RAD), -level * Math.cos((azimuth - turn) * RAD));
     }
     domeColor(90, 0, overhead.color);
     overhead.groundColor.copy(overhead.color).multiplyScalar(0.25);
@@ -458,6 +519,7 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
     fall = kind === "rain" || kind === "snow" ? buildFall(kind) : null;
     if (fall) scene.add(fall);
     scene.fog.density = LOOK.fog + WEATHER[kind].fog;
+    city.setClear?.(WEATHER[kind].fog < 0.001);
   }
 
   // ---------- gait ----------
@@ -481,13 +543,18 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
   let view = 0; // the way the camera looks, clockwise from north
   let reach = 1; // how much of the way back the camera is: walls push it in
   let firstPerson = false;
+  let held = null; // outside a McDonald's: where the camera waits, and how it's let go
+  let fresh = true; // nothing to wait from: just started, or jumped
   const eye = new THREE.Vector3();
   const target = new THREE.Vector3();
   const swing = (from, to, f) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * f;
 
   function moveCamera(w, seconds) {
-    // While the trotter is inside, wait on the sidewalk facing the storefront.
-    const facing = w.stop && !firstPerson ? Math.atan2(-w.stop.normal[0], -w.stop.normal[1]) + 0.5 : Math.atan2(w.dir[0], w.dir[1]);
+    // While the trotter is inside, look toward the next McDonald's.
+    const next = w.stop && table.stops.find((v) => v.s > w.s && v.arrive > w.stop.arrive);
+    const facing = next ? Math.atan2(next.at[0] - w.stop.door[0], next.at[1] - w.stop.door[1])
+      : w.stop && heading !== null ? heading
+      : Math.atan2(w.dir[0], w.dir[1]);
     if (heading === null) heading = facing;
     heading = swing(heading, facing, 1 - Math.exp(-(firstPerson ? FIRST_PERSON : CAMERA).turn * seconds));
     look.idle += seconds;
@@ -503,21 +570,61 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
     const tall = trotter.userData.build.height / BUILD.height;
     if (firstPerson) {
       const up = trotter.userData.build.height * FIRST_PERSON.eyes + trotter.userData.bob() * FIRST_PERSON.bob * tall * (1 + jogging);
-      eye.set(mx + fx * FIRST_PERSON.ahead, w.h + up, -(mn + fn * FIRST_PERSON.ahead));
+      eye.set(mx + fx * FIRST_PERSON.ahead, (w.level ?? w.h) + up, -(mn + fn * FIRST_PERSON.ahead));
       const level = Math.cos(look.pitch);
       target.set(eye.x + fx * level, eye.y - Math.sin(look.pitch), eye.z - fn * level);
-    } else followFrom(w, mx, mn, fx, fn, tall, seconds);
+    } else if (w.stop && !fresh) wait(fx, fn, seconds);
+    else {
+      followFrom(w, mx, mn, fx, fn, tall, seconds);
+      if (held) letGo(mx, mn, seconds);
+    }
+    fresh = false;
     camera.position.copy(eye);
     camera.lookAt(target);
     dome.position.set(eye.x, eye.y, eye.z);
     // Things fade into the sky behind them, near enough: the horizon ahead.
-    domeColor(4, (a / Math.PI) * 180, c);
+    domeColor(4, (a / Math.PI) * 180 + turn, c);
     scene.fog.color.lerp(c, seconds > 0 ? 1 - Math.exp(-3 * seconds) : 1);
+  }
+
+  // The trotter is inside: stay put, and only turn.
+  function wait(fx, fn, seconds) {
+    if (!held || held.gone) {
+      const level = Math.hypot(target.x - eye.x, target.z - eye.z);
+      held = { eye: eye.clone(), target: new THREE.Vector3(), level, down: eye.y - target.y, pitch: look.pitch, aside: null, for: 0, gone: 0, off: null };
+      // It was looking a little across the trotter's shoulder: ease that out too.
+      held.aside = (target.x - eye.x) * fn + (target.z - eye.z) * fx;
+    }
+    held.for += seconds;
+    const aside = held.aside * Math.exp(-2 * held.for);
+    const down = held.down + (Math.sin(look.pitch) - Math.sin(held.pitch)) * held.level;
+    eye.copy(held.eye);
+    target.set(eye.x + fx * held.level + fn * aside, eye.y - down, eye.z - fn * held.level + fx * aside);
+    held.target.copy(target);
+  }
+
+  // The trotter is out again: drift from there to the usual place behind, in a
+  // second or two, or a few metres if the walk is played fast.
+  function letGo(mx, mn, seconds) {
+    const off = Math.hypot(mx - held.eye.x, mn + held.eye.z);
+    held.off ??= off;
+    held.gone = Math.max(held.gone + seconds / 1.8, (off - held.off) / 6);
+    if (held.gone >= 1) return void (held = null);
+    const k = 1 - THREE.MathUtils.smoothstep(held.gone, 0, 1);
+    eye.lerp(held.eye, k);
+    target.lerp(held.target, k);
+    const free = clearTo(mx, mn, eye.x, -eye.z);
+    if (free < 1) {
+      const room = Math.max(0.05, free - 0.1);
+      eye.x = mx + (eye.x - mx) * room;
+      eye.z = -mn + (eye.z + mn) * room;
+    }
   }
 
   // Third person: behind the trotter, over one shoulder, clear of the walls.
   function followFrom(w, mx, mn, fx, fn, tall, seconds) {
     const [rx, rn] = [fn, -fx]; // right
+    const level = w.level ?? w.h; // the ground, with the curbs evened out
     const back = CAMERA.back * Math.cos(look.pitch);
     const cx = mx - fx * back + rx * CAMERA.shoulder;
     const cn = mn - fn * back + rn * CAMERA.shoulder;
@@ -526,8 +633,8 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
     const room = free >= 1 ? 1 : Math.max(0.05, free - 0.35 / length);
     // In at once, out gently.
     reach = room < reach ? room : reach + (room - reach) * (1 - Math.exp(-2 * seconds));
-    eye.set(mx + (cx - mx) * reach, w.h + CAMERA.up * tall + CAMERA.back * Math.sin(look.pitch), -(mn + (cn - mn) * reach));
-    target.set(mx + fx * CAMERA.lookAhead, w.h + CAMERA.lookUp * tall - CAMERA.lookAhead * Math.sin(look.pitch) * 0.9, -(mn + fn * CAMERA.lookAhead));
+    eye.set(mx + (cx - mx) * reach, level + CAMERA.up * tall + CAMERA.back * Math.sin(look.pitch), -(mn + (cn - mn) * reach));
+    target.set(mx + fx * CAMERA.lookAhead, level + CAMERA.lookUp * tall - CAMERA.lookAhead * Math.sin(look.pitch) * 0.9, -(mn + fn * CAMERA.lookAhead));
   }
 
   setWeather(weather);
@@ -557,6 +664,8 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
       camera.updateProjectionMatrix();
       Object.assign(look, { yaw: 0, pitch: 0 });
       heading = null; // cut, don't swoop
+      held = null;
+      fresh = true;
       reach = 1;
     },
     get jogging() {
@@ -571,10 +680,10 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
     },
     // "#rrggbb"
     get buildingColor() {
-      return `#${scene.getObjectByName("buildings").material.color.getHexString()}`;
+      return `#${city.color.getHexString()}`;
     },
     set buildingColor(hex) {
-      scene.getObjectByName("buildings").material.color.set(hex);
+      city.color.set(hex);
     },
     get view() {
       return view;
@@ -592,13 +701,16 @@ export function createWorld(slice, model, { weather = "clear", later = 0 } = {})
     // Start again somewhere else in the walk, with no swooping there.
     jump(ms) {
       heading = null;
+      held = null;
+      fresh = true;
       strode = null;
       reach = 1;
       job = null;
       skyStep(ms, Infinity);
     },
     update(ms, seconds, elapsed) {
-      const w = walkerAt(slice, table, ms);
+      const w = table.at(ms);
+      city.update?.(w.x, w.n);
       trotter.visible = w.visible;
       trotter.position.set(w.x, w.h, -w.n);
       const face = Math.atan2(w.dir[0], -w.dir[1]);

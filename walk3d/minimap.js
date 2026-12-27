@@ -8,7 +8,7 @@ export const MAP = {
   zooms: [60, 90, 130, 190],
   block: "#17181b",
   street: "#4a4c52",
-  route: "#ffc72c",
+  route: "#ffd100",
   store: "#da291c",
   rim: "#0b0c10",
 };
@@ -28,8 +28,29 @@ export function onRim([x, y], [w, h]) {
   return [x / over, y / over];
 }
 
-// The whole stretch, drawn once, north up.
-function drawStreets(slice) {
+// What createMinimap needs: paint() draws the streets and the route onto a
+// canvas in metres, right and down from the trotter; next() is the next stop.
+
+// For the island: the tiles' streets, and the way the trotter came.
+export const islandMap = (island, walk) => ({
+  next: (walker) => nextStop(walk, walker),
+  paint(g, walker) {
+    island.paintStreets(g, walker, MAP.street);
+    g.strokeStyle = MAP.route;
+    g.lineWidth = 5;
+    g.lineJoin = g.lineCap = "round";
+    g.beginPath();
+    for (const [x, n, , s] of walk.path) {
+      if (s > walker.s) break;
+      if (s > walker.s - 1500) g.lineTo(x - walker.x, walker.n - n);
+    }
+    g.lineTo(0, 0);
+    g.stroke();
+  },
+});
+
+// For the one stretch: all of it, drawn once, north up.
+export function stretchMap(slice) {
   const pad = 370; // m, past the corners of the map
   const xs = slice.path.map((p) => p[0]);
   const ns = slice.path.map((p) => p[1]);
@@ -57,11 +78,13 @@ function drawStreets(slice) {
   g.beginPath();
   for (const [x, n] of slice.path) g.lineTo(x, n);
   g.stroke();
-  return { sheet, west, north };
+  return {
+    next: (walker) => nextStop(slice, walker),
+    paint: (g, { x, n }) => g.drawImage(sheet, west - x, n - north, sheet.width / DETAIL, sheet.height / DETAIL),
+  };
 }
 
-export function createMinimap(slice, canvas) {
-  const { sheet, west, north } = drawStreets(slice);
+export function createMinimap(map, canvas) {
   const g = canvas.getContext("2d");
 
   // walker: from walkerAt. heading: the way the camera looks, in radians
@@ -88,14 +111,14 @@ export function createMinimap(slice, canvas) {
     g.clip();
     g.rotate(-heading);
     g.scale(scale, scale);
-    g.drawImage(sheet, west - walker.x, walker.n - north, sheet.width / DETAIL, sheet.height / DETAIL);
+    map.paint(g, walker);
     g.restore();
 
     g.lineWidth = 3;
     g.strokeStyle = MAP.rim;
     g.strokeRect(...frame);
 
-    const stop = nextStop(slice, walker);
+    const stop = map.next(walker);
     if (stop) {
       const [x, y] = onRim(place(...stop.at), rim);
       g.beginPath();

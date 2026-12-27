@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nov 21, snapped to the sidewalk</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e2e0da; color: #111; font: 14px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body { display: grid; grid-template-columns: 1fr 290px; }
+  canvas { width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+  main { position: relative; overflow: hidden; }
+  aside { overflow: auto; background: #fff; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  h2 { font-size: 14px; margin: 16px 0 4px; }
+  label { display: block; padding: 4px 0; }
+  i { display: inline-block; width: 18px; height: 5px; vertical-align: middle; margin: 0 4px; }
+  #spots button { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid #ddd; padding: 7px 0; cursor: pointer; }
+  #spots button[aria-current="true"] { background: #ffd100; }
+  #when { position: absolute; left: 12px; top: 12px; background: #111; color: #fff; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+  #live { position: absolute; left: 12px; right: 12px; bottom: 12px; background: #111; color: #fff; padding: 10px 12px; display: grid; gap: 6px; }
+  #live > div { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-variant-numeric: tabular-nums; }
+  #live button, #live select { font: inherit; height: 32px; min-width: 64px; border: 0; background: #ffd100; color: #111; font-weight: bold; }
+  #live input[type="range"] { width: 100%; margin: 0; height: 28px; accent-color: #ffd100; }
+  #live label { padding: 0; }
+  #state { font-weight: bold; }
+  #state.late { background: #ffd100; color: #111; padding: 2px 6px; }
+  @media (max-width: 700px) { body { grid-template: 1fr 40% / 1fr; } }
+</style>
+<main><canvas></canvas><div id="when" hidden></div>
+  <div id="live" hidden>
+    <input type="range" id="now" min="0" step="1" aria-label="Time of day, live">
+    <div>
+      <button id="play">Play</button>
+      <select id="rate" aria-label="Speed"><option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="300">300×</option></select>
+      <span>Now <b id="now-shown"></b></span>
+      <span>Showing <b id="shown"></b></span>
+      <span>GPS received up to <b id="known"></b></span>
+      <span id="state"></span>
+      <label><input type="checkbox" id="follow" checked> Follow</label>
+    </div>
+  </div></main>
+<aside>
+  <h1>Nov 21, snapped to the sidewalk</h1>
+  <label><input type="checkbox" id="as-live" checked> As it would unfold live</label>
+  <label><input type="checkbox" id="show-raw" checked><i style="background:#1565d8"></i>GPS as recorded</label>
+  <label><input type="checkbox" id="show-snapped" checked><i style="background:#d0201a"></i>Snapped</label>
+  <p>Drag to move, scroll to zoom. Live, the pale red is what's known but not shown yet. With live off, point at the red line for the time.</p>
+  <h2>Spots to look at</h2>
+  <div id="spots"></div>
+  <h2>McDonald's</h2>
+  <div id="stores"></div>
+</aside>
+<script type="module">
+  import { placeAt, playhead } from "./delay.js";
+  const [d, live] = await Promise.all(["data", "live"].map((f) => fetch(`baked/snap/${f}.json`).then((r) => r.json())));
+  const canvas = document.querySelector("canvas");
+  const g = canvas.getContext("2d");
+  const [showRaw, showSnapped, when] = ["show-raw", "show-snapped", "when"].map((id) => document.getElementById(id));
+  const tiles = d.tiles.map((name) => {
+    const image = new Image();
+    image.onload = draw;
+    image.src = `baked/snap/${name}.png`;
+    const [c, r] = name.split("_").map(Number);
+    return { name, image, x: c * d.size, y: r * d.size };
+  });
+  // Close up, the city's real shapes; the pictures are only for far out.
+  const COLORS = ["#cddcc4", "#cececc", "#fafaf8", "#96969a"]; // parks, roads, sidewalks, buildings
+  async function loadShapes(t) {
+    t.shapes = [];
+    const layers = await (await fetch(`baked/snap/${t.name}.json`)).json();
+    t.shapes = layers.map((polygons) => {
+      const path = new Path2D();
+      for (const rings of polygons)
+        for (const ring of rings) {
+          path.moveTo(ring[0], ring[1]);
+          for (let i = 2; i < ring.length; i += 2) path.lineTo(ring[i], ring[i + 1]);
+          path.closePath();
+        }
+      return path;
+    });
+    draw();
+  }
+  function drawTile(t, w, h) {
+    const [dx, dy] = [w / 2 / view.k, h / 2 / view.k];
+    if (t.x > view.x + dx || t.x + d.size < view.x - dx || t.y > view.y + dy || t.y + d.size < view.y - dy) return;
+    if (view.k > 0.7 && !t.shapes) loadShapes(t);
+    if (view.k <= 0.7 || !t.shapes?.length) {
+      if (t.image.complete && t.image.naturalWidth) g.drawImage(t.image, t.x, t.y, d.size, d.size);
+      return;
+    }
+    g.save();
+    g.beginPath();
+    g.rect(t.x, t.y, d.size + 0.5, d.size + 0.5);
+    g.clip();
+    g.fillStyle = "#e2e0da";
+    g.fillRect(t.x, t.y, d.size + 0.5, d.size + 0.5);
+    t.shapes.forEach((path, i) => {
+      g.fillStyle = COLORS[i];
+      g.fill(path, "evenodd");
+    });
+    g.restore();
+  }
+  const snapped = d.snapped.flatMap((s) => s.points.map((p) => [...p, s.ts]));
+  let view = { x: 0, y: 0, k: 1 }; // the middle, in metres; pixels per metre
+  let spot = null;
+  // ---------- as it would unfold live ----------
+  const el = (id) => document.getElementById(id);
+  const { start, shown } = playhead(live.deliveries, live.start);
+  const secondOf = (ms) => Math.max(0, Math.min(shown.length - 1, Math.floor((ms - start) / 1000)));
+  // What the trotter really did on screen: each delivery's path, for as long as it was the newest.
+  const trail = [];
+  live.deliveries.forEach((v, i) => {
+    const from = shown[secondOf(v.at)];
+    const to = i + 1 < live.deliveries.length ? shown[secondOf(live.deliveries[i + 1].at)] : Infinity;
+    if (to <= from) return;
+    trail.push([...placeAt(v.line, from), from], ...v.line.filter((p) => p[2] > from && p[2] < to));
+    if (to < Infinity) trail.push([...placeAt(v.line, to), to]);
+  });
+  const time = (ms) => new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York" });
+  let now = 0; // seconds since the start
+  let playing = false;
+  el("now").max = shown.length - 1;
+  function moment() {
+    const s = Math.floor(now);
+    const clock = start + s * 1000;
+    const newest = live.deliveries.findLast((v) => v.at <= clock);
+    const ts = shown[s];
+    return { clock, newest, ts, at: newest ? placeAt(newest.line, ts) : live.deliveries[0].line[0].slice(0, 2) };
+  }
+  function showMoment() {
+    const m = moment();
+    const s = Math.floor(now);
+    el("now").value = s;
+    el("now").setAttribute("aria-valuetext", time(m.clock));
+    el("now-shown").textContent = time(m.clock);
+    el("shown").textContent = time(m.ts);
+    el("known").textContent = m.newest ? time(m.newest.until) : "nothing yet";
+    const lag = Math.round((m.clock - m.ts) / 60_000);
+    const early = m.clock < start + 20 * 60_000;
+    const late = !early && m.clock - m.ts > 20 * 60_000 + 1500;
+    const still = s > 0 && shown[s] === shown[s - 1];
+    el("state").className = late ? "late" : "";
+    el("state").textContent = early ? "Starts 20 minutes after the walk" : late ? (still ? `Waiting for GPS, ${lag} min behind` : `Catching up, ${lag} min behind`) : "On time, 20 min behind";
+    el("play").textContent = playing ? "Pause" : "Play";
+    if (el("follow").checked && asLive.checked) (view.x = m.at[0]), (view.y = m.at[1]);
+    draw();
+  }
+  const asLive = el("as-live");
+  function setLive() {
+    el("live").hidden = !asLive.checked;
+    if (!asLive.checked) playing = false;
+    showMoment();
+  }
+  asLive.onchange = setLive;
+  el("follow").onchange = showMoment;
+  el("now").oninput = () => ((now = +el("now").value), showMoment());
+  let last = 0;
+  function tick(t) {
+    if (!playing) return;
+    now = Math.min(shown.length - 1, now + (Math.min(200, t - last) / 1000) * el("rate").value);
+    last = t;
+    if (now >= shown.length - 1) playing = false;
+    showMoment();
+    requestAnimationFrame(tick);
+  }
+  el("play").onclick = () => {
+    playing = !playing;
+    if (playing && now >= shown.length - 1) now = 0;
+    last = performance.now();
+    if (playing) requestAnimationFrame(tick);
+    showMoment();
+  };
+  let queued = false;
+  function draw() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const [w, h, px] = [canvas.clientWidth, canvas.clientHeight, devicePixelRatio];
+      if (canvas.width !== Math.round(w * px) || canvas.height !== Math.round(h * px)) [canvas.width, canvas.height] = [w * px, h * px].map(Math.round);
+      g.setTransform(px, 0, 0, px, 0, 0);
+      g.clearRect(0, 0, w, h);
+      g.translate(w / 2, h / 2);
+      g.scale(view.k, view.k);
+      g.translate(-view.x, -view.y);
+      g.imageSmoothingEnabled = true;
+      for (const t of tiles) drawTile(t, w, h);
+      const line = (points, color, width) => {
+        g.beginPath();
+        for (const p of points) g.lineTo(p[0], p[1]);
+        g.strokeStyle = color;
+        g.lineWidth = width / view.k;
+        g.lineJoin = "round";
+        g.stroke();
+      };
+      const dot = (p, r, color) => {
+        g.beginPath();
+        g.arc(p[0], p[1], r / view.k, 0, 7);
+        g.fillStyle = color;
+        g.fill();
+      };
+      const m = asLive.checked ? moment() : null;
+      const raw = m ? d.raw.filter((p) => p[4] <= m.clock) : d.raw;
+      if (showRaw.checked) {
+        line(raw, "#1565d8aa", 1.5);
+        if (view.k > 1) for (const p of raw) dot(p, 2.5, p[3] > 50 ? "#1565d855" : "#1565d8");
+      }
+      if (showSnapped.checked && !m) line(snapped, "#d0201a", 3);
+      if (showSnapped.checked && m) {
+        // Known but not shown yet, then what's been shown.
+        if (m.newest) line([m.at, ...m.newest.line.filter((p) => p[2] > m.ts)], "#d0201a55", 3);
+        line([...trail.filter((p) => p[2] <= m.ts), m.at], "#d0201a", 3);
+      }
+      g.font = `bold ${12 / view.k}px Helvetica`;
+      for (const v of d.visits) {
+        dot(v.at, 6, "#111");
+        dot(v.at, 4, "#ffd100");
+        g.fillStyle = "#111";
+        if (view.k > 0.4) g.fillText(v.name, v.at[0] + 8 / view.k, v.at[1] + 4 / view.k);
+      }
+      if (m) {
+        dot(m.at, 10, "#fff");
+        dot(m.at, 8, "#111");
+        dot(m.at, 4, "#ffd100");
+      }
+      if (spot) {
+        g.beginPath();
+        g.arc(...spot.at, 26 / view.k, 0, 7);
+        g.strokeStyle = "#111";
+        g.lineWidth = 2.5 / view.k;
+        g.stroke();
+      }
+    });
+  }
+  const go = (at, k = 3) => ((view = { x: at[0], y: at[1], k }), draw());
+  const list = (id, items, text, pick) => {
+    document.getElementById(id).append(...items.map((s) => {
+      const b = document.createElement("button");
+      b.textContent = text(s);
+      b.onclick = () => {
+        document.querySelectorAll("[aria-current]").forEach((e) => e.removeAttribute("aria-current"));
+        b.setAttribute("aria-current", "true");
+        pick(s);
+        if (asLive.checked) {
+          // Go to when it would have been on screen.
+          const i = shown.findIndex((ts) => ts >= s.ts);
+          now = i < 0 ? shown.length - 1 : i;
+          view.k = Math.max(view.k, 3);
+          showMoment();
+        } else go(s.at);
+      };
+      return b;
+    }));
+  };
+  document.getElementById("stores").style.display = "contents";
+  list("spots", d.spots, (s) => `${s.time}: ${s.why}`, (s) => (spot = s));
+  const style = document.createElement("style");
+  style.textContent = document.querySelector("style").textContent.match(/#spots button.*/g).join("\n").replaceAll("#spots", "#stores");
+  document.head.append(style);
+  list("stores", d.visits, (v) => `${v.time}: ${v.name}`, () => (spot = null));
+
+  const world = (e) => {
+    const b = canvas.getBoundingClientRect();
+    return [view.x + (e.clientX - b.left - b.width / 2) / view.k, view.y + (e.clientY - b.top - b.height / 2) / view.k];
+  };
+  const zoom = (e, by) => {
+    const p = world(e);
+    const k = Math.max(0.03, Math.min(12, view.k * by));
+    view = { k, x: p[0] - ((p[0] - view.x) * view.k) / k, y: p[1] - ((p[1] - view.y) * view.k) / k };
+    draw();
+  };
+  canvas.addEventListener("wheel", (e) => (e.preventDefault(), zoom(e, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)))), { passive: false });
+  canvas.addEventListener("dblclick", (e) => zoom(e, 2));
+  let held = null;
+  canvas.addEventListener("pointerdown", (e) => (canvas.setPointerCapture(e.pointerId), (held = [e.clientX, e.clientY])));
+  canvas.addEventListener("pointerup", () => (held = null));
+  canvas.addEventListener("pointermove", (e) => {
+    if (held) {
+      el("follow").checked = false;
+      view.x -= (e.clientX - held[0]) / view.k;
+      view.y -= (e.clientY - held[1]) / view.k;
+      held = [e.clientX, e.clientY];
+      return draw();
+    }
+    const [x, y] = world(e);
+    let best = 12 / view.k;
+    let hit = null;
+    for (const p of snapped) {
+      const far = Math.hypot(p[0] - x, p[1] - y);
+      if (far < best) (best = far), (hit = p);
+    }
+    when.hidden = !hit;
+    when.hidden ||= asLive.checked;
+    if (hit) when.textContent = new Date(hit[2]).toLocaleTimeString("en-US", { timeZone: "America/New_York" });
+  });
+  for (const e of [showRaw, showSnapped]) e.onchange = draw;
+  addEventListener("resize", draw);
+  const xs = snapped.map((p) => p[0]);
+  const ys = snapped.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  go([(x0 + x1) / 2, (y0 + y1) / 2], 0.93 * Math.min(canvas.clientWidth / (x1 - x0), canvas.clientHeight / (y1 - y0)));
+  now = 20 * 60; // when there's first something to see
+  view.k = 2;
+  setLive();
+</script>
+</html>

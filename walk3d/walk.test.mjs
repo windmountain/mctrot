@@ -5,7 +5,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { onRim, turned } from "./minimap.js";
-import { BUILD, createWorld, LOOK, WEATHER } from "./scene.js";
+import { BUILD, createWorld, LOOK, stretch, WEATHER } from "./scene.js";
 import { nextStop, walkerAt } from "./walk.js";
 
 const slice = JSON.parse(readFileSync(new URL("./baked/slice.json", import.meta.url), "utf8"));
@@ -31,7 +31,7 @@ test("the ground under the walk has no cliffs", async () => {
 });
 
 test("the trotter is at each door on time", async () => {
-  const { table } = createWorld(slice, await model());
+  const { table } = createWorld(stretch(slice), await model());
   for (const stop of slice.stops) {
     const w = walkerAt(slice, table, stop.arrive);
     assert.ok(Math.hypot(w.x - stop.door[0], w.n - stop.door[1]) < 0.6, stop.name);
@@ -39,7 +39,7 @@ test("the trotter is at each door on time", async () => {
 });
 
 test("the camera follows the trotter, outdoors, for the whole walk", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   let indoors = 0;
   let frames = 0;
   let pinched = 0;
@@ -59,7 +59,7 @@ test("the camera follows the trotter, outdoors, for the whole walk", async () =>
 });
 
 test("the trotter only ever steps forward, through doors too", async () => {
-  const { table } = createWorld(slice, await model());
+  const { table } = createWorld(stretch(slice), await model());
   let last = -1;
   for (let ms = table.start; ms <= table.end; ms += 100) {
     const { stride } = walkerAt(slice, table, ms);
@@ -70,7 +70,7 @@ test("the trotter only ever steps forward, through doors too", async () => {
 
 for (const [gait, jogging] of [["walking", 0], ["jogging", 0.55], ["running", 1]])
   test(`${gait}, the trotter is person-sized, on the ground, and the feet don't slide`, async () => {
-    const { trotter } = createWorld(slice, await model());
+    const { trotter } = createWorld(stretch(slice), await model());
     let mesh;
     trotter.traverse((o) => o.isSkinnedMesh && (mesh = o));
     const count = mesh.geometry.attributes.position.count;
@@ -87,7 +87,7 @@ for (const [gait, jogging] of [["walking", 0], ["jogging", 0.55], ["running", 1]
       const now = Array.from({ length: count }, (_, k) => mesh.getVertexPosition(k, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld));
       const touching = now.reduce((a, p, k) => (p.y < now[a].y ? k : a), 0);
       const low = now[touching].y;
-      assert.ok(low > -0.05 && low < (jogging ? 0.12 : 0.03), `lowest point at ${low}`); // a run has both feet up at times
+      assert.ok(low > -0.005 && low < (jogging ? 0.12 : 0.03), `lowest point at ${low}`); // a run has both feet up at times
       lowest = Math.min(lowest, low);
       tallest = Math.max(tallest, Math.max(...now.map((p) => p.y)) - low);
       if (before && low < 0.02) slides.push(Math.abs(now[touching].z - before[touching].z) / STEP);
@@ -102,7 +102,7 @@ for (const [gait, jogging] of [["walking", 0], ["jogging", 0.55], ["running", 1]
   });
 
 test("the trotter walks at the planned pace, and jogs when played faster", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   const leg = world.table.legs.find((l) => l.from >= slice.stops[0].depart && !l.stop);
   const after = (speed) => {
     world.jump(leg.from + 60_000);
@@ -119,7 +119,7 @@ test("the trotter walks at the planned pace, and jogs when played faster", async
 });
 
 test("the trotter's height and weight can be changed", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   let mesh;
   world.trotter.traverse((o) => o.isSkinnedMesh && (mesh = o));
   const v = new THREE.Vector3();
@@ -160,7 +160,7 @@ test("the trotter's height and weight can be changed", async () => {
 });
 
 test("first person sees from the trotter's eyes, looks the way it walks, and stays outdoors", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   let mesh;
   world.trotter.traverse((o) => o.isSkinnedMesh && (mesh = o));
   world.firstPerson = true;
@@ -202,7 +202,7 @@ test("the minimap turns so that up is the way the camera looks", async () => {
 });
 
 test("the minimap's dot is the store the trotter is in, or the next one", async () => {
-  const { table } = createWorld(slice, await model());
+  const { table } = createWorld(stretch(slice), await model());
   const at = (ms) => nextStop(slice, walkerAt(slice, table, ms))?.name;
   assert.equal(at(table.start), slice.stops[0].name);
   slice.stops.forEach((stop, i) => {
@@ -212,7 +212,7 @@ test("the minimap's dot is the store the trotter is in, or the next one", async 
 });
 
 test("while walking, the route ahead is up the minimap", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   let up = 0;
   let all = 0;
   for (let ms = world.table.start; ms < world.table.end; ms += 100) {
@@ -225,14 +225,14 @@ test("while walking, the route ahead is up the minimap", async () => {
 });
 
 test("the buildings take a picked colour, and give it back", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   assert.match(world.buildingColor, /^#([0-9a-f]{2})\1\1$/); // gray to begin with
   world.buildingColor = "#3a5f7d";
   assert.equal(world.buildingColor, "#3a5f7d");
 });
 
 test("moving the time of day brightens the sky within half a second, and back", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   const light = () => world.scene.children.find((o) => o.isHemisphereLight).color.g;
   const { start } = world.table;
   const run = () => {
@@ -250,7 +250,7 @@ test("moving the time of day brightens the sky within half a second, and back", 
 });
 
 test("the sun is out on a clear day, and only then", async () => {
-  const world = createWorld(slice, await model());
+  const world = createWorld(stretch(slice), await model());
   const { start } = world.table;
   const at = (hours, weather) => {
     world.setWeather(weather);
@@ -273,7 +273,7 @@ test("the sun is out on a clear day, and only then", async () => {
 });
 
 test("the trotter is always in the sharp part of the shadows", async () => {
-  const world = createWorld(slice, await model(), { later: 4 * 3_600_000 });
+  const world = createWorld(stretch(slice), await model(), { later: 4 * 3_600_000 });
   world.camera.aspect = 16 / 9;
   world.camera.updateProjectionMatrix();
   const { shadow } = world.sun;
@@ -292,7 +292,7 @@ test("the trotter is always in the sharp part of the shadows", async () => {
 
 test("the light tells one side of a building from the other, before dawn and by day", async () => {
   for (const later of [0, 60 * 60_000, 4 * 3_600_000]) {
-    const world = createWorld(slice, await model(), { later });
+    const world = createWorld(stretch(slice), await model(), { later });
     world.jump(world.table.start);
     const lights = world.scene.children.filter((o) => o.isDirectionalLight).map((l) => l.intensity * (l.color.r + l.color.g + l.color.b));
     console.log(`  ${later / 60_000} minutes later: E N W S ${lights.map((v) => v.toFixed(2)).join(" ")}`);
@@ -302,7 +302,7 @@ test("the light tells one side of a building from the other, before dawn and by 
 
 test("every weather runs, and the picture has light in it", async () => {
   for (const weather of Object.keys(WEATHER)) {
-    const world = createWorld(slice, await model(), { weather });
+    const world = createWorld(stretch(slice), await model(), { weather });
     for (const at of [0, 0.5, 1]) {
       const ms = world.table.start + at * (world.table.end - world.table.start);
       world.jump(ms);
@@ -318,4 +318,36 @@ test("every weather runs, and the picture has light in it", async () => {
       console.log(`  ${weather} ${new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York" })} zenith ${show(zenith)} east ${show(east)} west ${show(west)} walls ${show(wall(east, LOOK.sides[90]))} / ${show(wall(west, LOOK.sides[270]))}`);
     }
   }
+});
+
+test("outside a McDonald's the camera waits where it is and turns to the next one", async () => {
+  const world = createWorld(stretch(slice), await model());
+  const [first, second] = slice.stops;
+  const { position: p } = world.camera;
+  const ahead = new THREE.Vector3();
+  const from = first.arrive - 5000;
+  world.jump(from);
+  let before = null;
+  let waited = null;
+  let turn = 0;
+  let most = 0;
+  for (let ms = from; ms < first.depart + 10_000; ms += 16) {
+    const w = world.update(ms, 0.016, 0);
+    const was = ahead.clone();
+    world.camera.getWorldDirection(ahead);
+    if (before) {
+      most = Math.max(most, p.distanceTo(before));
+      turn = Math.max(turn, ahead.angleTo(was));
+    }
+    before = p.clone();
+    if (!w.stop) continue;
+    waited ??= p.clone();
+    assert.ok(p.distanceTo(waited) < 0.1, "it moved");
+    if (ms > first.arrive + 8000) {
+      const to = new THREE.Vector3(second.at[0] - p.x, 0, -second.at[1] - p.z).normalize();
+      assert.ok(ahead.clone().setY(0).normalize().angleTo(to) < 0.15, "not toward the next");
+    }
+  }
+  assert.ok(waited);
+  assert.ok(most < 0.15 && turn < 0.12, `jerky: ${most} m, ${turn} rad in a frame`);
 });
