@@ -31,4 +31,6 @@ PIANO FACTORY, 6:08 to 6:34 AM. Separate from the website and the recorder.
 
 ## Credits
 
-- Trotter: `Animated Human.fbx`, source and licence still to be filled in.
+- Trotter: `Animated Human.fbx`, from the [Animated Man
+  Pack](https://quaternius.com/packs/animatedman.html) by Quaternius, public
+  domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
