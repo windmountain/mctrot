@@ -29,6 +29,8 @@ GPS. Separate from the website and the recorder.
   outlines.
 - `trotter.mjs` turns a rigged FBX into `trotter.glb`, the model that walks.
 - The sky is `recorder/api/src/sky.ts`, copied in by `sky.mjs`.
+- `hamburglar()` in the browser's console shows the secret controls, or hides
+  them: building color, first person and the time of day.
 - `main.js` lists the keys and the URL options.
 - The rivers are cut out along the borough outlines, by `streets.mjs`.
 - `node --test` walks both without drawing them.

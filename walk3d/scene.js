@@ -10,7 +10,7 @@ const RAD = Math.PI / 180;
 
 // ---------- looks to tune ----------
 export const LOOK = {
-  wall: 0.42, // how light the buildings are, 0 to 1
+  wall: 0.674, // how light the buildings are, 0 to 1: #d6d6d6, 84% on a screen
   road: 0.2,
   water: 0.05,
   sidewalk: 0.38,

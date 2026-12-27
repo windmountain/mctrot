@@ -7,8 +7,9 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c10; }
   body > canvas { display: block; touch-action: none; cursor: grab; }
   body > canvas:active { cursor: grabbing; }
-  #hud { position: fixed; pointer-events: none; opacity: 0.92; display: flex; align-items: center; gap: 12px;
-    left: calc(16px + env(safe-area-inset-left)); bottom: calc(72px + env(safe-area-inset-bottom)); }
+  #hud { position: fixed; pointer-events: none; opacity: 0.92; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); }
+  body:not(.secrets) .secret { display: none !important; }
   #scrubber { position: fixed; left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
     display: flex; align-items: center; gap: 12px; height: 44px; padding-right: 12px; background: #17181bcc; color: #fff; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
   #scrubber button { width: 72px; height: 44px; border: 0; margin: 0; padding: 0; cursor: pointer; background: #ffd100; color: #0b0c10; font: inherit; font-weight: bold; }
@@ -36,7 +37,7 @@
   #controls label output { float: right; font-weight: bold; font-variant-numeric: tabular-nums; }
   #controls input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: #ffd100; touch-action: none; }
   #jog, #first-person { height: 36px; padding: 0 10px; }
-  #first-person { flex: 1; }
+  #jog, #first-person, #clock { flex: 1; }
   #weather button { flex: 1; height: 36px; padding: 0; font-size: 12px; text-transform: capitalize; }
   #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -50,15 +51,15 @@
     </div>
   </div>
   <div id="controls">
-    <div>
+    <div class="secret">
       <button id="clock" title="Back to the walk's own time"></button>
       <input type="color" id="building-color" title="Building color" aria-label="Building color">
     </div>
     <div>
       <button id="jog">Jog</button>
-      <button id="first-person">First person</button>
+      <button class="secret" id="first-person">First person</button>
     </div>
-    <input type="range" id="sky-time" min="0" max="1439" step="1" aria-label="Time of day">
+    <input class="secret" type="range" id="sky-time" min="0" max="1439" step="1" aria-label="Time of day">
     <div id="weather" role="group" aria-label="Weather"></div>
     <div>
       <label>Height <output id="height-shown"></output><input type="range" id="height" min="56" max="84" step="1"></label>

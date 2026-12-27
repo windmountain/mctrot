@@ -7,8 +7,11 @@
 //   ?view=first        through the trotter's eyes
 //   ?later=60          the sky of 60 minutes later, to try other light
 //
+// hamburglar() in the browser's console shows or hides the secret controls: the
+// building colour, first person and the time of day.
+//
 // The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
-// J jogs, F is first person and back, ← → jump 30 seconds, W changes the weather,
+// J jogs, F is first person and back (once the secrets are out), ← → jump 30 seconds, W changes the weather,
 // + and - zoom the minimap,
 // C puts the buildings and the trotter back as they were.
 import * as THREE from "three";
@@ -43,6 +46,11 @@ const world = createWorld(place, model, {
   later: (Number(params.get("later")) || 0) * 60_000,
 });
 window.world = world; // for poking at from the console
+window.hamburglar = () => {
+  const on = document.body.classList.toggle("secrets");
+  if (!on) setFirstPerson(false); // there'd be no way back
+  return on ? "Robble robble!" : "…";
+};
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.shadowMap.enabled = true;
@@ -67,17 +75,14 @@ function setZoom(i) {
 }
 zoomIn.addEventListener("click", () => setZoom(zoom - 1));
 zoomOut.addEventListener("click", () => setZoom(zoom + 1));
-setZoom(MAP.zooms.indexOf(130));
+setZoom(MAP.zooms.indexOf(1900));
 
-// The building colour: remembered in this browser. C puts the gray back.
+// The building colour, until the page is reloaded. C puts the gray back.
 const picker = document.getElementById("building-color");
 const original = world.buildingColor;
-const saved = localStorage.getItem("walk3d-building-color");
-if (/^#[0-9a-f]{6}$/.test(saved ?? "")) world.buildingColor = saved;
 picker.value = world.buildingColor;
 picker.addEventListener("input", () => {
   world.buildingColor = picker.value;
-  localStorage.setItem("walk3d-building-color", picker.value);
 });
 picker.addEventListener("change", () => picker.blur()); // give the keys back to the walk
 
@@ -150,7 +155,7 @@ function pickWeather(kind) {
 }
 pickWeather(world.weather);
 
-// The trotter's build, in inches and pounds: remembered like the colour.
+// The trotter's build, in inches and pounds: remembered in this browser.
 const INCH = 0.0254;
 const POUND = 0.45359237;
 const heightSlider = document.getElementById("height");
@@ -234,10 +239,9 @@ addEventListener("keydown", (e) => {
   else if (e.key === "+" || e.key === "=") setZoom(zoom - 1);
   else if (e.key === "-") setZoom(zoom + 1);
   else if (e.key.toLowerCase() === "j") toggleJog();
-  else if (e.key.toLowerCase() === "f") setFirstPerson(!world.firstPerson);
+  else if (e.key.toLowerCase() === "f" && document.body.classList.contains("secrets")) setFirstPerson(!world.firstPerson);
   else if (e.key === "ArrowLeft" || e.key === "ArrowRight") world.jump((ms = clamp(ms + (e.key === "ArrowLeft" ? -30_000 : 30_000))));
   else if (e.key.toLowerCase() === "c") {
-    localStorage.removeItem("walk3d-building-color");
     picker.value = world.buildingColor = original;
     localStorage.removeItem("walk3d-build");
     setBuild(...usual);
