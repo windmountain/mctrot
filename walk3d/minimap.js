@@ -4,9 +4,11 @@ import { nextStop } from "./walk.js";
 
 export const MAP = {
   // Zooms, nearest first: m from the middle to either side. The page's CSS
-  // sets how tall. A wider one needs more `pad` below and more roads in bake.mjs.
-  zooms: [60, 90, 130, 190],
+  // sets how tall. The last shows the whole island.
+  zooms: [60, 90, 130, 190, 300, 470, 750, 1200, 1900, 3000, 4700, 7300],
+  tiles: 190, // the widest that the tiles near the trotter fill; past it, a picture
   block: "#17181b",
+  water: "#0b0c10", // in the picture; and anywhere that isn't Manhattan
   street: "#4a4c52",
   route: "#ffd100",
   store: "#da291c",
@@ -31,63 +33,82 @@ export function onRim([x, y], [w, h]) {
 // What createMinimap needs: paint() draws the streets and the route onto a
 // canvas in metres, right and down from the trotter; next() is the next stop.
 
-// For the island: the tiles' streets, and the way the trotter came.
-export const islandMap = (island, walk) => ({
-  next: (walker) => nextStop(walk, walker),
-  paint(g, walker) {
-    island.paintStreets(g, walker, MAP.street);
-    g.strokeStyle = MAP.route;
-    g.lineWidth = 5;
-    g.lineJoin = g.lineCap = "round";
-    g.beginPath();
-    for (const [x, n, , s] of walk.path) {
-      if (s > walker.s) break;
-      if (s > walker.s - 1500) g.lineTo(x - walker.x, walker.n - n);
-    }
-    g.lineTo(0, 0);
-    g.stroke();
-  },
-});
-
-// For the one stretch: all of it, drawn once, north up.
-export function stretchMap(slice) {
-  const pad = 370; // m, past the corners of the map
-  const xs = slice.path.map((p) => p[0]);
-  const ns = slice.path.map((p) => p[1]);
-  const west = Math.min(...xs) - pad;
-  const north = Math.max(...ns) + pad;
-  const sheet = document.createElement("canvas");
-  sheet.width = Math.ceil((Math.max(...xs) + pad - west) * DETAIL);
-  sheet.height = Math.ceil((north - Math.min(...ns) + pad) * DETAIL);
-  const g = sheet.getContext("2d");
-  g.scale(DETAIL, DETAIL);
-  g.translate(-west, north);
-  g.scale(1, -1);
-  g.fillStyle = MAP.street;
-  for (const rings of slice.roads) {
-    g.beginPath();
-    for (const r of rings) {
-      for (let i = 0; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]);
-      g.closePath();
-    }
-    g.fill("evenodd");
+// For the island: the tiles' streets, and the way: all of a planned walk's
+// that's near, but of a real one only what the trotter has done lately.
+const PIECE = 100; // points of the path to a piece
+const BEHIND = 1500; // m, up close; zoomed out, it's everything so far
+// picture: from streetPicture(), for the wide zooms.
+export function islandMap(island, walk, picture) {
+  const pieces = [];
+  for (let i = 0; walk.planned && i + 1 < walk.path.length; i += PIECE) {
+    const points = walk.path.slice(i, i + PIECE + 1);
+    const [xs, ns] = [0, 1].map((k) => points.map((p) => p[k]));
+    pieces.push({ points, west: Math.min(...xs), east: Math.max(...xs), south: Math.min(...ns), north: Math.max(...ns) });
   }
-  g.strokeStyle = MAP.route;
-  g.lineWidth = 5;
-  g.lineJoin = g.lineCap = "round";
-  g.beginPath();
-  for (const [x, n] of slice.path) g.lineTo(x, n);
-  g.stroke();
   return {
-    next: (walker) => nextStop(slice, walker),
-    paint: (g, { x, n }) => g.drawImage(sheet, west - x, n - north, sheet.width / DETAIL, sheet.height / DETAIL),
+    next: (walker) => nextStop(walk, walker),
+    // across: one of MAP.zooms. scale: px per metre.
+    paint(g, walker, across = MAP.zooms[0], scale = 1) {
+      const { x, n, s } = walker;
+      const wide = across > MAP.tiles;
+      const near = Math.max(400, across * 2); // past the corners of the map
+      const skip = Math.max(1, Math.floor(0.75 / scale)); // points are 2 m apart: no need for several to a pixel
+      if (wide) picture(g, walker, near, scale);
+      else island.paintStreets(g, walker, MAP.street);
+      g.strokeStyle = MAP.route;
+      g.lineWidth = Math.max(5, 2 / scale);
+      g.lineJoin = g.lineCap = "round";
+      g.beginPath();
+      if (walk.planned) {
+        for (const p of pieces) {
+          if (p.west > x + near || p.east < x - near || p.south > n + near || p.north < n - near) continue;
+          p.points.forEach((q, i) => {
+            if (i === 0) g.moveTo(q[0] - x, n - q[1]);
+            else if (i % skip === 0 || i === p.points.length - 1) g.lineTo(q[0] - x, n - q[1]);
+          });
+        }
+      } else {
+        for (let i = 0; i < walk.path.length; i += skip) {
+          const q = walk.path[i];
+          if (q[3] > s) break;
+          if (wide || q[3] > s - BEHIND) g.lineTo(q[0] - x, n - q[1]);
+        }
+        g.lineTo(0, 0);
+      }
+      g.stroke();
+    },
+  };
+}
+
+// image: baked/streets.png. at: baked/streets.json. Gives what draws it, in
+// metres right and down from the trotter.
+export function streetPicture(image, { west, north, cell }) {
+  // Halves of it, and halves of those: shrunk all at once, streets shimmer.
+  const sizes = [image];
+  while (sizes.length < 6) {
+    const last = sizes.at(-1);
+    const half = document.createElement("canvas");
+    [half.width, half.height] = [Math.ceil(last.width / 2), Math.ceil(last.height / 2)];
+    const h = half.getContext("2d");
+    h.fillStyle = MAP.water;
+    h.fillRect(0, 0, half.width, half.height);
+    h.drawImage(last, 0, 0, last.width / 2, last.height / 2);
+    sizes.push(half);
+  }
+  return (g, { x, n }, near, scale) => {
+    const dense = scale * Math.min(devicePixelRatio, 3) * cell; // pixels of the canvas to one of the picture
+    const i = Math.max(0, Math.min(sizes.length - 1, Math.floor(Math.log2(1 / dense))));
+    g.fillStyle = MAP.water;
+    g.fillRect(-near, -near, 2 * near, 2 * near);
+    const m = cell * 2 ** i;
+    g.drawImage(sizes[i], west - x, n - north, sizes[i].width * m, sizes[i].height * m);
   };
 }
 
 export function createMinimap(map, canvas) {
   const g = canvas.getContext("2d");
 
-  // walker: from walkerAt. heading: the way the camera looks, in radians
+  // walker: from the walk's at(). heading: the way the camera looks, in radians
   // clockwise from north. across: one of MAP.zooms.
   return (walker, heading, across) => {
     const [width, height] = [canvas.clientWidth, canvas.clientHeight];
@@ -111,7 +132,7 @@ export function createMinimap(map, canvas) {
     g.clip();
     g.rotate(-heading);
     g.scale(scale, scale);
-    map.paint(g, walker);
+    map.paint(g, walker, across, scale);
     g.restore();
 
     g.lineWidth = 3;

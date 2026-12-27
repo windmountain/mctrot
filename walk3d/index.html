@@ -39,6 +39,13 @@
   #first-person { flex: 1; }
   #weather button { flex: 1; height: 36px; padding: 0; font-size: 12px; text-transform: capitalize; }
   #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
+  #bridge { position: fixed; pointer-events: none; display: grid; gap: 4px; justify-items: start; color: #fff; font: 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    left: calc(16px + env(safe-area-inset-left)); top: calc(16px + env(safe-area-inset-top)); max-width: calc(100vw - 32px); }
+  #bridge button { pointer-events: auto; cursor: pointer; appearance: none; height: 44px; margin: 0; padding: 0 12px; border: 0; background: #17181bcc; color: inherit; font: inherit; touch-action: manipulation; }
+  #bridge button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
+  #bridge :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #bridge-views { display: flex; flex-wrap: wrap; gap: 4px; }
+  #bridge [hidden] { display: none; }
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
 <div id="hud">
@@ -67,6 +74,10 @@
       <label>Weight <output id="weight-shown"></output><input type="range" id="weight" min="90" max="400" step="5"></label>
     </div>
   </div>
+</div>
+<div id="bridge">
+  <button id="to-bridge">Queensboro Bridge</button>
+  <div id="bridge-views" role="group" aria-label="Where to look from" hidden></div>
 </div>
 <div id="scrubber">
   <button id="play">Pause</button>

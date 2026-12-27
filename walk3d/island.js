@@ -3,12 +3,14 @@
 // into reach, and only those that can be seen from the trotter's tile are drawn.
 import * as THREE from "three";
 import { createHeights } from "./heights.js";
-import { buildStores, geometry, gray, LOOK, wallColumns } from "./scene.js";
+import { buildStores, geometry, gray, LOOK, roofs, wallColumns } from "./scene.js";
 import { trackWalk, wallGrid } from "./walk.js";
 
 const LOAD = 2; // tiles each way to load around the trotter's own
 const PAVED = 480; // m: past this the sidewalks can't be told from the road
 const LAND = { cells: 48, within: 2600 }; // a piece of ground, and how far off to draw it
+const ALOFT = { reach: 1800, load: 4, paved: 1000 }; // m, tiles, m: what's made and drawn from the air
+const WATER = -0.6; // m: the rivers' level
 const KEEP = 2200; // m: buildings farther off than this are forgotten
 const BUDGET = 4; // ms a frame to spend making things
 const SHEET = 2; // px per metre, for the minimap
@@ -24,8 +26,9 @@ function points(steps, from = 0, to = steps.length, at = [0, 0]) {
   return out;
 }
 
-// city: city.json. loadTile: (key) => a promise of that tile's JSON.
-export function createIsland(city, loadTile) {
+// city: city.json. loadTile: (key) => a promise of that tile's JSON. sea: where
+// the water is, { texture, shore, west, north, wide, high }, from streets.mjs.
+export function createIsland(city, loadTile, sea) {
   const { tile: TILE } = city;
   const terrain = { ...city.terrain, heights: Int32Array.from(city.terrain.heights) };
   for (let i = 0; i < terrain.heights.length; i++) if (i % terrain.cols) terrain.heights[i] += terrain.heights[i - 1];
@@ -101,7 +104,7 @@ export function createIsland(city, loadTile) {
   let seen = new Set();
   function pick({ mesh, spans }) {
     const some = [...spans].filter(([id]) => seen.has(id)).map(([, span]) => span);
-    mesh.visible = some.length > 0;
+    mesh.visible = some.length > 0 && !aloft;
     if (!some.length) return;
     const index = new Uint32Array(some.reduce((a, s) => a + s[1], 0));
     let i = 0;
@@ -110,8 +113,83 @@ export function createIsland(city, loadTile) {
     mesh.geometry.setIndex(new THREE.BufferAttribute(index, 1));
   }
 
+  // From the air: every building about, roofs and all, whatever the street
+  // can see. Made the first time, for the place it's first wanted.
+  let aloft = null;
+  let above = null;
+  function setAloft(at) {
+    if (Boolean(at) === Boolean(aloft)) return;
+    aloft = at;
+    if (at && !above) {
+      above = new THREE.Group();
+      above.name = "from above";
+      const [walls, tops] = [[[], []], [[], []]];
+      for (const b of buildings) {
+        const [x, n] = b.rings[0][0];
+        if (Math.hypot(x - at[0], n - at[1]) > ALOFT.reach) continue;
+        if (b.height < city.tower) wallColumns(b, b.id, at, ...walls);
+        roofs(b, at, ...tops);
+      }
+      for (const [name, [pos, col]] of [["buildings", walls], ["roofs", tops]]) {
+        const m = new THREE.Mesh(geometry(pos, col), near);
+        m.position.set(at[0], 0, -at[1]);
+        m.castShadow = m.receiveShadow = true;
+        m.name = name;
+        above.add(m);
+      }
+      group.add(above);
+    }
+    if (above) above.visible = Boolean(at);
+    blocks.forEach(pick);
+  }
+
   // ---------- the ground ----------
   const roadway = new THREE.MeshLambertMaterial({ color: gray(LOOK.road) });
+  // The ground stops at the shore: whatever of it is over water isn't drawn.
+  const ashore = (material, where = "<") => {
+    if (!sea) return material;
+    material.customProgramCacheKey = () => `shore ${where}`; // or three.js takes the two for the same
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.sea = { value: sea.texture };
+      shader.uniforms.seaBox = { value: new THREE.Vector4(sea.west, sea.north, sea.wide, sea.high) };
+      shader.vertexShader = `varying vec2 vSpot;\n${shader.vertexShader}`.replace(
+        "#include <project_vertex>", "#include <project_vertex>\n\tvSpot = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;");
+      shader.fragmentShader = `varying vec2 vSpot;\nuniform sampler2D sea;\nuniform vec4 seaBox;\n${shader.fragmentShader}`.replace(
+        "#include <map_fragment>",
+        `if ( texture2D( sea, vec2( ( vSpot.x - seaBox.x ) / seaBox.z, 1.0 - ( seaBox.y + vSpot.y ) / seaBox.w ) ).r ${where} 0.5 ) discard;`);
+    };
+    return material;
+  };
+  ashore(roadway);
+  // And the water isn't drawn where there's land: some, in the cuts down to
+  // the tunnels, is lower than the river.
+  // The water, level all over, and the sides of the land down to it.
+  const stone = new THREE.MeshLambertMaterial({ color: gray(LOOK.road * 1.3), side: THREE.DoubleSide });
+  function makeSeawall() {
+    const pos = [];
+    for (const line of sea.shore)
+      for (let i = 0; i + 1 < line.length; i++) {
+        const [p, q] = [line[i], line[i + 1]];
+        const parts = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 10));
+        for (let j = 0; j < parts; j++) {
+          const [a, b] = [j / parts, (j + 1) / parts].map((t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+          const [ha, hb] = [ground(...a), ground(...b)];
+          pos.push(a[0], WATER - 1, -a[1], b[0], WATER - 1, -b[1], b[0], hb, -b[1], a[0], WATER - 1, -a[1], b[0], hb, -b[1], a[0], ha, -a[1]);
+        }
+      }
+    const seawall = new THREE.Mesh(geometry(pos), stone);
+    seawall.receiveShadow = true;
+    seawall.name = "seawall";
+    group.add(seawall);
+  }
+  if (sea) {
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(40_000, 50_000).rotateX(-Math.PI / 2), ashore(new THREE.MeshLambertMaterial({ color: gray(LOOK.water) }), ">="));
+    water.position.y = WATER;
+    water.receiveShadow = true;
+    water.name = "water";
+    group.add(water);
+    makeSeawall();
+  }
   const lands = new Map();
   function makeLand(key) {
     const [c0, r0] = key.split("_").map((v) => v * LAND.cells);
@@ -144,8 +222,8 @@ export function createIsland(city, loadTile) {
   }
 
   // ---------- tiles ----------
-  const paving = new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk) });
-  const curbing = new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk * 0.8), side: THREE.DoubleSide });
+  const paving = ashore(new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk) }));
+  const curbing = ashore(new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk * 0.8), side: THREE.DoubleSide }));
   const curb = city.curb / 100;
   const tiles = new Map(); // key: { see, roads, meshes }, or "coming"
   function makeTile(key, { see, walk, curb: edges, road }) {
@@ -254,7 +332,8 @@ export function createIsland(city, loadTile) {
   }
   function update(x, n, budget = BUDGET) {
     const stop = performance.now() + budget;
-    for (const key of around(x, n, LOAD)) {
+    const load = aloft ? ALOFT.load : LOAD;
+    for (const key of around(x, n, load)) {
       if (tiles.has(key)) continue;
       tiles.set(key, "coming");
       loadTile(key).then((data) => ready.push([key, data]), () => setTimeout(() => tiles.delete(key), 3000)); // try again soon
@@ -270,12 +349,12 @@ export function createIsland(city, loadTile) {
       seen = new Set(tiles.get(at).see);
       blocks.forEach(pick);
       for (const [key, t] of tiles)
-        if (t.meshes && distance(key, TILE, x, n) > (LOAD + 2) * TILE * 1.5) forget(t), tiles.delete(key);
+        if (t.meshes && distance(key, TILE, x, n) > (load + 2) * TILE * 1.5) forget(t), tiles.delete(key);
       for (const [key, b] of blocks)
         if (distance(key, TILE, x, n) > KEEP) group.remove(b.mesh), b.mesh.geometry.dispose(), blocks.delete(key);
     }
     for (const t of tiles.values())
-      if (t.meshes) for (const m of t.meshes) m.visible = Math.hypot(m.position.x + TILE / 2 - x, -m.position.z + TILE / 2 - n) < PAVED;
+      if (t.meshes) for (const m of t.meshes) m.visible = Math.hypot(m.position.x + TILE / 2 - x, -m.position.z + TILE / 2 - n) < (aloft ? ALOFT.paved : PAVED);
     // The ground, then this tile's buildings, then the ones next door will need.
     const size = LAND.cells * terrain.cell;
     const from = [terrain.x, terrain.y];
@@ -295,7 +374,7 @@ export function createIsland(city, loadTile) {
       }
     }
     shops.userData.update(x, n);
-    return !ready.length && around(x, n, LOAD).every((k) => tiles.get(k) !== "coming");
+    return !ready.length && around(x, n, load).every((k) => tiles.get(k) !== "coming");
   }
 
   // ---------- the minimap's streets ----------
@@ -329,15 +408,15 @@ export function createIsland(city, loadTile) {
   };
 
   return {
-    group, ground, pavedAt, stand, stores, update, paintStreets, clearTo: walls.clearTo, color,
+    group, ground, pavedAt, stand, stores, update, setAloft, paintStreets, clearTo: walls.clearTo, color,
     setClear: (clear) => (skylineHaze.value = clear ? LOOK.skyline : 1),
     counts: () => ({ tiles: tiles.size, blocks: blocks.size, seen: seen.size, here }),
   };
 }
 
-// A real walk through it, for createWorld and createMinimap. walk: as
-// walk-track.mjs writes it, or the same thing made live.
+// A walk through it, for createWorld and createMinimap. walk: as
+// walk-track.mjs or planned-walk.mjs writes it, or the same thing made live.
 export function onIsland(island, walk) {
   const track = trackWalk(walk, island.stores, (x, n, onCurb) => island.ground(x, n) + (onCurb ? 0.15 : 0));
-  return { origin: { lat: 40.77, lon: -73.97 }, turn: 29, walk: { ...track, at: (ms) => island.stand(track.at(ms)) }, city: island };
+  return { origin: { lat: 40.77, lon: -73.97 }, turn: 29, walk: { ...track, planned: Boolean(walk.planned), at: (ms) => island.stand(track.at(ms)) }, city: island };
 }

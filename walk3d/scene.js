@@ -3,7 +3,6 @@
 import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { sky } from "./baked/sky.js";
-import { timetable, walkerAt, wallIndex } from "./walk.js";
 
 const RED = 0xda291c;
 const YELLOW = 0xffd100; // the site's yellow
@@ -13,6 +12,7 @@ const RAD = Math.PI / 180;
 export const LOOK = {
   wall: 0.42, // how light the buildings are, 0 to 1
   road: 0.2,
+  water: 0.05,
   sidewalk: 0.38,
   trotter: 0.75,
   fog: 0.0017, // clear air; rain and snow add to it
@@ -63,39 +63,16 @@ export function wallColumns(b, i, [ox, on], pos, col) {
       }
     }
 }
-const pairs = (flat) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i], flat[2 * i + 1]]);
-
-function buildCity(slice) {
-  const city = new THREE.Group();
-  const pos = [];
-  const col = [];
-  slice.buildings.forEach((b, i) => wallColumns({ ...b, rings: b.rings.map(pairs) }, i, [0, 0], pos, col));
-  const walls = new THREE.Mesh(geometry(pos, col), new THREE.MeshLambertMaterial({ color: gray(LOOK.wall), vertexColors: true }));
-  walls.name = "buildings";
-  walls.castShadow = true;
-  city.add(walls);
-
-  const { x, n, cell, cols, rows, heights } = slice.terrain;
-  const land = [];
-  const at = (c, r) => [x + c * cell, heights[r * cols + c], -(n + r * cell)];
-  for (let r = 0; r + 1 < rows; r++)
-    for (let c = 0; c + 1 < cols; c++)
-      land.push(...at(c, r), ...at(c + 1, r), ...at(c, r + 1), ...at(c + 1, r), ...at(c + 1, r + 1), ...at(c, r + 1));
-  city.add(new THREE.Mesh(geometry(land), new THREE.MeshLambertMaterial({ color: gray(LOOK.road) })));
-
-  const tops = [];
-  for (let i = 0; i < slice.walkTops.length; i += 3) tops.push(slice.walkTops[i], slice.walkTops[i + 2], -slice.walkTops[i + 1]);
-  const curbs = [];
-  for (let i = 0; i < slice.curbs.length; i += 6) {
-    const [ax, an, ah, bx, bn, bh] = slice.curbs.slice(i, i + 6);
-    const [a0, a1, b0, b1] = [ah - 0.05, ah + slice.curb, bh - 0.05, bh + slice.curb];
-    curbs.push(ax, a0, -an, bx, b0, -bn, bx, b1, -bn, ax, a0, -an, bx, b1, -bn, ax, a1, -an);
+// Its roof, for looking down on.
+export function roofs(b, [ox, on], pos, col) {
+  for (const r of b.rings) {
+    const v = r.map(([x, n]) => new THREE.Vector2(x - ox, n - on));
+    if (THREE.ShapeUtils.area(v) < 0) v.reverse();
+    for (const t of THREE.ShapeUtils.triangulateShape(v, [])) {
+      if (THREE.ShapeUtils.area(t.map((i) => v[i])) < 0.01) continue; // a kink in the outline
+      for (const i of t) pos.push(v[i].x, b.top, -v[i].y), col.push(0.62, 0.62, 0.62);
+    }
   }
-  const paving = new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk) });
-  city.add(new THREE.Mesh(geometry(tops), paving));
-  city.add(new THREE.Mesh(geometry(curbs), new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk * 0.8), side: THREE.DoubleSide })));
-  for (const mesh of city.children) mesh.receiveShadow = true;
-  return city;
 }
 
 // A soft round glow, fading to nothing at the edge.
@@ -408,26 +385,10 @@ function buildFall(kind) {
   return fall;
 }
 
-// The baked stretch of the Jan 2 route, for createWorld.
-export function stretch(slice) {
-  const table = timetable(slice);
-  const group = buildCity(slice);
-  const stores = buildStores(slice.stops.map((stop) => {
-    const doorway = slice.path.reduce((a, p) => (Math.abs(p[3] - stop.s) < Math.abs(a[3] - stop.s) ? p : a));
-    return { ...stop, h: doorway[2] };
-  }));
-  group.add(stores);
-  return {
-    origin: slice.origin,
-    walk: { ...table, stops: slice.stops, at: (ms) => walkerAt(slice, table, ms) },
-    city: { group, clearTo: wallIndex(slice), color: group.getObjectByName("buildings").material.color, update: stores.userData.update },
-  };
-}
-
 // later: how much further on the sky is than the walk, in ms, to try other light.
 // model: trotter.glb, as GLTFLoader loads it. A world takes it over.
-// place: { origin, turn, walk, city }, from stretch() here or onIsland() in
-// island.js. turn: which way its "north" is, in degrees clockwise from north.
+// place: { origin, turn, walk, city }, from onIsland() in island.js.
+// turn: which way its "north" is, in degrees clockwise from north.
 export function createWorld(place, model, { weather = "clear", later = 0 } = {}) {
   const { walk: table, city, turn = 0 } = place;
   const { clearTo } = city;
@@ -544,6 +505,8 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
   let reach = 1; // how much of the way back the camera is: walls push it in
   let firstPerson = false;
   let held = null; // outside a McDonald's: where the camera waits, and how it's let go
+  let perch = null; // as given: a place, or what gives one
+  let flown = null; // where that is now: looking from somewhere else, not from behind the trotter
   let fresh = true; // nothing to wait from: just started, or jumped
   const eye = new THREE.Vector3();
   const target = new THREE.Vector3();
@@ -557,7 +520,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       : Math.atan2(w.dir[0], w.dir[1]);
     if (heading === null) heading = facing;
     heading = swing(heading, facing, 1 - Math.exp(-(firstPerson ? FIRST_PERSON : CAMERA).turn * seconds));
-    look.idle += seconds;
+    if (!look.stay) look.idle += seconds;
     if (look.idle > 3) {
       const f = 1 - Math.exp(-1.2 * seconds);
       look.yaw = swing(look.yaw, 0, f);
@@ -579,11 +542,17 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       if (held) letGo(mx, mn, seconds);
     }
     fresh = false;
+    if (flown) {
+      view = flown.yaw + look.yaw;
+      const pitch = flown.pitch + look.pitch;
+      eye.set(flown.x, flown.h, -flown.n);
+      target.set(flown.x + Math.sin(view), flown.h - Math.tan(pitch), -(flown.n + Math.cos(view)));
+    }
     camera.position.copy(eye);
     camera.lookAt(target);
     dome.position.set(eye.x, eye.y, eye.z);
     // Things fade into the sky behind them, near enough: the horizon ahead.
-    domeColor(4, (a / Math.PI) * 180 + turn, c);
+    domeColor(4, (view / Math.PI) * 180 + turn, c);
     scene.fog.color.lerp(c, seconds > 0 ? 1 - Math.exp(-3 * seconds) : 1);
   }
 
@@ -691,6 +660,12 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     get weather() {
       return weather;
     },
+    get yaw() {
+      return look.yaw;
+    },
+    get pitch() {
+      return look.pitch;
+    },
     drag(dx, dy) {
       look.yaw += dx;
       // Your own eyes can look right up at the towers.
@@ -698,8 +673,23 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       look.pitch = Math.max(lo, Math.min(hi, look.pitch + dy));
       look.idle = 0;
     },
+    // Whether to keep looking where it was dragged, not drift back behind.
+    set stay(on) {
+      look.stay = on;
+    },
+    // { x, n, h, yaw, pitch, near }: look from there until the next jump, or
+    // null. Or what gives that, for a time in seconds. near: the street whose
+    // view of the city to draw. aloft: from the air, so all of it.
+    set perch(at) {
+      perch = at;
+      Object.assign(look, { yaw: 0, pitch: 0 });
+      heading = null;
+      held = null;
+      fresh = true;
+    },
     // Start again somewhere else in the walk, with no swooping there.
     jump(ms) {
+      perch = null;
       heading = null;
       held = null;
       fresh = true;
@@ -710,7 +700,11 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     },
     update(ms, seconds, elapsed) {
       const w = table.at(ms);
-      city.update?.(w.x, w.n);
+      flown = typeof perch === "function" ? perch(elapsed) : perch;
+      city.setAloft?.(flown?.aloft ? flown.near : null);
+      // Haze as thick as the street's would hide the city from up there.
+      scene.fog.density = (LOOK.fog + WEATHER[weather].fog) * (flown?.aloft ? 0.45 : 1);
+      city.update?.(...(flown?.near ?? [w.x, w.n]));
       trotter.visible = w.visible;
       trotter.position.set(w.x, w.h, -w.n);
       const face = Math.atan2(w.dir[0], -w.dir[1]);

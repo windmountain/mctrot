@@ -6,7 +6,7 @@
 // in metres on the turned grid; store is its place in city.json's list.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { clock, dist, fixesWith, ground, kindAt, snap, visits } from "./snap-nov21.mjs";
-import { KIND, settle } from "./snap.js";
+import { goRound, KIND, settle } from "./snap.js";
 
 const STAY = 25; // m from the door that still counts as being there
 const STROLL = 1.3; // m/s, to and from the door
@@ -40,7 +40,7 @@ for (const v of visits) {
   while (i < line.length && line[i][2] <= depart) i++;
 }
 // The walk is over at the last check-in: what comes after is standing about.
-const all = out.map(([x, y, ts]) => [+x.toFixed(2), +y.toFixed(2), Math.round(ts), [KIND.sidewalk, KIND.park, KIND.building].includes(kindAt([x, y])) ? 1 : 0]);
+const all = goRound(ground, out).map(([x, y, ts]) => [+x.toFixed(2), +y.toFixed(2), Math.round(ts), [KIND.sidewalk, KIND.park, KIND.building].includes(kindAt([x, y])) ? 1 : 0]);
 const dir = new URL("baked/walks/", import.meta.url);
 mkdirSync(dir, { recursive: true });
 const json = JSON.stringify({ line: all, stops });

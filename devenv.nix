@@ -86,17 +86,21 @@
   '';
 
   # The 3D walk (walk3d/README.md), served on its own: not part of the site.
-  # Bakes its city from data/ the first time. Usage: preview-walk3d [port]
+  # Bakes its city from data/ the first time, and the Jan 2 walk every time, as
+  # the route may have changed (seconds). Usage: preview-walk3d [port]
   scripts.preview-walk3d.exec = ''
     set -euo pipefail
     cd "$DEVENV_ROOT/walk3d"
 
     [ -d node_modules/three ] || npm ci
-    [ -f baked/slice.json ] || node --disable-warning=ExperimentalWarning bake.mjs
+    [ -f baked/sky.js ] || node --disable-warning=ExperimentalWarning sky.mjs
     [ -f baked/walkable.bin ] || node walkable.mjs
+    [ -f baked/shore.json ] || node streets.mjs
     [ -f baked/island/city.json ] || node island.mjs
+    [ -f baked/queensboro.json ] || node queensboro.mjs
     [ -f baked/walks/2026-11-21.json ] ||
       node --disable-warning=ExperimentalWarning --experimental-strip-types walk-track.mjs
+    node planned-walk.mjs
     echo "http://localhost:''${1:-8010}/"
     exec python3 serve.py "''${1:-8010}"
   '';

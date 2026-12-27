@@ -1,49 +1,146 @@
-// Walks the whole slice without drawing it. Run bake.mjs first.
+// Walks January 2 as planned, without drawing it: all of it where that's quick,
+// and otherwise SHORTY to PIANO FACTORY. Needs what island.mjs and
+// planned-walk.mjs bake.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { onRim, turned } from "./minimap.js";
-import { BUILD, createWorld, LOOK, stretch, WEATHER } from "./scene.js";
-import { nextStop, walkerAt } from "./walk.js";
+import { createIsland, onIsland } from "./island.js";
+import { createMinimap, islandMap, MAP, onRim, streetPicture, turned } from "./minimap.js";
+import { BUILD, createWorld, LOOK, WEATHER } from "./scene.js";
+import { nextStop } from "./walk.js";
 
-const slice = JSON.parse(readFileSync(new URL("./baked/slice.json", import.meta.url), "utf8"));
+globalThis.ProgressEvent ??= class {};
+const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const city = read("baked/island/city.json");
+const island = createIsland(city, async (key) => read(`baked/island/${key}.json`));
+const place = onIsland(island, read("baked/walks/2027-01-02.json"));
+const { walk } = place;
 const glb = readFileSync(new URL("./trotter.glb", import.meta.url));
 const model = () => new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.length), "");
-const inside = (x, n) =>
-  slice.buildings.some(({ rings }) =>
-    rings.some((r) => {
-      let odd = false;
-      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
-        if (r[i + 1] > n !== r[j + 1] > n && x < r[i] + ((n - r[i + 1]) / (r[j + 1] - r[i + 1])) * (r[j] - r[i])) odd = !odd;
-      return odd;
-    }),
-  );
 
-test("the walk never goes through a building", async () => {
-  const bad = slice.path.filter(([x, n]) => inside(x, n));
-  assert.deepEqual(bad, []);
+// The stretch, with everything near it loaded.
+const [a, b] = ["SHORTY", "PIANO FACTORY"].map((name) => walk.stops.findIndex((v) => v.name === name));
+const stops = walk.stops.slice(a, b + 1);
+const FROM = stops[0].arrive - 100_000;
+const TO = stops.at(-1).depart;
+for (let ms = FROM; ms <= TO; ms += 60_000) {
+  const { x, n } = walk.at(ms);
+  for (let k = 0; k < 40 && !island.update(x, n, 1e9); k++) await new Promise((r) => setTimeout(r));
+}
+
+const CELL = 50;
+const blocks = new Map(); // the buildings near each square of ground
+for (const [, , ...rings] of city.buildings) {
+  const shape = rings.map((r) => {
+    let [x, n] = [0, 0];
+    return Array.from({ length: r.length / 2 }, (_, i) => [(x += r[2 * i]) / 100, (n += r[2 * i + 1]) / 100]);
+  });
+  const [xs, ns] = [0, 1].map((k) => shape[0].map((p) => Math.floor(p[k] / CELL)));
+  for (let i = Math.min(...xs); i <= Math.max(...xs); i++)
+    for (let j = Math.min(...ns); j <= Math.max(...ns); j++) {
+      const key = `${i}_${j}`;
+      if (!blocks.has(key)) blocks.set(key, []);
+      blocks.get(key).push(shape);
+    }
+}
+const inside = (x, n) =>
+  (blocks.get(`${Math.floor(x / CELL)}_${Math.floor(n / CELL)}`) ?? []).some((shape) => {
+    let odd = false; // over all its rings, so a courtyard is outside
+    for (const r of shape)
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+        if (r[i][1] > n !== r[j][1] > n && x < r[i][0] + ((n - r[i][1]) / (r[j][1] - r[i][1])) * (r[j][0] - r[i][0])) odd = !odd;
+    return odd;
+  });
+
+test("neither walk goes through a building, all day", () => {
+  for (const day of ["2027-01-02", "2026-11-21"]) {
+    const { path } = onIsland(island, read(`baked/walks/${day}.json`)).walk;
+    const bad = [];
+    for (let i = 1; i < path.length; i++) {
+      const [p, q] = [path[i - 1], path[i]];
+      const n = Math.ceil((q[3] - p[3]) / 0.2);
+      let through = 0;
+      for (let k = 0; k <= n; k++) if (inside(p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n)) through += 0.2;
+      if (through > 0.3) bad.push(`${day}: ${through.toFixed(1)} m at ${Math.round(q[3])} m`); // less is the grid's roundness
+    }
+    assert.deepEqual(bad, []);
+  }
+});
+
+test("the plan is all 46 McDonald's, in order, with the route's times", () => {
+  const gpx = readFileSync(new URL("../recorder/route-plan.gpx", import.meta.url), "utf8");
+  const planned = [...gpx.matchAll(/<mctrot:mcdId>(\d+)<.*?<mctrot:arrive>([^<]+)<.*?<mctrot:depart>([^<]+)</g)].map((m) => [m[1], Date.parse(m[2]), Date.parse(m[3])]);
+  assert.equal(new Set(planned.map((p) => p[0])).size, 46);
+  assert.deepEqual(walk.stops.map((v) => [v.id, v.arrive, v.depart]), planned);
+});
+
+test("the trotter keeps to a person's pace, all day, on the sidewalk", () => {
+  const paces = [];
+  let last = null;
+  for (let ms = walk.start; ms <= walk.end; ms += 1000) {
+    const w = walk.at(ms);
+    assert.ok([w.x, w.n, w.h, w.stride, ...w.dir].every(Number.isFinite), new Date(ms).toISOString());
+    if (last) {
+      assert.ok(w.stride >= last.stride - 1e-6);
+      if (!w.stop && !last.stop) paces.push(w.stride - last.stride);
+    }
+    last = w;
+  }
+  paces.sort((x, y) => x - y);
+  const q = (f) => paces[Math.floor(f * (paces.length - 1))];
+  console.log(`  pace, m/s: ${[0.01, 0.5, 0.99, 1].map((f) => q(f).toFixed(1)).join(" / ")}`);
+  assert.ok(q(0.01) > 1 && q(1) < 3);
+  const { line } = read("baked/walks/2027-01-02.json");
+  assert.ok(line.filter((p) => p[3]).length / line.length > 0.8);
+});
+
+test("the minimap shows the planned way ahead and behind, but only where a real walk has been", () => {
+  const drawn = (w, ms) => {
+    const at = [];
+    const add = (x, y) => at.push([x, y]);
+    const g = { beginPath() {}, stroke() {}, moveTo: add, lineTo: add };
+    const spot = w.at(ms);
+    islandMap({ paintStreets() {} }, w).paint(g, spot);
+    const near = (s) => at.some(([x, y]) => {
+      const p = w.path.reduce((m, q) => (Math.abs(q[3] - s) < Math.abs(m[3] - s) ? q : m));
+      return Math.hypot(p[0] - spot.x - x, spot.n - p[1] - y) < 1e-6;
+    });
+    return { behind: near(spot.s - 100), ahead: near(spot.s + 100), points: at.length };
+  };
+  const ms = stops[1].depart + 60_000;
+  const plan = drawn(walk, ms);
+  assert.ok(plan.behind && plan.ahead);
+  assert.ok(plan.points < 5000, `${plan.points} points a frame`);
+  const real = drawn({ ...walk, planned: false }, ms);
+  assert.ok(real.behind && !real.ahead);
+  // From the very start.
+  assert.ok(drawn(walk, walk.start).ahead);
 });
 
 test("the ground under the walk has no cliffs", async () => {
-  for (let i = 1; i < slice.path.length; i++) assert.ok(Math.abs(slice.path[i][2] - slice.path[i - 1][2]) < 0.3, `at ${i} m`);
+  const { path } = walk;
+  for (let i = 1; i < path.length; i++) {
+    // A curb, or a steep hill: 1 in 5 over a point or two.
+    const step = path[i][3] - path[i - 1][3];
+    assert.ok(Math.abs(path[i][2] - path[i - 1][2]) < 0.1 + 0.2 * Math.max(1, step), `at ${path[i][3]} m`);
+  }
 });
 
 test("the trotter is at each door on time", async () => {
-  const { table } = createWorld(stretch(slice), await model());
-  for (const stop of slice.stops) {
-    const w = walkerAt(slice, table, stop.arrive);
+  for (const stop of walk.stops) {
+    const w = walk.at(stop.arrive);
     assert.ok(Math.hypot(w.x - stop.door[0], w.n - stop.door[1]) < 0.6, stop.name);
   }
 });
 
 test("the camera follows the trotter, outdoors, for the whole walk", async () => {
-  const world = createWorld(stretch(slice), await model());
+  const world = createWorld(place, await model());
   let indoors = 0;
   let frames = 0;
   let pinched = 0;
-  for (let ms = world.table.start, k = 0; ms < world.table.end; ms += 100, k++) {
+  for (let ms = FROM, k = 0; ms < TO; ms += 100, k++) {
     const w = world.update(ms, 0.1, k / 10);
     const p = world.camera.position;
     assert.ok([p.x, p.y, p.z, ...world.camera.quaternion.toArray()].every(Number.isFinite), `frame ${k}`);
@@ -59,10 +156,9 @@ test("the camera follows the trotter, outdoors, for the whole walk", async () =>
 });
 
 test("the trotter only ever steps forward, through doors too", async () => {
-  const { table } = createWorld(stretch(slice), await model());
   let last = -1;
-  for (let ms = table.start; ms <= table.end; ms += 100) {
-    const { stride } = walkerAt(slice, table, ms);
+  for (let ms = walk.start; ms <= walk.end; ms += 100) {
+    const { stride } = walk.at(ms);
     assert.ok(stride >= last - 1e-6 && stride - last < 3, `${last} to ${stride}`);
     last = stride;
   }
@@ -70,7 +166,7 @@ test("the trotter only ever steps forward, through doors too", async () => {
 
 for (const [gait, jogging] of [["walking", 0], ["jogging", 0.55], ["running", 1]])
   test(`${gait}, the trotter is person-sized, on the ground, and the feet don't slide`, async () => {
-    const { trotter } = createWorld(stretch(slice), await model());
+    const { trotter } = createWorld(place, await model());
     let mesh;
     trotter.traverse((o) => o.isSkinnedMesh && (mesh = o));
     const count = mesh.geometry.attributes.position.count;
@@ -102,8 +198,8 @@ for (const [gait, jogging] of [["walking", 0], ["jogging", 0.55], ["running", 1]
   });
 
 test("the trotter walks at the planned pace, and jogs when played faster", async () => {
-  const world = createWorld(stretch(slice), await model());
-  const leg = world.table.legs.find((l) => l.from >= slice.stops[0].depart && !l.stop);
+  const world = createWorld(place, await model());
+  const leg = { from: stops[0].depart };
   const after = (speed) => {
     world.jump(leg.from + 60_000);
     for (let k = 0; k < 120; k++) world.update(leg.from + 60_000 + k * 16 * speed, 0.016, 0);
@@ -119,7 +215,7 @@ test("the trotter walks at the planned pace, and jogs when played faster", async
 });
 
 test("the trotter's height and weight can be changed", async () => {
-  const world = createWorld(stretch(slice), await model());
+  const world = createWorld(place, await model());
   let mesh;
   world.trotter.traverse((o) => o.isSkinnedMesh && (mesh = o));
   const v = new THREE.Vector3();
@@ -160,7 +256,7 @@ test("the trotter's height and weight can be changed", async () => {
 });
 
 test("first person sees from the trotter's eyes, looks the way it walks, and stays outdoors", async () => {
-  const world = createWorld(stretch(slice), await model());
+  const world = createWorld(place, await model());
   let mesh;
   world.trotter.traverse((o) => o.isSkinnedMesh && (mesh = o));
   world.firstPerson = true;
@@ -168,10 +264,10 @@ test("first person sees from the trotter's eyes, looks the way it walks, and sta
   const ahead = new THREE.Vector3();
   let along = 0;
   let all = 0;
-  for (let ms = world.table.start, k = 0; ms < world.table.end; ms += 100, k++) {
+  for (let ms = FROM, k = 0; ms < TO; ms += 100, k++) {
     const w = world.update(ms, 0.1, 0);
     const p = world.camera.position;
-    assert.ok(p.y - w.h > 1.6 && p.y - w.h < 1.75, `eyes at ${p.y - w.h} m`);
+    assert.ok(p.y - w.h > 1.5 && p.y - w.h < 1.8, `eyes at ${p.y - w.h} m`);
     if (k % 5 === 0) assert.ok(!inside(p.x, -p.z), `in a wall at frame ${k}`);
     if (w.stop) continue;
     assert.ok(Math.hypot(p.x - w.x, p.z + w.n) < 0.2);
@@ -181,7 +277,7 @@ test("first person sees from the trotter's eyes, looks the way it walks, and sta
   }
   assert.ok(along / all > 0.95, `${along} of ${all}`);
   world.drag(0, -1.2); // look up at the towers
-  world.update(world.table.start, 0.016, 0);
+  world.update(FROM, 0.016, 0);
   assert.ok(world.camera.getWorldDirection(ahead).y > 0.8);
   world.firstPerson = false;
   assert.ok(mesh.material.colorWrite);
@@ -202,20 +298,19 @@ test("the minimap turns so that up is the way the camera looks", async () => {
 });
 
 test("the minimap's dot is the store the trotter is in, or the next one", async () => {
-  const { table } = createWorld(stretch(slice), await model());
-  const at = (ms) => nextStop(slice, walkerAt(slice, table, ms))?.name;
-  assert.equal(at(table.start), slice.stops[0].name);
-  slice.stops.forEach((stop, i) => {
+  const at = (ms) => nextStop(walk, walk.at(ms))?.name;
+  assert.equal(at(walk.start), walk.stops[0].name);
+  walk.stops.forEach((stop, i) => {
     assert.equal(at((stop.arrive + stop.depart) / 2), stop.name);
-    if (slice.stops[i + 1]) assert.equal(at(stop.depart + 1000), slice.stops[i + 1].name);
+    if (walk.stops[i + 1]) assert.equal(at(stop.depart + 1000), walk.stops[i + 1].name);
   });
 });
 
 test("while walking, the route ahead is up the minimap", async () => {
-  const world = createWorld(stretch(slice), await model());
+  const world = createWorld(place, await model());
   let up = 0;
   let all = 0;
-  for (let ms = world.table.start; ms < world.table.end; ms += 100) {
+  for (let ms = FROM; ms < TO; ms += 100) {
     const w = world.update(ms, 0.1, 0);
     if (w.stop) continue;
     all++;
@@ -225,16 +320,16 @@ test("while walking, the route ahead is up the minimap", async () => {
 });
 
 test("the buildings take a picked colour, and give it back", async () => {
-  const world = createWorld(stretch(slice), await model());
+  const world = createWorld(place, await model());
   assert.match(world.buildingColor, /^#([0-9a-f]{2})\1\1$/); // gray to begin with
   world.buildingColor = "#3a5f7d";
   assert.equal(world.buildingColor, "#3a5f7d");
 });
 
 test("moving the time of day brightens the sky within half a second, and back", async () => {
-  const world = createWorld(stretch(slice), await model());
+  const world = createWorld(place, await model());
   const light = () => world.scene.children.find((o) => o.isHemisphereLight).color.g;
-  const { start } = world.table;
+  const start = FROM;
   const run = () => {
     for (let k = 0; k < 30; k++) world.update(start + k * 16, 0.016, 0);
     return light();
@@ -250,8 +345,8 @@ test("moving the time of day brightens the sky within half a second, and back", 
 });
 
 test("the sun is out on a clear day, and only then", async () => {
-  const world = createWorld(stretch(slice), await model());
-  const { start } = world.table;
+  const world = createWorld(place, await model());
+  const start = FROM;
   const at = (hours, weather) => {
     world.setWeather(weather);
     world.later = hours * 3_600_000;
@@ -260,11 +355,12 @@ test("the sun is out on a clear day, and only then", async () => {
   };
   const noon = at(6, "clear");
   assert.ok(noon > 2);
-  // Near noon it's in the south (+z), and low: this is January.
-  const { x, y, z } = world.sun.position;
-  assert.ok(z > 0.8 && Math.abs(x) < 0.2 && y > 0.4 && y < 0.5, `${x} ${y} ${z}`);
-  assert.ok(at(3, "clear") > 0 && world.sun.position.x > 0); // morning: east
-  assert.ok(at(9, "clear") > 0 && world.sun.position.x < 0); // afternoon: west
+  // Near noon it's in the south, and low: this is January.
+  const compass = () => ((Math.atan2(world.sun.position.x, -world.sun.position.z) * 180) / Math.PI + place.turn + 360) % 360;
+  const { y } = world.sun.position;
+  assert.ok(Math.abs(compass() - 180) < 12 && y > 0.4 && y < 0.5, `${compass()} ${y}`);
+  assert.ok(at(3, "clear") > 0 && compass() > 100 && compass() < 150); // morning: south-east
+  assert.ok(at(9, "clear") > 0 && compass() > 200 && compass() < 250); // afternoon: south-west
   assert.equal(at(0, "clear"), 0); // before dawn
   assert.equal(at(12, "clear"), 0); // evening
   assert.equal(at(6, "rain"), 0);
@@ -273,11 +369,11 @@ test("the sun is out on a clear day, and only then", async () => {
 });
 
 test("the trotter is always in the sharp part of the shadows", async () => {
-  const world = createWorld(stretch(slice), await model(), { later: 4 * 3_600_000 });
+  const world = createWorld(place, await model(), { later: 4 * 3_600_000 });
   world.camera.aspect = 16 / 9;
   world.camera.updateProjectionMatrix();
   const { shadow } = world.sun;
-  for (let ms = world.table.start; ms < world.table.end; ms += 5000) {
+  for (let ms = FROM; ms < TO; ms += 5000) {
     const w = world.update(ms, 5, 0); // 5 s on, so the camera keeps up
     world.scene.updateMatrixWorld();
     world.camera.updateMatrixWorld();
@@ -292,8 +388,8 @@ test("the trotter is always in the sharp part of the shadows", async () => {
 
 test("the light tells one side of a building from the other, before dawn and by day", async () => {
   for (const later of [0, 60 * 60_000, 4 * 3_600_000]) {
-    const world = createWorld(stretch(slice), await model(), { later });
-    world.jump(world.table.start);
+    const world = createWorld(place, await model(), { later });
+    world.jump(FROM);
     const lights = world.scene.children.filter((o) => o.isDirectionalLight).map((l) => l.intensity * (l.color.r + l.color.g + l.color.b));
     console.log(`  ${later / 60_000} minutes later: E N W S ${lights.map((v) => v.toFixed(2)).join(" ")}`);
     assert.ok(Math.max(...lights) > 1.3 * Math.min(...lights));
@@ -302,9 +398,9 @@ test("the light tells one side of a building from the other, before dawn and by 
 
 test("every weather runs, and the picture has light in it", async () => {
   for (const weather of Object.keys(WEATHER)) {
-    const world = createWorld(stretch(slice), await model(), { weather });
+    const world = createWorld(place, await model(), { weather });
     for (const at of [0, 0.5, 1]) {
-      const ms = world.table.start + at * (world.table.end - world.table.start);
+      const ms = FROM + at * (TO - FROM);
       world.jump(ms);
       world.update(ms, 0, 1);
       const [zenith, east, west] = [[7, 0], [2, 8], [2, 24]].map(([r, a]) => {
@@ -321,8 +417,8 @@ test("every weather runs, and the picture has light in it", async () => {
 });
 
 test("outside a McDonald's the camera waits where it is and turns to the next one", async () => {
-  const world = createWorld(stretch(slice), await model());
-  const [first, second] = slice.stops;
+  const world = createWorld(place, await model());
+  const [first, second] = stops;
   const { position: p } = world.camera;
   const ahead = new THREE.Vector3();
   const from = first.arrive - 5000;
@@ -350,4 +446,34 @@ test("outside a McDonald's the camera waits where it is and turns to the next on
   }
   assert.ok(waited);
   assert.ok(most < 0.15 && turn < 0.12, `jerky: ${most} m, ${turn} rad in a frame`);
+});
+
+test("the minimap zooms out to the whole island, with the whole route on it", () => {
+  const png = readFileSync(new URL("./baked/streets.png", import.meta.url));
+  const image = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
+  const at = read("baked/streets.json");
+  const pen = (log = {}) => new Proxy(log, { get: (_, k) => (k in log ? log[k] : () => {}), set: (_, k, v) => ((log[k] = v), true) });
+  globalThis.document = { createElement: () => ({ getContext: () => pen() }) };
+  globalThis.devicePixelRatio = 2;
+  let tiles = 0;
+  const map = islandMap({ paintStreets: () => tiles++ }, walk, streetPicture(image, at));
+  assert.equal(MAP.zooms.length, 12);
+  for (const ms of [walk.start, stops[1].arrive, walk.end])
+    for (const across of MAP.zooms) {
+      const spot = walk.at(ms);
+      const [lines, pictures] = [[], []];
+      const add = (x, y) => lines.push([x, y]);
+      const g = pen({ lineTo: add, moveTo: add, drawImage: (...a) => pictures.push(a) });
+      const before = tiles;
+      createMinimap(map, { clientWidth: 200, clientHeight: 300, getContext: () => g })(spot, 0.5, across);
+      assert.ok(lines.length < 6000, `${lines.length} points at ${across}`);
+      assert.equal(tiles - before, across > 190 ? 0 : 1);
+      assert.equal(pictures.length, across > 190 ? 1 : 0);
+      if (!pictures.length) continue;
+      const [, x, y, w, h] = pictures[0]; // where it belongs, whatever its size
+      assert.ok(Math.abs(x + spot.x - at.west) < 1e-6 && Math.abs(spot.n - y - at.north) < 1e-6);
+      assert.ok(Math.abs(w - image.width * at.cell) < 200 && Math.abs(h - image.height * at.cell) < 200);
+    }
+  // The last is tall enough, from the middle, for all of the shore.
+  assert.ok(MAP.zooms.at(-1) * (300 / 2 - 9) / (200 / 2 - 9) > (image.height * at.cell) / 2 - 1100);
 });

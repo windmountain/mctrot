@@ -285,3 +285,76 @@ export function settle(ground, steps, options = {}) {
     }
   return x.map((v, i) => [v, y[i], ts[i]]);
 }
+
+// Settling can leave two points far enough apart that the straight line
+// between them cuts through a building. This leads those round it. Takes and
+// returns [x, y, ts]; what's added is spread evenly in time.
+export function goRound(ground, line) {
+  const MARGIN = 0.5; // m to keep clear, except right at either end
+  const built = (x, y) => ground.kind[Math.floor(ground.north - y) * ground.cols + Math.floor(x - ground.west)] === KIND.building;
+  const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const clear = (a, b, margin) => {
+    const d = dist(a, b);
+    for (let m = 0.2; m < d; m += 0.2) {
+      const [x, y] = [a[0] + ((b[0] - a[0]) * m) / d, a[1] + ((b[1] - a[1]) * m) / d];
+      const r = Math.min(margin, m, d - m) * 0.7;
+      if (built(x, y) || (r > 0 && (built(x + r, y + r) || built(x - r, y + r) || built(x + r, y - r) || built(x - r, y - r)))) return false;
+    }
+    return true;
+  };
+  function round(a, b) {
+    for (const spare of [15, 60, 150]) {
+      const [west, north] = [Math.floor(Math.min(a[0], b[0])) - spare, Math.ceil(Math.max(a[1], b[1])) + spare];
+      const cols = Math.ceil(Math.abs(a[0] - b[0])) + 2 * spare + 2;
+      const rows = Math.ceil(Math.abs(a[1] - b[1])) + 2 * spare + 2;
+      const cell = ([x, y]) => Math.floor(north - y) * cols + Math.floor(x - west);
+      const middle = (k) => [west + (k % cols) + 0.5, north - Math.floor(k / cols) - 0.5];
+      const [from, to] = [cell(a), cell(b)];
+      const wall = Uint8Array.from({ length: cols * rows }, (_, k) => (k !== from && k !== to && built(...middle(k)) ? 1 : 0));
+      const total = new Float64Array(cols * rows).fill(Infinity);
+      const came = new Int32Array(cols * rows).fill(-1);
+      const done = new Uint8Array(cols * rows);
+      const h = { n: 0, cost: new Float32Array(cols * rows * 8), id: new Int32Array(cols * rows * 8) };
+      total[from] = 0;
+      heapPush(h, 0, from);
+      while (h.n && !done[to]) {
+        const k = heapPop(h);
+        if (done[k]) continue;
+        done[k] = 1;
+        const [c, r] = [k % cols, Math.floor(k / cols)];
+        for (let i = -1; i <= 1; i++)
+          for (let j = -1; j <= 1; j++) {
+            if ((!i && !j) || c + i < 1 || r + j < 1 || c + i >= cols - 1 || r + j >= rows - 1) continue;
+            const m = k + j * cols + i;
+            if (wall[m] || (i && j && (wall[k + i] || wall[k + j * cols]))) continue; // no squeezing past corners
+            const beside = wall[m - 1] || wall[m + 1] || wall[m - cols] || wall[m + cols];
+            const d = total[k] + Math.hypot(i, j) * (beside ? 2 : 1);
+            if (d < total[m]) (total[m] = d), (came[m] = k), heapPush(h, d, m);
+          }
+      }
+      if (!done[to]) continue;
+      const way = [b];
+      for (let k = came[to]; k !== from && k !== -1; k = came[k]) way.push(middle(k));
+      way.push(a);
+      way.reverse();
+      // Straight wherever nothing's in the way.
+      const out = [];
+      for (let i = 0; i < way.length - 1; ) {
+        let j = way.length - 1;
+        while (j > i + 1 && !clear(way[i], way[j], MARGIN)) j--;
+        if (j < way.length - 1) out.push(way[j]);
+        i = j;
+      }
+      return out;
+    }
+    return []; // shut in: nothing better to do
+  }
+  return line.flatMap((b, i) => {
+    const a = line[i - 1];
+    if (!a || clear(a, b, 0)) return [b];
+    const way = round(a, b);
+    const all = [a, ...way, b];
+    const far = all.reduce((s, p, k) => (k ? [...s, s[k - 1] + dist(all[k - 1], p)] : [0]), []);
+    return [...way.map((p, k) => [p[0], p[1], a[2] + ((b[2] - a[2]) * far[k + 1]) / far.at(-1)]), b];
+  });
+}

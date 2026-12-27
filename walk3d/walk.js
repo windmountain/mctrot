@@ -1,19 +1,5 @@
 // Where the trotter is at a moment, and where the camera can go. No drawing.
 
-export const LEAD_SPEED = 1.5; // m/s, up to the first stop
-
-// The planned walk as a list of [from ms, to ms, from metres, to metres].
-export function timetable({ stops }) {
-  const start = stops[0].arrive - (stops[0].s / LEAD_SPEED) * 1000;
-  const legs = [{ from: start, to: stops[0].arrive, a: 0, b: stops[0].s }];
-  stops.forEach((stop, i) => {
-    legs.push({ from: stop.arrive, to: stop.depart, a: stop.s, b: stop.s, stop });
-    const next = stops[i + 1];
-    if (next) legs.push({ from: stop.depart, to: next.arrive, a: stop.s, b: next.s });
-  });
-  return { start, end: stops.at(-1).depart, legs };
-}
-
 function pathPoint(path, s) {
   let lo = 0;
   let hi = path.length - 1;
@@ -30,18 +16,7 @@ function pathPoint(path, s) {
 const STEP_IN = 2.6; // m from the pavement to out of sight indoors
 const DOORWAY = 0.08; // share of a stop spent walking in, and again out
 
-// x east, n north, h up; dir is the way the trotter faces, [east, north].
-export function walkerAt(slice, table, ms) {
-  const t = Math.max(table.start, Math.min(table.end, ms));
-  const leg = table.legs.find((l) => t <= l.to) ?? table.legs.at(-1);
-  const u = (t - leg.from) / (leg.to - leg.from);
-  const s = leg.a + (leg.b - leg.a) * u;
-  // Steps taken going in and out of the stops so far: walked, but not along the path.
-  const indoors = 2 * STEP_IN * table.legs.filter((l) => l.stop && l.to <= leg.from).length;
-  const spot = pathPoint(slice.path, s);
-  return leg.stop ? inStore(leg.stop, spot, u, s, indoors) : onTheWay(slice.path, spot, s, leg.a, leg.b, indoors);
-}
-
+// Where the trotter is: x and n on the ground, h up; dir is the way it faces, [x, n].
 // u: how far through the stop, 0 to 1
 function inStore(stop, [x, n, h], u, s, indoors) {
   const [nx, nn] = stop.normal;
@@ -109,27 +84,12 @@ export function wallGrid(size = 10) {
   };
 }
 
-// The walls near a planned walk.
-export function wallIndex(slice, size = 10, within = 40) {
-  const near = new Set();
-  const reach = Math.ceil(within / size);
-  for (let p = 0; p < slice.path.length; p += 5) {
-    const i = Math.floor(slice.path[p][0] / size);
-    const j = Math.floor(slice.path[p][1] / size);
-    for (let a = -reach; a <= reach; a++) for (let b = -reach; b <= reach; b++) near.add(`${i + a},${j + b}`);
-  }
-  const walls = wallGrid(size);
-  for (const { rings } of slice.buildings)
-    walls.add(rings.map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[2 * i], r[2 * i + 1]])), (k) => near.has(k));
-  return walls.clearTo;
-}
-
-// ---------- a real walk ----------
+// ---------- a walk, planned or real ----------
 const EVEN = 10; // s either side: GPS timing is jerky, a trotter isn't
 
-// walk: { line: [[x, n, ts, onCurb]], stops: [{ store, arrive, depart }] }.
-// stores: the island's. height: (x, n, onCurb) => m. Gives what timetable()
-// and walkerAt() do for a planned walk: { start, end, stops, at(ms) }.
+// walk: { line: [[x, n, ts, onCurb]], stops: [{ store, name?, arrive, depart }] }.
+// stores: the island's. height: (x, n, onCurb) => m. Gives { start, end,
+// stops, path, at(ms) => where the trotter is }.
 export function trackWalk({ line, stops: visits }, stores, height) {
   const path = [];
   const when = [];
@@ -156,7 +116,7 @@ export function trackWalk({ line, stops: visits }, stores, height) {
   const stops = visits.map((v) => {
     const s = when.findLast(([ts]) => ts <= v.arrive)[1];
     metres.fill(s, Math.round(second(v.arrive)), Math.round(second(v.depart)) + 1); // at the door, to the second
-    return { ...stores[v.store], arrive: v.arrive, depart: v.depart, s };
+    return { ...stores[v.store], ...(v.name && { name: v.name }), arrive: v.arrive, depart: v.depart, s };
   });
   // Even the pace out from stop to stop, leaving each arrival when it was.
   let from = 0;

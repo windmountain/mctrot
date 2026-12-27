@@ -26,6 +26,7 @@ const TILE = 240; // m
 const CELL = 20; // m, the terrain grid
 const TOWER = 120; // m: this tall and it's always drawn, from anywhere
 const SIGHT = 1400; // m: beyond this the haze has everything else
+const BANK = 2.5; // m: how high the shore is, near enough, where no height says
 const FT = 0.3048;
 const cm = (v) => Math.round(v * 100);
 const tileOf = (x, y) => `${Math.floor(x / TILE)}_${Math.floor(y / TILE)}`;
@@ -75,6 +76,7 @@ function features(file, k = 0, of = 1) {
 // ---------- workers ----------
 // Sidewalks: triangulated, then cut along the terrain's triangles so they lie
 // exactly on it. Each piece is convex: [how many corners, then the corners].
+const UP_ON_A_BRIDGE = new Set(["10380000921.0"]); // the Queensboro's path: not on the ground
 function pave({ file, k, of, wanted }) {
   const tiles = new Map();
   const tile = (key) => {
@@ -82,7 +84,7 @@ function pave({ file, k, of, wanted }) {
     return tiles.get(key);
   };
   const keep = new Set(wanted);
-  for (const f of features(file, k, of))
+  for (const f of features(file, k, of).filter((f) => !UP_ON_A_BRIDGE.has(f.properties.source_id)))
     for (const polygon of ringsOf(f.geometry)) {
       const v = polygon.map((r) => open(r).map((p) => new Vector2(...p))).filter((r) => r.length > 2);
       if (!v.length || !v[0].some((p) => keep.has(tileOf(p.x, p.y)))) continue;
@@ -189,13 +191,14 @@ async function main() {
     return file;
   };
   const files = Object.fromEntries(await Promise.all(
-    Object.entries({ "spot-elevations": "elevation", "sidewalk-polygons": "", roadbed: "", "building-footprints": "ground_elevation,height_roof" })
+    Object.entries({ "spot-elevations": "elevation", "sidewalk-polygons": "source_id", roadbed: "", "building-footprints": "ground_elevation,height_roof" })
       .map(async ([name, select]) => [name, await load(name, select)])));
   say("read the city's data");
 
   // ---------- which tiles: any that hold some of the borough ----------
-  const shore = JSON.parse(readFileSync(here("../data/borough-boundaries.geojson"), "utf8"))
-    .features.find((f) => Object.values(f.properties).includes("Manhattan")).geometry.coordinates.flat().map(open);
+  const boroughs = JSON.parse(readFileSync(here("../data/borough-boundaries.geojson"), "utf8")).features;
+  const shore = boroughs
+    .find((f) => Object.values(f.properties).includes("Manhattan")).geometry.coordinates.flat().map(open);
   const wanted = new Set();
   for (const ring of shore)
     for (const p of ring) wanted.add(tileOf(...p));
@@ -214,15 +217,68 @@ async function main() {
   const [cs, rs] = [0, 1].map((i) => [...wanted].map((k) => +k.split("_")[i]));
   const [c0, c1, r0, r1] = [Math.min(...cs) - 1, Math.max(...cs) + 1, Math.min(...rs) - 1, Math.max(...rs) + 1];
   const terrain = { x: c0 * TILE, y: r0 * TILE, cell: CELL, cols: ((c1 - c0 + 1) * TILE) / CELL + 1, rows: ((r1 - r0 + 1) * TILE) / CELL + 1, heights: [] };
+  // What's land, by rows 5 m apart: where each row crosses a shore.
+  const crossings = new Map();
+  for (const f of boroughs)
+    for (const ring of f.geometry.coordinates.flat().map(open))
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length];
+        for (let r = Math.ceil(Math.min(a[1], b[1]) / 5); r * 5 < Math.max(a[1], b[1]); r++) {
+          if (!crossings.has(r)) crossings.set(r, []);
+          crossings.get(r).push(a[0] + ((r * 5 - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
+        }
+      });
+  const onLand = ([x, y]) => (crossings.get(Math.round(y / 5)) ?? []).filter((c) => c < x).length % 2 === 1;
   const B = 80;
+  let wet = 0;
   const buckets = new Map();
   for (const f of features(files["spot-elevations"])) {
     const [lon, lat] = f.geometry.coordinates;
     const p = [...project(lat, lon), +f.properties.elevation * FT];
+    if (!onLand(p)) { // over the river: a bridge
+      wet++;
+      continue;
+    }
     const k = `${Math.floor(p[0] / B)},${Math.floor(p[1] / B)}`;
     if (!buckets.has(k)) buckets.set(k, []);
     buckets.get(k).push(p);
   }
+  // The shore itself, every 20 m, wherever there's water on one side: few
+  // heights are near it, and those a bank or a cliff away.
+  for (const f of boroughs)
+    for (const ring of f.geometry.coordinates.flat().map(open)) {
+      let since = 20;
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length];
+        const long = dist(a, b);
+        if (!long) return;
+        const [ux, uy] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+        for (; since < long; since += 20) {
+          const [x, y] = [a[0] + ux * since, a[1] + uy * since];
+          if (onLand([x - uy * 15, y + ux * 15]) && onLand([x + uy * 15, y - ux * 15])) continue; // another borough
+          const k = `${Math.floor(x / B)},${Math.floor(y / B)}`;
+          if (!buckets.has(k)) buckets.set(k, []);
+          buckets.get(k).push([x, y, BANK]);
+        }
+        since -= long;
+      });
+    }
+  // Some are on bridges and ramps, unmarked: the Queensboro's made a hill of
+  // First Avenue. Those have much lower ground on both sides, where a real
+  // hillside has it on one. Farther off, it has to be very much lower.
+  const raised = (p) => {
+    const lower = [];
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++)
+        for (const q of buckets.get(`${Math.floor(p[0] / B) + i},${Math.floor(p[1] / B) + j}`) ?? []) {
+          const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (d > 0 && d <= 120 && p[2] - q[2] > (d <= 60 ? 2 + 0.1 * d : 25)) lower.push([(q[0] - p[0]) / d, (q[1] - p[1]) / d]);
+        }
+    return lower.some((u, i) => lower.slice(i + 1).some((v) => u[0] * v[0] + u[1] * v[1] < -0.7));
+  };
+  const bridges = new Set([...buckets.values()].flat().filter(raised));
+  for (const [k, points] of buckets) buckets.set(k, points.filter((p) => !bridges.has(p)));
+  say(`left out ${bridges.size} heights on bridges over land, ${wet} over water`);
   for (let r = 0; r < terrain.rows; r++)
     for (let c = 0; c < terrain.cols; c++) {
       const [x, y] = [terrain.x + c * CELL, terrain.y + r * CELL];
@@ -337,7 +393,7 @@ async function main() {
     }
     if (!best.faces) guessed++;
     return {
-      name: f.properties.shortDescription.trim(), map: p.map(cm), at: best.at.map(cm), normal: best.normal.map((v) => +v.toFixed(4)), width: cm(best.width),
+      id: f.properties.nationalStoreNumber, name: f.properties.shortDescription.trim(), map: p.map(cm), at: best.at.map(cm), normal: best.normal.map((v) => +v.toFixed(4)), width: cm(best.width),
       door: [0, 1].map((i) => cm(best.at[i] + best.normal[i] * 1.5)),
     };
   });
