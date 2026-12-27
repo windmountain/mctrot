@@ -75,3 +75,14 @@ for page in "${attempts[@]/#/build/}" build/live.html; do
   done
   rm "$page.bak"
 done
+
+# McTrot in big letters, as a comment in every page. After the charset, which
+# browsers look for only in a page's first 1024 bytes.
+find build -name '*.html' | while read -r page; do
+  awk -v art=templates/wordmark.html '
+    { print }
+    !done && tolower($0) ~ /<meta charset=/ { while ((getline line < art) > 0) print line; done = 1 }
+    END { exit !done }
+  ' "$page" > "$page.new" || { echo "$page has no charset line to put the wordmark after" >&2; exit 1; }
+  mv "$page.new" "$page"
+done
