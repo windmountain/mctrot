@@ -2,7 +2,12 @@
 // baked/legs/<store>-<store>.json, one for each leg in the simulator's own
 // website/geo/route-legs.json. route.js joins them into a walk.
 //
+// And baked/legs/starts.json, the ways up to each one's door from either side
+// along its sidewalk, for the walk to begin with: { store: [leg, leg] }, each
+// from the door out.
+//
 //   node legs.mjs               after walkable.mjs and island.mjs
+//   node legs.mjs starts        only the starts (seconds)
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
@@ -53,6 +58,36 @@ function thin(points) {
     if (at >= 0) keep.add(at), todo.push([a, at], [at, b]);
   }
   return points.filter((_, i) => keep.has(i));
+}
+
+// The ways off from a store's door along its sidewalk, one each side: about
+// 60 m, to the nearest spot to that with sidewalk all round it. Where a side
+// has none, it's whichever way is clear and farthest from the other: over the
+// street, say, or round the corner.
+function waysUp(ground, { door, normal: [nx, ny] }) {
+  const kindAt = (x, y) => ground.kind[Math.floor(ground.north - y) * ground.cols + Math.floor(x - ground.west)];
+  const from = door.map((v) => v / 100);
+  const wayTo = ([x, y]) => {
+    if (![-1, 0, 1].every((i) => [-1, 0, 1].every((j) => kindAt(x + i, y + j) === KIND.sidewalk))) return null;
+    const way = walkLeg(ground, [from, [x, y]], from, [x, y]);
+    return length(way) < 1.25 * dist(from, [x, y]) ? way : null; // not round the block
+  };
+  const firstOf = (spots) => {
+    for (const spot of spots) {
+      const way = wayTo(spot);
+      if (way) return [way];
+    }
+    return [];
+  };
+  const near = [];
+  for (let along = 45; along <= 75; along++) for (let out = -8; out <= 8; out++) near.push([along, out]);
+  near.sort((a, b) => Math.abs(a[0] - 60) + 2 * Math.abs(a[1]) - Math.abs(b[0] - 60) - 2 * Math.abs(b[1]));
+  const ways = [1, -1].flatMap((side) => firstOf(near.map(([along, out]) => [from[0] - ny * side * along + nx * out, from[1] + nx * side * along + ny * out])));
+  if (ways.length !== 1) return ways;
+  const other = ways[0].at(-1);
+  const round = [];
+  for (let turn = 0; turn < 360; turn += 3) for (const m of [50, 60, 70]) round.push([from[0] + m * Math.cos((turn * Math.PI) / 180), from[1] + m * Math.sin((turn * Math.PI) / 180)]);
+  return [...ways, ...firstOf(round.sort((a, b) => dist(b, other) - dist(a, other)))];
 }
 
 // track: the simulator's line. from, to: the doors. All in metres.
@@ -128,6 +163,16 @@ if (!isMainThread) {
   const missing = [...new Set(keys.flatMap((k) => k.split("-")))].filter((id) => !doors[id]);
   if (missing.length) throw new Error(`The island has no store ${missing.join(", ")}: run node island.mjs first`);
 
+  const starts = JSON.stringify(Object.fromEntries(stores.map((s) => {
+    const ways = waysUp(ground, s);
+    if (ways.length < 2) console.log(`  ${s.name} can only be walked up to from ${ways.length} side`);
+    return [s.id, ways.map((way) => packLeg(thin(way)))];
+  })));
+  if (process.argv[2] === "starts") {
+    writeFileSync(here("baked/legs/starts.json"), starts);
+    process.exit();
+  }
+
   // Made to one side, so a bake that fails leaves the last one whole.
   const out = here("baked/legs.new/");
   rmSync(out, { recursive: true, force: true });
@@ -142,6 +187,7 @@ if (!isMainThread) {
     next();
   })));
   if (readdirSync(out).length !== keys.length) throw new Error("some legs weren't made");
+  writeFileSync(new URL("starts.json", out), starts);
   rmSync(here("baked/legs/"), { recursive: true, force: true });
   renameSync(out, here("baked/legs/"));
   const sum = (f) => done.reduce((s, d) => s + f(d), 0);

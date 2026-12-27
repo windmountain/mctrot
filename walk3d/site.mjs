@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(root, p), "utf8");
 const THREE = "node_modules/three/";
-const DATA = ["trotter.glb", "baked/streets.json", "baked/streets.png", "baked/water.png", "baked/shore.json", "baked/queensboro.json", "baked/island/city.json"];
+const DATA = ["trotter.glb", "baked/streets.json", "baked/streets.png", "baked/water.png", "baked/shore.json", "baked/queensboro.json", "baked/island/city.json", "baked/legs/starts.json"];
 
 function check() {
   const missing = [...DATA, "baked/sky.js", `${THREE}package.json`].filter((p) => !existsSync(join(root, p)));

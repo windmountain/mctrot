@@ -894,7 +894,12 @@ body.sim-page {
   box-shadow: inset 4px 4px 0 var(--start-hi), inset -4px -4px 0 var(--start-lo);
 }
 
-/* WALK: a smaller, green TWEAK, beside it. */
+/* WALK: a smaller, green TWEAK, beside it. Hidden for now, until
+   hamburglar() in the console (simulator.html). */
+body:not(.secrets) .start-walk {
+  display: none;
+}
+
 .sim-starts {
   flex: none;
   display: flex;
@@ -945,19 +950,19 @@ body.sim-page {
 /* On a phone there's no room side by side: WALK sits on top of TWEAK, both
    low and as wide as TWEAK was. */
 @media (max-width: 29.99rem) {
-  .sim-starts {
+  .secrets .sim-starts {
     flex-direction: column;
     align-items: stretch;
     gap: 0.375rem;
   }
 
-  .sim-starts .start-well {
+  .secrets .sim-starts .start-well {
     --depth: 4px;
     padding: 5px calc(5px + var(--depth)) calc(5px + var(--depth)) 5px;
     border-radius: 20px;
   }
 
-  .sim-starts .start-button {
+  .secrets .sim-starts .start-button {
     width: 5.75rem;
     height: 2.75rem;
     border-radius: 15px;

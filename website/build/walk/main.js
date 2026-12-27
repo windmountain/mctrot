@@ -37,8 +37,8 @@ async function findWalk(city) {
   if (stops) {
     for (const { id } of stops) if (!city.stores.some((s) => s.id === id)) throw new Error(`There's no McDonald's number ${id} on this map. It may have closed since this link was made.`);
     const keys = [...new Set(stops.slice(1).map(({ id }, i) => legKey(stops[i].id, id)))];
-    const legs = new Map(await Promise.all(keys.map(async (key) => [key, await get(`baked/legs/${key}.json`)])));
-    return stitch(stops, city.stores, (key) => legs.get(key));
+    const [starts, ...legs] = await Promise.all(["starts", ...keys].map((key) => get(`baked/legs/${key}.json`)));
+    return stitch(stops, city.stores, (key) => legs[keys.indexOf(key)], starts);
   }
   // On the site there are no baked walks: only the simulator's.
   if (document.documentElement.dataset.site !== undefined) throw new Error("This link has no walk in it.");

@@ -16,7 +16,7 @@ const text = (s, tag) => s.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1]
 const stops = [...gpx.matchAll(/<wpt [\s\S]*?<\/wpt>/g)].map(([w]) => ({
   id: text(w, "mctrot:mcdId"), name: text(w, "name"), arrive: Date.parse(text(w, "mctrot:arrive")), depart: Date.parse(text(w, "mctrot:depart")),
 }));
-const walk = stitch(stops, read("baked/island/city.json").stores, (key) => read(`baked/legs/${key}.json`));
+const walk = stitch(stops, read("baked/island/city.json").stores, (key) => read(`baked/legs/${key}.json`), read("baked/legs/starts.json"));
 walk.line = walk.line.map(([x, y, ts, on]) => [+x.toFixed(2), +y.toFixed(2), Math.round(ts), on]);
 
 const day = new Date(stops[0].arrive).toLocaleDateString("en-CA", { timeZone: "America/New_York" });

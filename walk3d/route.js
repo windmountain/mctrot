@@ -8,7 +8,7 @@
 // the next day), then when it leaves, if that isn't `stop` minutes later (it
 // waited for the doors to open). The simulator writes this: website/src/Walk.elm.
 
-const LEAD = 60; // m of the walk before the first door, to see it from outside
+const AWAY = 60; // m along the walk's first leg, to tell which way it goes
 const PACE = 1.5; // m/s, up to the first door
 const SPACING = 2; // m between points, so the walk follows the ground
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -83,9 +83,9 @@ export function openLeg({ steps, turns }) {
 }
 
 // stops: [{ id, name?, arrive, depart }]. stores: city.json's. legs: legKey =>
-// a baked leg. Gives { planned, line: [[x, y, ts, on a sidewalk?]], stops:
+// a baked leg. starts: legs.mjs's ways up to each store. Gives { planned, line: [[x, y, ts, on a sidewalk?]], stops:
 // [{ store, name?, arrive, depart }] }, for onIsland; store is its place in stores.
-export function stitch(stops, stores, legs) {
+export function stitch(stops, stores, legs, starts) {
   // Whole minutes can leave no time at all to get somewhere, or to stop.
   let last = -Infinity;
   const visits = stops.map(({ id, name, arrive, depart }) => {
@@ -108,11 +108,13 @@ export function stitch(stops, stores, legs) {
     for (let i = 1; i < leg.length; i++) far.push(far[i - 1] + dist(leg[i - 1], leg[i]));
     for (let i = 1; i < leg.length - 1; i++) line.push([leg[i][0], leg[i][1], v.depart + ((next.arrive - v.depart) * far[i]) / far.at(-1), leg[i][2]]);
   });
-  // Up to the first door, the way it's about to leave.
-  const lead = [];
-  for (let i = 2, m = 0; i < line.length && m < LEAD; i++) {
-    m += dist(line[i - 1], line[i]);
-    if (m > 0) lead.push([line[i][0], line[i][1], visits[0].arrive - (m / PACE) * 1000, line[i][3]]);
-  }
+  // Up to the first door, to see it from outside, from the side the trotter
+  // won't leave by.
+  let off = 2;
+  for (let m = 0; off < line.length - 1 && m < AWAY; off++) m += dist(line[off - 1], line[off]);
+  const ways = starts[stops[0].id].map(openLeg);
+  const way = ways.sort((a, b) => dist(b.at(-1), line[off]) - dist(a.at(-1), line[off]))[0] ?? [];
+  let m = 0;
+  const lead = way.slice(1).map((p, i) => [p[0], p[1], visits[0].arrive - ((m += dist(way[i], p)) / PACE) * 1000, p[2]]);
   return { planned: true, line: [...lead.reverse(), ...line], stops: visits };
 }

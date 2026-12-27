@@ -81,6 +81,11 @@
         query: Array.from(new URLSearchParams(window.location.search))
       }
     });
+    // In the console, shows or hides WALK, which isn't out yet.
+    window.hamburglar = function () {
+      return document.body.classList.toggle("secrets") ? "Robble robble!" : "…";
+    };
+
     // iOS Safari applies :active (the keys' pressed look) only on pages
     // with a touchstart listener.
     document.addEventListener("touchstart", function () {}, { passive: true });

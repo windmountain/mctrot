@@ -9,6 +9,7 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const city = read("baked/island/city.json");
 const { stores } = city;
 const leg = (key) => read(`baked/legs/${key}.json`);
+const starts = read("baked/legs/starts.json");
 const params = (s) => new URLSearchParams(s);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -31,7 +32,7 @@ test("a link says where and when", () => {
 test("a broken link says so", () => {
   for (const bad of ["stops=4825-285,3364-300", "date=2027-02-30&stop=4&stops=1-1,2-9", "date=2027-01-02&stop=4&stops=4825-285", "date=2027-01-02&stop=4&stops=4825-285,x", "date=2027-01-02&stop=4&stops=1-300,2-285", "date=2027-01-02&stop=4&stops=1-300,1-385"])
     assert.throws(() => readStops(params(bad)), /This link/, bad);
-  assert.throws(() => stitch(readStops(params("date=2027-01-02&stop=4&stops=1-285,3364-300")), stores, leg), /no McDonald's number 1 /);
+  assert.throws(() => stitch(readStops(params("date=2027-01-02&stop=4&stops=1-285,3364-300")), stores, leg, starts), /no McDonald's number 1 /);
 });
 
 test("a leg comes back as it was packed, either way round", () => {
@@ -72,7 +73,7 @@ test("any order makes a walk that keeps its times", () => {
   let seed = 7;
   const order = stores.map((s) => [(seed = (seed * 48271) % 2147483647), s.id]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
   const stops = readStops(params(`date=2027-07-04&stop=0&stops=${order.map((id, i) => `${id}-${300 + i * 200}`)}`));
-  const { walk } = onIsland(island, stitch(stops, stores, leg));
+  const { walk } = onIsland(island, stitch(stops, stores, leg, starts));
   assert.deepEqual(walk.stops.map((s) => s.id), order);
   stops.forEach((s, i) => {
     const at = walk.at(s.arrive);
@@ -84,7 +85,30 @@ test("any order makes a walk that keeps its times", () => {
 
 test("stops with no time between them still work", () => {
   const island = createIsland(city, async (key) => read(`baked/island/${key}.json`));
-  const { walk } = onIsland(island, stitch(readStops(params("date=2027-01-02&stop=0&stops=4825-285,3364-285,24739-285")), stores, leg));
+  const { walk } = onIsland(island, stitch(readStops(params("date=2027-01-02&stop=0&stops=4825-285,3364-285,24739-285")), stores, leg, starts));
   for (let ms = walk.start; ms <= walk.end; ms += 250) assert.ok(Number.isFinite(walk.at(ms).x));
   assert.equal(walk.stops.length, 3);
+});
+
+test("wherever it starts and goes, the trotter comes from the other side", () => {
+  const { west, north, cols } = read("baked/walkable.json");
+  const kind = readFileSync(new URL("baked/walkable.bin", import.meta.url));
+  let least = Infinity;
+  for (const a of stores)
+    for (const b of stores) {
+      if (a === b) continue;
+      const { line, stops: [first] } = stitch(readStops(params(`date=2027-01-02&stop=4&stops=${a.id}-285,${b.id}-600`)), stores, leg, starts);
+      const door = line.findIndex((p) => p[2] >= first.arrive);
+      const lead = line.slice(0, door + 1);
+      const long = lead.reduce((m, p, i) => (i ? m + dist(p, lead[i - 1]) : 0), 0);
+      assert.ok(long > 40 && long < 95, `${a.name}: ${long} m`);
+      assert.ok(lead.every((p, i) => !i || p[2] > lead[i - 1][2]));
+      for (const [x, y] of lead.slice(0, -3)) assert.notEqual(kind[Math.floor(north - y) * cols + Math.floor(x - west)], 1, a.name);
+      let [m, i] = [0, door + 1];
+      for (; i < line.length - 1 && m < long; i++) m += dist(line[i], line[i + 1]);
+      const apart = dist(lead[0], line[i]);
+      if (apart < least) least = apart;
+      assert.ok(apart > 60, `${a.name} to ${b.name}: ${apart.toFixed(0)} m`);
+    }
+  console.log(`# at least ${least.toFixed(0)} m between where it starts and where it leaves to`);
 });

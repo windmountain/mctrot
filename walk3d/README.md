@@ -8,13 +8,15 @@ GPS, or any route the simulator finds.
 
 - http://localhost:8010/ is January 2 as planned, all 46 stops.
   http://localhost:8010/?walk=2026-11-21 is November 21 as it was.
-- On the site it's at `/walk/`, opened by the simulator's WALK button. The link
+- On the site it's at `/walk/`, opened by the simulator's WALK button (hidden
+  for now: `hamburglar()` in the console there shows it). The link
   has the stops and times in it; `route.js` says how, and joins up the walk.
   `site.mjs` puts the page in `website/build/walk/` (about 100 MB, nearly all
   of it the island's tiles) when the website is built. Only walks from links
   are there, not the baked January 2 and November 21.
 - `legs.mjs` bakes the walk between every two McDonald's, on the sidewalks:
-  `baked/legs/`, about two minutes, after `island.mjs`.
+  `baked/legs/`, about two minutes, after `island.mjs`. Also the ways up to
+  each one from either side: a walk begins on the side it won't leave by.
 - `bake-walk3d` makes the island and the legs again, for when the stores
   change. `run-all` does it.
 - `planned-walk.mjs` joins the planned route's legs, with its planned
