@@ -3,13 +3,12 @@
 // into reach, and only those that can be seen from the trotter's tile are drawn.
 import * as THREE from "three";
 import { createHeights } from "./heights.js";
-import { buildStores, geometry, gray, LOOK, roofs, wallColumns } from "./scene.js";
+import { buildStores, geometry, gray, LOOK, wallColumns } from "./scene.js";
 import { trackWalk, wallGrid } from "./walk.js";
 
 const LOAD = 2; // tiles each way to load around the trotter's own
 const PAVED = 480; // m: past this the sidewalks can't be told from the road
 const LAND = { cells: 48, within: 2600 }; // a piece of ground, and how far off to draw it
-const ALOFT = { reach: 1800, load: 4, paved: 1000 }; // m, tiles, m: what's made and drawn from the air
 const WATER = -0.6; // m: the rivers' level
 const KEEP = 2200; // m: buildings farther off than this are forgotten
 const BUDGET = 4; // ms a frame to spend making things
@@ -104,43 +103,13 @@ export function createIsland(city, loadTile, sea) {
   let seen = new Set();
   function pick({ mesh, spans }) {
     const some = [...spans].filter(([id]) => seen.has(id)).map(([, span]) => span);
-    mesh.visible = some.length > 0 && !aloft;
+    mesh.visible = some.length > 0;
     if (!some.length) return;
     const index = new Uint32Array(some.reduce((a, s) => a + s[1], 0));
     let i = 0;
     for (const [from, count] of some) for (let k = 0; k < count; k++) index[i++] = from + k;
     mesh.geometry.index?.array && mesh.geometry.dispose();
     mesh.geometry.setIndex(new THREE.BufferAttribute(index, 1));
-  }
-
-  // From the air: every building about, roofs and all, whatever the street
-  // can see. Made the first time, for the place it's first wanted.
-  let aloft = null;
-  let above = null;
-  function setAloft(at) {
-    if (Boolean(at) === Boolean(aloft)) return;
-    aloft = at;
-    if (at && !above) {
-      above = new THREE.Group();
-      above.name = "from above";
-      const [walls, tops] = [[[], []], [[], []]];
-      for (const b of buildings) {
-        const [x, n] = b.rings[0][0];
-        if (Math.hypot(x - at[0], n - at[1]) > ALOFT.reach) continue;
-        if (b.height < city.tower) wallColumns(b, b.id, at, ...walls);
-        roofs(b, at, ...tops);
-      }
-      for (const [name, [pos, col]] of [["buildings", walls], ["roofs", tops]]) {
-        const m = new THREE.Mesh(geometry(pos, col), near);
-        m.position.set(at[0], 0, -at[1]);
-        m.castShadow = m.receiveShadow = true;
-        m.name = name;
-        above.add(m);
-      }
-      group.add(above);
-    }
-    if (above) above.visible = Boolean(at);
-    blocks.forEach(pick);
   }
 
   // ---------- the ground ----------
@@ -332,8 +301,7 @@ export function createIsland(city, loadTile, sea) {
   }
   function update(x, n, budget = BUDGET) {
     const stop = performance.now() + budget;
-    const load = aloft ? ALOFT.load : LOAD;
-    for (const key of around(x, n, load)) {
+    for (const key of around(x, n, LOAD)) {
       if (tiles.has(key)) continue;
       tiles.set(key, "coming");
       loadTile(key).then((data) => ready.push([key, data]), () => setTimeout(() => tiles.delete(key), 3000)); // try again soon
@@ -349,12 +317,12 @@ export function createIsland(city, loadTile, sea) {
       seen = new Set(tiles.get(at).see);
       blocks.forEach(pick);
       for (const [key, t] of tiles)
-        if (t.meshes && distance(key, TILE, x, n) > (load + 2) * TILE * 1.5) forget(t), tiles.delete(key);
+        if (t.meshes && distance(key, TILE, x, n) > (LOAD + 2) * TILE * 1.5) forget(t), tiles.delete(key);
       for (const [key, b] of blocks)
         if (distance(key, TILE, x, n) > KEEP) group.remove(b.mesh), b.mesh.geometry.dispose(), blocks.delete(key);
     }
     for (const t of tiles.values())
-      if (t.meshes) for (const m of t.meshes) m.visible = Math.hypot(m.position.x + TILE / 2 - x, -m.position.z + TILE / 2 - n) < (aloft ? ALOFT.paved : PAVED);
+      if (t.meshes) for (const m of t.meshes) m.visible = Math.hypot(m.position.x + TILE / 2 - x, -m.position.z + TILE / 2 - n) < PAVED;
     // The ground, then this tile's buildings, then the ones next door will need.
     const size = LAND.cells * terrain.cell;
     const from = [terrain.x, terrain.y];
@@ -374,7 +342,7 @@ export function createIsland(city, loadTile, sea) {
       }
     }
     shops.userData.update(x, n);
-    return !ready.length && around(x, n, load).every((k) => tiles.get(k) !== "coming");
+    return !ready.length && around(x, n, LOAD).every((k) => tiles.get(k) !== "coming");
   }
 
   // ---------- the minimap's streets ----------
@@ -408,7 +376,7 @@ export function createIsland(city, loadTile, sea) {
   };
 
   return {
-    group, ground, pavedAt, stand, stores, update, setAloft, paintStreets, clearTo: walls.clearTo, color,
+    group, ground, pavedAt, stand, stores, update, paintStreets, clearTo: walls.clearTo, color,
     setClear: (clear) => (skylineHaze.value = clear ? LOOK.skyline : 1),
     counts: () => ({ tiles: tiles.size, blocks: blocks.size, seen: seen.size, here }),
   };

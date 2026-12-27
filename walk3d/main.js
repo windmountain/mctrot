@@ -15,7 +15,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
-import { buildBridge, helicopter, RIVER, wayThere } from "./queensboro.js";
+import { buildBridge } from "./queensboro.js";
 import { BUILD, createWorld, WEATHER } from "./scene.js";
 
 const params = new URLSearchParams(location.search);
@@ -102,16 +102,12 @@ const scrubber = document.getElementById("walk-time");
 const playButton = document.getElementById("play");
 const walkShown = document.getElementById("walk-shown");
 scrubber.max = Math.floor((end - start) / 1000);
-let atBridge = false; // the button took us there: look around for as long as you like
 let scrubTo = null; // jumps once a frame, however fast it's dragged
 function setPaused(on) {
   paused = on;
-  world.stay = paused && atBridge;
-  if (!paused && atBridge) world.perch = null, viewFrom(null); // back to the trotter
   playButton.textContent = paused ? "Play" : "Pause";
 }
 playButton.addEventListener("click", () => setPaused(!paused));
-scrubber.addEventListener("input", () => leaveBridge());
 scrubber.addEventListener("input", () => (scrubTo = start + scrubber.value * 1000));
 function showScrubber() {
   const second = Math.floor((ms - start) / 1000);
@@ -194,45 +190,12 @@ function setFirstPerson(on) {
 firstPersonButton.addEventListener("click", () => setFirstPerson(!world.firstPerson));
 setFirstPerson(params.get("view") === "first");
 
-// The Queensboro Bridge, and a button that goes there.
 place.city.group.add(buildBridge(bridgeData, place.city.ground));
-const bridgePanel = document.getElementById("bridge");
-const bridgeAt = wayThere(place.walk);
-const toBridge = document.getElementById("to-bridge");
-toBridge.hidden = bridgeAt === null;
-toBridge.addEventListener("click", () => goToBridge("First Avenue"));
-const bridgeViews = document.getElementById("bridge-views");
-const viewButtons = ["First Avenue", "The river", "Helicopter"].map((from) => {
-  const b = document.createElement("button");
-  b.textContent = from;
-  b.addEventListener("click", () => goToBridge(from));
-  return b;
-});
-bridgeViews.append(...viewButtons);
-const viewFrom = (from) => viewButtons.forEach((b) => b.setAttribute("aria-pressed", b.textContent === from));
-function goToBridge(from) {
-  if (!atBridge) world.later = midnight + 10 * 60 * MINUTE - bridgeAt; // it's dark when the trotter gets there: see it at 10 AM
-  scrubTo = null;
-  world.jump((ms = bridgeAt));
-  if (from === "The river") world.perch = RIVER;
-  else if (from === "Helicopter") world.perch = helicopter(matchMedia("(prefers-reduced-motion: reduce)").matches);
-  else world.drag(-world.yaw - 0.45, -world.pitch - 0.3); // toward the river, and up
-  atBridge = true;
-  setPaused(true);
-  viewFrom(from);
-  bridgeViews.hidden = false;
-}
-// Off again: scrubbed, or jumped.
-function leaveBridge() {
-  atBridge = false;
-  world.stay = false;
-  viewFrom(null);
-}
 
 // After a click or a drag, give the keys back to the walk.
 const hud = document.getElementById("hud");
 const bar = document.getElementById("scrubber");
-for (const part of [hud, bar, bridgePanel]) part.addEventListener("pointerup", () => setTimeout(() => document.activeElement !== picker && document.activeElement.blur()));
+for (const part of [hud, bar]) part.addEventListener("pointerup", () => setTimeout(() => document.activeElement !== picker && document.activeElement.blur()));
 
 world.jump(ms);
 let last = performance.now();
@@ -265,14 +228,14 @@ renderer.domElement.addEventListener("pointermove", (e) => {
 });
 for (const type of ["pointerup", "pointercancel"]) renderer.domElement.addEventListener(type, () => (held = null));
 addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || [hud, bar, bridgePanel].some((part) => part.contains(e.target))) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || hud.contains(e.target) || bar.contains(e.target)) return;
   if (e.key === " ") setPaused(!paused);
   else if ("1234".includes(e.key)) setSpeed([1, 4, 16, 60][e.key - 1]);
   else if (e.key === "+" || e.key === "=") setZoom(zoom - 1);
   else if (e.key === "-") setZoom(zoom + 1);
   else if (e.key.toLowerCase() === "j") toggleJog();
   else if (e.key.toLowerCase() === "f") setFirstPerson(!world.firstPerson);
-  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") leaveBridge(), world.jump((ms = clamp(ms + (e.key === "ArrowLeft" ? -30_000 : 30_000))));
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") world.jump((ms = clamp(ms + (e.key === "ArrowLeft" ? -30_000 : 30_000))));
   else if (e.key.toLowerCase() === "c") {
     localStorage.removeItem("walk3d-building-color");
     picker.value = world.buildingColor = original;

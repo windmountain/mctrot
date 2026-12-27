@@ -63,18 +63,6 @@ export function wallColumns(b, i, [ox, on], pos, col) {
       }
     }
 }
-// Its roof, for looking down on.
-export function roofs(b, [ox, on], pos, col) {
-  for (const r of b.rings) {
-    const v = r.map(([x, n]) => new THREE.Vector2(x - ox, n - on));
-    if (THREE.ShapeUtils.area(v) < 0) v.reverse();
-    for (const t of THREE.ShapeUtils.triangulateShape(v, [])) {
-      if (THREE.ShapeUtils.area(t.map((i) => v[i])) < 0.01) continue; // a kink in the outline
-      for (const i of t) pos.push(v[i].x, b.top, -v[i].y), col.push(0.62, 0.62, 0.62);
-    }
-  }
-}
-
 // A soft round glow, fading to nothing at the edge.
 function haloTexture() {
   const N = 64;
@@ -505,8 +493,6 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
   let reach = 1; // how much of the way back the camera is: walls push it in
   let firstPerson = false;
   let held = null; // outside a McDonald's: where the camera waits, and how it's let go
-  let perch = null; // as given: a place, or what gives one
-  let flown = null; // where that is now: looking from somewhere else, not from behind the trotter
   let fresh = true; // nothing to wait from: just started, or jumped
   const eye = new THREE.Vector3();
   const target = new THREE.Vector3();
@@ -520,7 +506,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       : Math.atan2(w.dir[0], w.dir[1]);
     if (heading === null) heading = facing;
     heading = swing(heading, facing, 1 - Math.exp(-(firstPerson ? FIRST_PERSON : CAMERA).turn * seconds));
-    if (!look.stay) look.idle += seconds;
+    look.idle += seconds;
     if (look.idle > 3) {
       const f = 1 - Math.exp(-1.2 * seconds);
       look.yaw = swing(look.yaw, 0, f);
@@ -542,17 +528,11 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       if (held) letGo(mx, mn, seconds);
     }
     fresh = false;
-    if (flown) {
-      view = flown.yaw + look.yaw;
-      const pitch = flown.pitch + look.pitch;
-      eye.set(flown.x, flown.h, -flown.n);
-      target.set(flown.x + Math.sin(view), flown.h - Math.tan(pitch), -(flown.n + Math.cos(view)));
-    }
     camera.position.copy(eye);
     camera.lookAt(target);
     dome.position.set(eye.x, eye.y, eye.z);
     // Things fade into the sky behind them, near enough: the horizon ahead.
-    domeColor(4, (view / Math.PI) * 180 + turn, c);
+    domeColor(4, (a / Math.PI) * 180 + turn, c);
     scene.fog.color.lerp(c, seconds > 0 ? 1 - Math.exp(-3 * seconds) : 1);
   }
 
@@ -660,12 +640,6 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     get weather() {
       return weather;
     },
-    get yaw() {
-      return look.yaw;
-    },
-    get pitch() {
-      return look.pitch;
-    },
     drag(dx, dy) {
       look.yaw += dx;
       // Your own eyes can look right up at the towers.
@@ -673,23 +647,8 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       look.pitch = Math.max(lo, Math.min(hi, look.pitch + dy));
       look.idle = 0;
     },
-    // Whether to keep looking where it was dragged, not drift back behind.
-    set stay(on) {
-      look.stay = on;
-    },
-    // { x, n, h, yaw, pitch, near }: look from there until the next jump, or
-    // null. Or what gives that, for a time in seconds. near: the street whose
-    // view of the city to draw. aloft: from the air, so all of it.
-    set perch(at) {
-      perch = at;
-      Object.assign(look, { yaw: 0, pitch: 0 });
-      heading = null;
-      held = null;
-      fresh = true;
-    },
     // Start again somewhere else in the walk, with no swooping there.
     jump(ms) {
-      perch = null;
       heading = null;
       held = null;
       fresh = true;
@@ -700,11 +659,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     },
     update(ms, seconds, elapsed) {
       const w = table.at(ms);
-      flown = typeof perch === "function" ? perch(elapsed) : perch;
-      city.setAloft?.(flown?.aloft ? flown.near : null);
-      // Haze as thick as the street's would hide the city from up there.
-      scene.fog.density = (LOOK.fog + WEATHER[weather].fog) * (flown?.aloft ? 0.45 : 1);
-      city.update?.(...(flown?.near ?? [w.x, w.n]));
+      city.update?.(w.x, w.n);
       trotter.visible = w.visible;
       trotter.position.set(w.x, w.h, -w.n);
       const face = Math.atan2(w.dir[0], -w.dir[1]);

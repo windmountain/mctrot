@@ -25,8 +25,8 @@ GPS. Separate from the website and the recorder.
   one `baked/island/city.json` and a 240 m tile for each bit of ground, on a grid
   turned 29° to the streets. `island.js` loads and draws them around the
   trotter. `walk-track.mjs` makes the Nov 21 GPS into a walk through it.
-- `queensboro.js` is the Queensboro Bridge's roadways; the button at the top left
-  goes there. `queensboro.mjs` bakes their outlines.
+- `queensboro.js` is the Queensboro Bridge's roadways. `queensboro.mjs` bakes their
+  outlines.
 - `trotter.mjs` turns a rigged FBX into `trotter.glb`, the model that walks.
 - The sky is `recorder/api/src/sky.ts`, copied in by `sky.mjs`.
 - `main.js` lists the keys and the URL options.
