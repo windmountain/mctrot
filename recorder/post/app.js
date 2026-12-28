@@ -1,13 +1,15 @@
-// The upload page: Check In, Post and Upload, from the road, and a list of
-// what's been sent, where anything can be deleted and text posts edited.
+// The upload page, from the road: a card for each order (from its McDonald's
+// receipt, or made by hand) with Eaten and Not Eaten; Post and Upload; and a
+// list of what's been sent, where answers can be changed, posts deleted and
+// text posts edited.
 //
 // Everything I do goes into an outbox on the phone (IndexedDB) first, with
 // its own id and the time I did it, and is sent from there until the
 // server confirms it. Bad signal only delays things; retries can't
 // duplicate them (the server ignores an id it already has).
 //
-// Two lanes, so a long video upload never holds up a check-in: messages
-// (check-ins, text posts) and uploads (photos, videos, voice notes) send
+// Two lanes, so a long video upload never holds up an answer: messages
+// (orders, answers, text posts) and uploads (photos, videos, voice notes) send
 // independently. Uploads use tus, so a dropped upload resumes where it
 // stopped, even after the page is closed and reopened.
 //
@@ -52,8 +54,10 @@ const allItems = async () => {
   return items.sort((a, b) => b.createdAt - a.createdAt);
 };
 
-// An item: { id, kind: "visit" (a check-in) | "post" | "upload", ts, state, error?,
-//   createdAt, sentAt?, text? (post), file?, name?, type?, size?, media? (upload) }
+// An item: { id, kind: "order" (by hand) | "answer" | "post" | "upload", ts, state,
+//   error?, createdAt, sentAt?, storeId? and storeName? (order, answer),
+//   orderId? and eaten? (answer), text? (post),
+//   file?, name?, type?, size?, media? (upload) }
 // state: "queued" (waiting for signal or its turn), "sending" or
 // "uploading", "processing" (uploaded; the server is working on it),
 // "sent" (then it leaves the outbox for the Sent list), "failed".
@@ -146,8 +150,10 @@ const flushMessages = lane(
     await putItem(item);
     await render();
     const body =
-      item.kind === "visit"
-        ? { url: "/visits", json: { id: item.id, ts: item.ts } }
+      item.kind === "order"
+        ? { url: "/orders", json: { id: item.id, ts: item.ts, storeId: item.storeId } }
+        : item.kind === "answer"
+        ? { url: "/answers", json: { orderId: item.orderId, eaten: item.eaten, ts: item.ts, storeId: item.storeId } }
         : { url: "/posts", json: { id: item.id, ts: item.ts, type: "text", text: item.text } };
     let res;
     try {
@@ -259,11 +265,15 @@ addEventListener("online", () => flush());
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     flush();
+    refreshOrders();
     refreshSent();
   }
 });
+let ticks = 0;
 setInterval(() => {
   flush();
+  // A receipt can come at any moment.
+  if (++ticks % 3 === 0 && document.visibilityState === "visible") refreshOrders();
   // The server can still be working on something already sent: a
   // DoubleTake pair is made after both its clips have arrived.
   if (sent?.some((i) => i.status === "processing" || i.waitingForPair)) refreshSent();
@@ -339,13 +349,16 @@ async function render() {
   const justSent = items.filter((i) => i.state === "sent");
   if (justSent.length) {
     for (const i of justSent) {
+      noteSent(i);
       await deleteItem(i.id);
       URL.revokeObjectURL(previews.get(i.id));
       previews.delete(i.id);
     }
     items = items.filter((i) => i.state !== "sent");
+    refreshOrders();
     refreshSent();
   }
+  renderOrders(items);
   outboxIds = new Set(items.map((i) => i.id));
   const visible = items;
 
@@ -358,8 +371,10 @@ async function render() {
       const what = document.createElement("span");
       what.className = "what";
       what.textContent =
-        item.kind === "visit"
-          ? "📍 Check-in"
+        item.kind === "order"
+          ? `🍔 ${item.storeName}`
+          : item.kind === "answer"
+          ? answerText(item)
           : item.kind === "post"
             ? `💬 ${item.text}`
             : `${item.name} · ${mb(item.size)} MB`;
@@ -478,6 +493,125 @@ function flash(text) {
   flashTimer = setTimeout(() => ($("flash").textContent = ""), 3000);
 }
 
+// --- Orders: eaten, or not -------------------------------------------------
+
+// From GET /orders: { orders, stores }, the cards to answer and the stores
+// to pick from. Kept on the phone, so the cards are there without signal.
+let known = JSON.parse(localStorage.getItem("mctrot-orders") ?? "null") ?? { orders: [], stores: [] };
+let ordersShown = "";
+
+function setKnown(value) {
+  known = value;
+  localStorage.setItem("mctrot-orders", JSON.stringify(known));
+}
+
+async function refreshOrders() {
+  if (needsSignIn) return;
+  try {
+    const res = await fetch("/orders", { credentials: "same-origin" });
+    if (res.status === 401) {
+      needsSignIn = true;
+      return;
+    }
+    if (!res.ok) return;
+    setKnown(await res.json());
+    setOnline(true);
+  } catch {
+    return; // No signal: the ones we know of stay.
+  }
+  renderOrders(await allItems());
+}
+
+// What the server now has, until refreshOrders hears it from there: so a
+// card doesn't blink back, or vanish, as its item leaves the outbox.
+function noteSent(item) {
+  if (item.kind === "order") setKnown({ ...known, orders: [...known.orders, handOrder(item)] });
+  if (item.kind === "answer") setKnown({ ...known, orders: known.orders.filter((o) => o.id !== item.orderId) });
+}
+
+const handOrder = (item) => ({ id: item.id, ts: item.ts, storeId: item.storeId, storeName: item.storeName, items: [] });
+const answerText = ({ eaten, storeName }) => `${eaten ? "✅ Eaten" : "❌ Not Eaten"} · ${storeName ?? "Unknown McDonald’s"}`;
+
+function renderOrders(outbox) {
+  // Made here but not sent yet counts too; answered here but not sent, doesn't.
+  // If sending an answer failed, the card comes back.
+  const waiting = outbox.filter((i) => i.state !== "failed");
+  const answered = new Set(waiting.filter((i) => i.kind === "answer").map((i) => i.orderId));
+  const mine = waiting.filter((i) => i.kind === "order").map(handOrder);
+  const have = new Set(known.orders.map((o) => o.id));
+  const open = [...known.orders, ...mine.filter((o) => !have.has(o.id))].filter((o) => !answered.has(o.id)).sort((a, b) => a.ts - b.ts);
+
+  // Drawn only when it changes, so a tap or a store being picked isn't lost.
+  const now = JSON.stringify([open, open.some((o) => !o.storeId) && known.stores.length]);
+  if (now === ordersShown) return;
+  ordersShown = now;
+  $("orders").replaceChildren(...open.map(orderCard));
+}
+
+function orderCard(order) {
+  const card = document.createElement("div");
+  card.className = "card order";
+  const name = document.createElement("h2");
+  name.textContent = order.storeName ?? "A McDonald’s";
+  const what = document.createElement("p");
+  what.textContent = order.items.map((i) => (i.qty > 1 ? `${i.qty} × ${i.name}` : i.name)).join(", ");
+  const when = document.createElement("p");
+  when.className = "small";
+  when.textContent = `Ordered ${dateTimeText(order.ts)}`;
+  card.append(name, what, when);
+  // The receipt couldn't say which store, or it isn't in the plan.
+  let pick;
+  if (!order.storeId) {
+    pick = document.createElement("select");
+    pick.setAttribute("aria-label", "Which McDonald’s?");
+    fillStores(pick, "Which McDonald’s?");
+    card.append(pick);
+  }
+  const answer = async (eaten) => {
+    const store = pick && known.stores.find((s) => s.id === pick.value);
+    if (eaten && pick && !store) {
+      flash("Pick which McDonald’s first");
+      return;
+    }
+    const storeName = store?.name ?? order.storeName;
+    await enqueue("answer", { orderId: order.id, eaten, storeName, ...(store && { storeId: store.id }) });
+    flash(answerText({ eaten, storeName }));
+  };
+  const answers = document.createElement("div");
+  answers.className = "answers";
+  answers.append(button("Eaten", () => answer(true), "eaten"), button("Not Eaten", () => answer(false)));
+  answers.firstChild.classList.remove("secondary");
+  card.append(answers);
+  return card;
+}
+
+// The stores still to do, nearest first, then the ones done.
+function fillStores(select, prompt) {
+  const option = (value, text) => Object.assign(document.createElement("option"), { value, textContent: text });
+  const stores = [...known.stores].sort((a, b) => a.eaten - b.eaten);
+  select.replaceChildren(
+    ...(prompt ? [option("", prompt)] : []),
+    ...stores.map((s) => option(s.id, `${s.name} · ${s.address}${s.eaten ? " (done)" : ""}`)),
+  );
+}
+
+$("no-receipt").addEventListener("click", async () => {
+  $("picker").hidden = false;
+  await refreshOrders(); // for the nearest, if there's signal
+  fillStores($("picker-store"));
+  if (!known.stores.length) flash("The list of McDonald’s hasn’t loaded yet. Try again with signal.");
+});
+
+$("picker-cancel").addEventListener("click", () => ($("picker").hidden = true));
+
+$("picker-add").addEventListener("click", async () => {
+  const store = known.stores.find((s) => s.id === $("picker-store").value);
+  if (!store) return;
+  $("picker").hidden = true;
+  await enqueue("order", { storeId: store.id, storeName: store.name });
+  flash(`Added ${store.name}`);
+});
+
 // --- Sent: what the server has ---------------------------------------------
 
 // From GET /sent; null until first loaded.
@@ -507,7 +641,7 @@ async function refreshSent() {
 const MEDIA_NAME = { photo: "Photo", video: "Video", voice: "Voice note", pair: "DoubleTake" };
 
 function sentWhat(item) {
-  if (item.kind === "checkin") return "📍 Check-in";
+  if (item.kind === "order") return answerText(item.order);
   if (item.type === "text") return `💬 ${item.text}`;
   // DoubleTake's two clips, paired by the server: shown as one, in its order.
   if (item.type === "pair") return `🎬 DoubleTake · ${item.order === "BA" ? "B then A" : "A then B"}`;
@@ -548,19 +682,35 @@ function renderSent() {
       when.className = "when";
       when.textContent = dateTimeText(item.ts);
       const buttons = [];
+      if (item.kind === "order") {
+        const { id, eaten, storeId, storeName } = item.order;
+        // One set aside without saying which McDonald's can't become eaten
+        // here; No receipt? adds it properly.
+        if (eaten || storeId) {
+          buttons.push(
+            button(eaten ? "Make it Not Eaten" : "Make it Eaten", async () => {
+              await enqueue("answer", { orderId: id, eaten: !eaten, storeName });
+            }),
+          );
+        }
+      }
       if (item.kind === "post" && item.type === "text") buttons.push(button("Edit", () => startEditing(item)));
       // A pair's order is only ever set here; both cuts are already made.
       if (item.kind === "post" && item.type === "pair" && item.status === "ready") {
         buttons.push(button(item.order === "BA" ? "Make it A then B" : "Make it B then A", () => swapOrder(item)));
       }
-      buttons.push(
-        button("Delete", async () => {
-          if (await deleteOnServer(item)) {
-            sent = sent.filter((i) => i.id !== item.id);
-            renderSent();
-          }
-        }, "danger"),
-      );
+      // A receipt can't be deleted; Not Eaten sets it aside.
+      if (item.kind === "post" || item.order.kind === "hand") {
+        buttons.push(
+          button("Delete", async () => {
+            if (await deleteOnServer(item)) {
+              sent = sent.filter((i) => i.id !== item.id);
+              renderSent();
+              refreshOrders();
+            }
+          }, "danger"),
+        );
+      }
       li.append(what, when, actions(...buttons));
       return li;
     }),
@@ -573,9 +723,9 @@ function renderSent() {
 
 // Deleting is for good. Returns whether it's gone.
 async function deleteOnServer(item) {
-  const what = item.kind === "checkin" || item.kind === "visit" ? "this check-in" : "this post";
+  const what = item.kind === "order" ? "this order" : "this post";
   if (!confirm(`Delete ${what} for good? It disappears from /live.`)) return false;
-  const url = item.kind === "checkin" ? `/visits/${encodeURIComponent(item.id)}` : `/posts/${encodeURIComponent(item.id)}`;
+  const url = item.kind === "order" ? `/orders/${encodeURIComponent(item.id)}` : `/posts/${encodeURIComponent(item.id)}`;
   let res;
   try {
     res = await api(url, undefined, "DELETE");
@@ -662,11 +812,6 @@ async function saveEdit(text) {
 
 // --- Buttons -------------------------------------------------------------
 
-$("visit").addEventListener("click", async () => {
-  await enqueue("visit");
-  flash("Checked in");
-});
-
 $("post").addEventListener("click", () => {
   if (editing) stopEditing();
   $("composer").hidden = false;
@@ -737,6 +882,7 @@ function signedIn() {
   $("signin").hidden = true;
   $("app").hidden = false;
   flush();
+  refreshOrders();
   refreshSent();
 }
 

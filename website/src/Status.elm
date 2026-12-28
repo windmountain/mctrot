@@ -33,14 +33,14 @@ import SolarTime
 
 
 {-| `visits`: one per McDonald's visited, its planned arrival (if the plan
-has times) and its first check-in. `stores`: how many there are. `start`:
+has times), when I got there (`at`) and when it counted (`done`: eaten). `stores`: how many there are. `start`:
 the plan's first arrival, and its address.
 -}
 type alias Input sun =
     { now : Int
     , stores : Int
     , start : Maybe { at : Int, address : String }
-    , visits : List { planned : Maybe Int, at : Int, skipped : Bool }
+    , visits : List { planned : Maybe Int, at : Int, done : Int, skipped : Bool }
     , weather : Maybe Weather
     , sun : Maybe (SolarTime.Times sun)
     , latestPost : Maybe { at : Int, kind : PostKind }
@@ -146,7 +146,7 @@ paragraph input =
 
             progress =
                 if finished then
-                    "Done: all " ++ String.fromInt input.stores ++ skips ++ " in " ++ span (Maybe.map .at last |> Maybe.withDefault input.now) first ++ "."
+                    "Done: all " ++ String.fromInt input.stores ++ skips ++ " in " ++ span (List.map .done input.visits |> List.maximum |> Maybe.withDefault input.now) first ++ "."
 
                 else
                     String.fromInt visited

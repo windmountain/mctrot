@@ -10,7 +10,10 @@ export type Db = DatabaseSync;
 export type Recorded = {
   source: string;
   points: [ts: number, lat: number, lon: number, accuracy: number | null, receivedAt: number][];
-  visitTaps: number[];
+  // Before December 2026 a visit was a check-in, matched to a store by GPS.
+  // Since, it's an order that was eaten, and its receipt says which store.
+  visitTaps?: number[];
+  meals?: { storeId: string; orderedAt: number; eatenAt: number }[];
   posts: Record<string, string | number | null>[];
   weather: (Record<string, number | null> & { current: Record<string, number> })[];
   guestComments: { id: number; postId: string; name: string; link: string | null; text: string; ts: number }[];
@@ -46,7 +49,7 @@ export function openRecorded(recorded: Recorded): Db {
     db.exec("commit");
   };
   insert("points", ["ts", "lat", "lon", "accuracy"], recorded.points.map((p) => p.slice(0, 4)));
-  insert("visit_taps", ["ts"], recorded.visitTaps.map((ts) => [ts]));
+  insert("visit_taps", ["ts"], (recorded.visitTaps ?? []).map((ts) => [ts]));
   insert("posts", POST_COLUMNS, recorded.posts.map((p) => POST_COLUMNS.map((c) => p[c] ?? null)));
   // The sky reads Open-Meteo's reply from raw: here, just the part kept.
   insert(

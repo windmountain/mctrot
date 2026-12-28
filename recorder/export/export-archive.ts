@@ -10,7 +10,7 @@
 // The server runs only around an attempt (see ../README.md); this and each
 // attempt's ingredients, in <mctrotter>/<date>/ here, are what's left of it:
 //
-//   recorded.json     what it recorded: GPS points, check-in taps, posts,
+//   recorded.json     what it recorded: GPS points, meals (or check-in taps), posts,
 //       weather readings, guests' approved comments and likes (dumped from
 //       the event's redacted database; see db.ts)
 //   route-plan.json   the plan the server used, made from route-plan.gpx
@@ -126,8 +126,9 @@ const track: [number, number, number][][] = [];
   finish();
 }
 
-// Visits, matched as /live matched them at the end of the day. Before late
-// GPS arrived some showed as pending; the archive keeps the final answer.
+// Visits: the McDonald's eaten at. In a recording with check-ins instead
+// (November 21, 2026), those, matched to stores as /live matched them at the end
+// of the day.
 type Skip = { storeId: string; at: string; why: string };
 const skips: Skip[] = skipsPath ? (JSON.parse(readFileSync(skipsPath, "utf8")) as { skips: Skip[] }).skips : [];
 for (const skip of skips) {
@@ -135,10 +136,15 @@ for (const skip of skips) {
   if (Number.isNaN(Date.parse(skip.at))) throw new Error(`skip of ${skip.storeId}: bad time ${skip.at}`);
 }
 const skipTimes = skips.map((s) => Date.parse(s.at));
-const matched = matchVisits(tapsBetween(db, 0, Number.MAX_SAFE_INTEGER), plan.stores, (ts) => positionFromDb(db, ts));
+for (const m of recorded.meals ?? []) {
+  if (!plan.stores.some((s) => s.id === m.storeId)) throw new Error(`eaten at ${m.storeId}: no such store in the plan`);
+}
+const matched = recorded.meals
+  ? recorded.meals.map((m) => ({ tapTs: m.eatenAt, orderedAt: m.orderedAt, status: "matched" as const, storeId: m.storeId }))
+  : matchVisits(tapsBetween(db, 0, Number.MAX_SAFE_INTEGER), plan.stores, (ts) => positionFromDb(db, ts));
 for (const skip of skips) {
   if (matched.some((v) => v.status === "matched" && v.storeId === skip.storeId)) {
-    throw new Error(`skip of ${skip.storeId}: it was checked in at`);
+    throw new Error(`skip of ${skip.storeId}: it was visited`);
   }
 }
 const visits = [

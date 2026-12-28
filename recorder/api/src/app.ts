@@ -8,7 +8,7 @@ import { requireToken, same, tokenMatches } from "./auth.ts";
 import { type Db, dbStatus } from "./db.ts";
 import { live } from "./live.ts";
 import type { RadioProgram } from "./radio.ts";
-import { deleteCheckin, deletePost, editPost, sentItems } from "./manage.ts";
+import { deletePost, editPost, sentItems } from "./manage.ts";
 import {
   authenticate,
   authenticationOptions,
@@ -17,6 +17,7 @@ import {
   registrationOptions,
 } from "./passkeys.ts";
 import type { RoutePlan } from "./plan.ts";
+import { deleteHandOrder, openOrders, orders, recordAnswer, recordHandOrder, storesNearby } from "./orders.ts";
 import { lastPoints, OverlandBatch, storePoints } from "./points.ts";
 import { postStatuses } from "./jobs.ts";
 import { MAX_TEXT, recordTextPost } from "./posts.ts";
@@ -25,7 +26,6 @@ import type { Mailer } from "./guests/mail.ts";
 import { registerGuests } from "./guests/routes.ts";
 import { type ReceiptDeps, registerReceipts } from "./receipts/routes.ts";
 import { registerUploads } from "./uploads.ts";
-import { recordTap } from "./visits.ts";
 
 export type AppDeps = {
   db: Db;
@@ -34,7 +34,7 @@ export type AppDeps = {
   version: string;
   startedAt: Date;
   // Overland's access token. Also signs in the upload page the first time,
-  // and lets curl post, tap and start attempts.
+  // and lets curl post, answer and start attempts.
   ingestToken: string | undefined;
   // Signs the upload page's session cookie; without it, no sign-in.
   sessionSecret: string | undefined;
@@ -74,7 +74,16 @@ const when = z.union([z.number().int(), z.string().refine((s) => !Number.isNaN(D
 const toMs = (t: number | string | undefined) =>
   t === undefined ? Date.now() : typeof t === "number" ? t : Date.parse(t);
 
-const TapBody = z.object({ ts: when.optional(), id: z.string().min(1).max(100).optional() }).optional();
+const OrderBody = z.object({ id: z.string().min(1).max(100), storeId: z.string(), ts: when.optional() });
+
+// orderId can be a receipt's Message-ID, hence the longer limit. storeId:
+// only for an order whose receipt didn't say.
+const AnswerBody = z.object({
+  orderId: z.string().min(1).max(1000),
+  eaten: z.boolean(),
+  storeId: z.string().optional(),
+  ts: when.optional(),
+});
 
 const PostBody = z.object({
   id: z.string().min(1).max(100),
@@ -199,16 +208,45 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return stopped;
   });
 
-  app.post("/visits", async (req, reply) => {
+  // --- Orders: eaten, or not (src/orders.ts) ------------------------------
+
+  // The upload page's cards, and the stores to pick from without a receipt.
+  app.get("/orders", async (req, reply) => {
     if (!writer(req, reply)) return reply;
-    const body = TapBody.safeParse(req.body ?? undefined);
-    if (!body.success) {
-      return reply.code(400).send({ error: "expected {ts?: ms or ISO time, id?: string}" });
-    }
-    const ts = toMs(body.data?.ts);
-    const recorded = recordTap(db, ts, body.data?.id);
+    reply.header("cache-control", "no-store");
+    const all = orders(db, plan);
+    return { orders: openOrders(all), stores: storesNearby(db, plan, all) };
+  });
+
+  const inPlan = (storeId: string) => plan.stores.some((s) => s.id === storeId);
+
+  // An order whose receipt didn't come.
+  app.post("/orders", async (req, reply) => {
+    if (!writer(req, reply)) return reply;
+    const body = OrderBody.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "expected {id, storeId, ts?: ms or ISO time}" });
+    const { id, storeId } = body.data;
+    if (!inPlan(storeId)) return reply.code(400).send({ error: `no store ${storeId} in the route plan` });
+    const ts = toMs(body.data.ts);
+    const recorded = recordHandOrder(db, id, storeId, ts);
     reply.code(recorded ? 201 : 200);
-    return { ts, recorded };
+    return { id, storeId, ts, recorded };
+  });
+
+  // Eaten, or not. Answering again changes it.
+  app.post("/answers", async (req, reply) => {
+    if (!writer(req, reply)) return reply;
+    const body = AnswerBody.safeParse(req.body);
+    if (!body.success) {
+      return reply.code(400).send({ error: "expected {orderId, eaten: true or false, storeId?, ts?: ms or ISO time}" });
+    }
+    const { orderId, eaten, storeId } = body.data;
+    if (storeId !== undefined && !inPlan(storeId)) return reply.code(400).send({ error: `no store ${storeId} in the route plan` });
+    const ts = toMs(body.data.ts);
+    const result = recordAnswer(db, plan, { orderId, eaten, ts, storeId });
+    if (result === "no-order") return reply.code(404).send({ error: "no such order" });
+    if (result === "no-store") return reply.code(400).send({ error: "which McDonald's? The receipt doesn't say: send storeId" });
+    return { orderId, eaten, ts };
   });
 
   app.post("/posts", async (req, reply) => {
@@ -232,14 +270,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.get("/sent", async (req, reply) => {
     if (!writer(req, reply)) return reply;
     reply.header("cache-control", "no-store");
-    return { items: sentItems(db, deps.mediaUrl) };
+    return { items: sentItems(db, plan, deps.mediaUrl) };
   });
 
   // Deleting is for good: there's no undo.
-  app.delete("/visits/:id", async (req, reply) => {
+  app.delete("/orders/:id", async (req, reply) => {
     if (!writer(req, reply)) return reply;
     const { id } = req.params as { id: string };
-    if (!deleteCheckin(db, id)) return reply.code(404).send({ error: "no such check-in" });
+    if (!deleteHandOrder(db, id)) return reply.code(404).send({ error: "no such order made by hand" });
     return { deleted: id };
   });
 

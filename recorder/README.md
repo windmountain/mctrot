@@ -317,23 +317,29 @@ serve-website                                         # in devenv, then:
 ## Attempts and visits (step 6)
 
 > **Attempts are set aside for now** (`USE_ATTEMPTS = false` in
-> `api/src/live.ts`): `/live` matches every check-in to a store and draws
+> `api/src/live.ts`): `/live` counts every McDonald's eaten at and draws
 > every recorded GPS point as the walked path, attempt or not. Starting and
 > stopping attempts still works and `/live` still reports the latest; set
-> `USE_ATTEMPTS` back to true to limit check-ins and the path to it.
+> `USE_ATTEMPTS` back to true to limit meals and the path to it.
 
 An attempt is a start and a stop time; `/live` shows the running attempt
-(or the last one), and only Visit taps inside it count. A **Visit tap** is
-only a time: the API matches it to the nearest unclaimed store within
-150 m of where my GPS says I was (DESIGN.md, "Visits"). Until the upload
-page's Visit button (step 9), use curl, with the ingest token:
+(or the last one), and only what was eaten inside it counts.
+
+A **visit** is an order that was eaten (DESIGN.md, "Visits"). An order is a
+receipt from the McDonald's app, or is made by hand when none comes; the
+upload page shows a card for each until it's answered **Eaten** or **Not
+Eaten**. With curl and the ingest token:
 
 ```
 TOKEN=$(sops decrypt --extract '["ingest-token"]' secrets/recorder.yaml)
-api() { curl -s -X POST "https://api.mctrot.nyc$1" -H "Authorization: Bearer $TOKEN"; echo; }
-api /attempts/start
-api /visits              # "I'm here", now
-api /attempts/stop
+api() { curl -s -H "Authorization: Bearer $TOKEN" "https://api.mctrot.nyc$1" "${@:2}"; echo; }
+json() { api "$1" -H "Content-Type: application/json" -d "$2"; }
+api /attempts/start -X POST
+json /orders '{"id":"test-1","storeId":"4825"}'       # by hand
+api /orders                                           # the cards, and the stores
+json /answers '{"orderId":"test-1","eaten":true}'     # or false
+api /orders/test-1 -X DELETE                          # by hand only
+api /attempts/stop -X POST
 curl -s https://api.mctrot.nyc/live    # attempt, stores, visits
 ```
 
@@ -368,8 +374,10 @@ but the visit count still works.
 ## The upload page (posting from the road)
 
 `https://api.mctrot.nyc/post`, served by the API from `post/` (plain HTML
-and JS, no build step). Three buttons: **Visit** (a visit tap), **Post**
-(text), **Upload** (photos and video; not yet).
+and JS, no build step). At the top, a card for each order waiting for
+**Eaten** or **Not Eaten**; it looks for new receipts every 15 s while open.
+Then three buttons: **No receipt?** (makes the card by hand), **Post** (text)
+and **Upload** (photos, video, voice).
 
 **Setting up a phone, once:**
 
@@ -389,7 +397,7 @@ and every 5 s. Each item shows *Waiting for signal*, *Sending…*,
 *Uploading 45% · 12 of 26 MB*, *Processing on server*, *Sent ✓* or
 *Failed* (with Retry and Discard), and the home-screen icon shows a badge
 with what hasn't reached the server. Being signed out never loses
-anything; it waits until you sign in again. Visits and text posts send in
+anything; it waits until you sign in again. Answers and text posts send in
 their own lane, so a long video upload never holds them up. Uploads only
 happen while the page is open (iOS has no background sync for web apps).
 

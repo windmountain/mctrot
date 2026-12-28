@@ -28,11 +28,30 @@ type Row = Record<string, string | number | null>;
 const CURRENT = ["cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "visibility"];
 const source = basename(database);
 
+// Before December 2026 the recorder took check-ins, not orders.
+const old = rows("select 1 from sqlite_schema where name = 'visit_taps'").length > 0;
+
+// Each McDonald's once, the first order eaten there: as orders.ts in ../api/src.
+function meals(): NonNullable<Recorded["meals"]> {
+  const eaten = rows<{ store: string | null; merchant: string | null; ordered: number; ts: number }>(
+    `select coalesce(a.store_id, h.store_id) as store, r.merchant_id as merchant, coalesce(r.sent_at, h.ts) as ordered, a.ts
+     from answers a left join receipts r on r.id = a.order_id left join hand_orders h on h.id = a.order_id
+     where a.eaten = 1 and (r.id is not null or h.id is not null) order by a.ts`,
+  );
+  const first = new Map<string, NonNullable<Recorded["meals"]>[number]>();
+  for (const e of eaten) {
+    const storeId = e.store ?? /^MCD-US-0*(\d+)$/.exec(e.merchant ?? "")?.[1];
+    if (storeId && !first.has(storeId)) first.set(storeId, { storeId, orderedAt: e.ordered, eatenAt: e.ts });
+  }
+  return [...first.values()];
+}
+
 const recorded: Recorded & { about: string } = {
   about:
     `What the ${name} recorder recorded, as export-archive.ts reads it: from ${source} (the event database with private details removed), ` +
     `dumped ${dumped} so the database itself isn't needed. ` +
-    "points: [ts, lat, lon, accuracy m, when the server received it] (no battery or speed). visitTaps: check-in tap times. posts: ready, not hidden. " +
+    `points: [ts, lat, lon, accuracy m, when the server received it] (no battery or speed). ${old ? "visitTaps: check-in tap times. " : "meals: each McDonald's eaten at, when it was ordered and when it was eaten. "}` +
+    "posts: ready, not hidden. " +
     "weather: each reading, with only the cloud and visibility fields of Open-Meteo's reply the sky needs (current). " +
     "guestComments: approved only, with the display name and link each guest chose (no emails or accounts). guestLikes: times only. " +
     "All times are ms since epoch.",
@@ -40,7 +59,7 @@ const recorded: Recorded & { about: string } = {
   points: rows<Row>("select ts, lat, lon, accuracy, received_at from points order by ts").map(
     (p) => [p.ts, p.lat, p.lon, p.accuracy, p.received_at] as Recorded["points"][number],
   ),
-  visitTaps: rows<{ ts: number }>("select ts from visit_taps order by ts").map((t) => t.ts),
+  ...(old ? { visitTaps: rows<{ ts: number }>("select ts from visit_taps order by ts").map((t) => t.ts) } : { meals: meals() }),
   posts: rows<Row>(`select ${POST_COLUMNS.join(", ")} from posts where status = 'ready' and hidden = 0 order by ts`),
   weather: rows<Row & { raw: string }>(`select ${WEATHER_COLUMNS.join(", ")}, raw from weather order by fetched_at`).map(({ raw, ...w }) => {
     const { current } = JSON.parse(raw);
@@ -56,6 +75,6 @@ const recorded: Recorded & { about: string } = {
 
 writeFileSync(out, `${JSON.stringify(recorded)}\n`);
 const when = (ts: number) => new Date(ts).toLocaleString("en-US", { timeZone: "America/New_York" });
-const { points, visitTaps, posts, weather, guestComments, guestLikes } = recorded;
+const { points, visitTaps, meals: eaten, posts, weather, guestComments, guestLikes } = recorded;
 console.log(`${out}: ${points.length} GPS points${points.length ? `, ${when(points[0]![0])} to ${when(points.at(-1)![0])}` : ""}`);
-console.log(`${visitTaps.length} check-ins, ${posts.length} posts, ${weather.length} weather readings, ${guestComments.length} comments, ${guestLikes.length} likes`);
+console.log(`${visitTaps ? `${visitTaps.length} check-ins` : `${eaten!.length} McDonald's eaten at`}, ${posts.length} posts, ${weather.length} weather readings, ${guestComments.length} comments, ${guestLikes.length} likes`);

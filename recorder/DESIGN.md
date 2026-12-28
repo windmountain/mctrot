@@ -64,35 +64,40 @@ One SQLite file. Points are keyed by timestamp, so out-of-order and repeated bat
 ```
 attempts(id, started_at, ended_at)
 points(ts, lat, lon, accuracy, speed, battery, received_at)
-visit_taps(id, ts, received_at)
+receipts(id, sent_at, merchant_id, …), receipt_items(…)
+hand_orders(id, store_id, ts, received_at)
+answers(order_id, eaten, store_id, ts, received_at)
 posts(id, attempt_id, ts, type, text, media_path, poster_path, lat, lon, hidden)
 jobs(id, post_id, kind, status, error)
 weather(fetched_at, forecast_json)
 ```
 
-Points and visit taps belong to an attempt by time: whatever falls between its start and stop.
+Points and meals belong to an attempt by time: whatever falls between its start and stop.
 
 **Visits**
 
-A visit counts only when I say so: I tap **Visit** on the upload page at each McDonald's. The tap is just a timestamp, with no location and no store to pick. The server works out which store it was from my GPS track and the store list in the route plan:
+A McDonald's counts once something from it is **eaten**, and I say when:
 
-1. **Where I was:** my position at the tap's time, interpolated between the GPS points just before and after it.
-2. **Which store:** the nearest store within about 150 m of that spot that no earlier tap has claimed. Taps are matched in time order.
+1. I order in the McDonald's app, on the phone. The emailed receipt reaches the server (`src/receipts/`), which reads the store's number and what was bought.
+2. The upload page shows a card for the order, with **Eaten** and **Not Eaten**.
+3. I pick it up, and eat, likely on the way to the next one. Neither is recorded.
+4. **Eaten** counts the McDonald's, at the moment I tap it. **Not Eaten** (dropped, say) closes the card and counts nothing: the McDonald's is still to do, and ordering there again makes a new card.
 
-Nothing about the match is stored; it's worked out from taps, points and stores each time `/live` is asked. GPS is weakest exactly when I tap (indoors), and Overland may deliver the points around a tap minutes later, so a tap made in a dead zone resolves once those points arrive.
+The store comes from the receipt, never from where I am, so answering a block later, or with two orders unfinished, can't credit the wrong one. Until December 2026 a visit was a **Check In** tap, matched to a store by GPS; November 21's replay still has those.
 
 | Case | Result |
 | --- | --- |
-| No GPS after the tap yet | "Checking in…" until points arrive |
-| Two stores close together | The nearest unclaimed store wins, so the next tap goes to its neighbour |
-| No store within 150 m | "Unmatched", never forced onto a wrong store |
-| Two taps within 2 minutes | One visit |
+| No receipt comes | **No receipt?** makes the card by hand; the nearest McDonald's is offered first |
+| The receipt comes after all | Its card goes once that McDonald's is eaten at |
+| The receipt can't be read, or its store isn't in the plan | A card that asks which McDonald's |
+| Tapped the wrong answer | Change it in the Sent list; the latest answer wins |
+| Two orders eaten at one McDonald's | It counts once, at the first |
 
-The 150 m radius and 2-minute window are guesses to tune on a test walk. There's deliberately no manual override.
+Nothing about a visit is stored but the answer; `src/orders.ts` works out the rest from receipts and answers each time `/live` is asked.
 
 **Route plan**
 
-The route plan is the simulator's GPX download (/simulator): a waypoint per McDonald's in visiting order, each with a `<mctrot:stop>` extension (mcd_id, address, planned arrival and departure), and a track along the walk. Saved as `recorder/route-plan.gpx`, it's converted to JSON when the system is built (`tools/route_plan.py`), so the API never parses XML; `nix run .#route-plan -- file.gpx` checks one first. Visits are matched against it, and `/live` derives live stats from it (miles done and left, ahead or behind schedule, projected finish) plus the series for the mileage burndown chart.
+The route plan is the simulator's GPX download (/simulator): a waypoint per McDonald's in visiting order, each with a `<mctrot:stop>` extension (mcd_id, address, planned arrival and departure), and a track along the walk. Saved as `recorder/route-plan.gpx`, it's converted to JSON when the system is built (`tools/route_plan.py`), so the API never parses XML; `nix run .#route-plan -- file.gpx` checks one first. Orders are from its stores, and `/live` derives live stats from it (miles done and left, ahead or behind schedule, projected finish) plus the series for the mileage burndown chart.
 
 ## Radio
 
@@ -331,8 +336,8 @@ The biggest risk is the single server going down mid-run; location and posts sur
 | Video processing starves the radio | Stream stutters | Worker at `Nice=19`, `CPUQuota=50%` |
 | Phone battery dies | Everything stops | Battery pack; Overland battery field shown on a private status view |
 | Page closed with uploads pending | Posts arrive late | Pending badge; resume on reopen |
-| Visit tap matched wrongly | Wrong or unmatched store | Tune the radius on a test walk; taps carry their time, so late GPS fixes it |
-| Forgetting to tap Visit | A store doesn't count (a later tap matches where I am then) | The upload page shows the visit count; tap before leaving |
+| A receipt doesn't come, or can't be read | No card, or one that doesn't know its store | **No receipt?** makes the order by hand; a card without a store asks which it is |
+| Forgetting to tap Eaten | A store doesn't count | Its card stays at the top of the upload page until it's answered |
 | A post goes viral | VM bandwidth spike | Cache headers now; CDN in front of `media.` if needed |
 
 **Open questions**

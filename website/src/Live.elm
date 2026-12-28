@@ -364,11 +364,13 @@ type alias Store =
     }
 
 
-{-| A check-in: when I tapped, and the store the server matched it to by
-GPS.
+{-| A McDonald's done: when I tapped Eaten, which is when it counts, and when
+I ordered there, near enough when I got there. On November 21, 2026 there was
+one check-in for both, matched to a store by GPS.
 -}
 type alias Visit =
     { tapTs : Int
+    , arrivedAt : Int
     , match : Match
     }
 
@@ -382,7 +384,7 @@ type Match
     | Skipped String
 
 
-{-| Whether a check-in counts for this store: checked in, or skipped.
+{-| Whether a visit counts for this store: eaten at, or skipped.
 -}
 doneAt : String -> Visit -> Bool
 doneAt id visit =
@@ -573,7 +575,10 @@ storeDecoder =
 
 visitDecoder : Decoder Visit
 visitDecoder =
-    Decode.map2 Visit (Decode.field "tapTs" Decode.int) matchDecoder
+    Decode.map3 Visit
+        (Decode.field "tapTs" Decode.int)
+        (Decode.oneOf [ Decode.field "orderedAt" Decode.int, Decode.field "tapTs" Decode.int ])
+        matchDecoder
 
 
 matchDecoder : Decoder Match
@@ -1713,11 +1718,8 @@ statusInput now model response =
         response.stores
             |> List.filterMap
                 (\store ->
-                    response.visits
-                        |> List.filter (doneAt store.id)
-                        |> List.map .tapTs
-                        |> List.minimum
-                        |> Maybe.map (\at -> { planned = store.arrive, at = at, skipped = List.member store.id (skippedIds response) })
+                    visitTo store.id response.visits
+                        |> Maybe.map (\v -> { planned = store.arrive, at = v.arrivedAt, done = v.tapTs, skipped = List.member store.id (skippedIds response) })
                 )
     , weather =
         response.weather
@@ -2255,7 +2257,7 @@ burndownInput model now response =
             ++ List.filterMap .arrive response.stores
             |> List.maximum
             |> Maybe.withDefault 0
-    , visits = visitedStores response |> List.map Tuple.second
+    , visits = visitedStores response |> List.map (Tuple.second >> .tapTs)
     , total = List.length response.stores
     , now = now
 
@@ -2447,11 +2449,11 @@ viewProgressTile response _ =
 
 
 {-| Ahead or behind plan at the latest McDonald's: planned arrival against
-the first check-in there.
+when I got there.
 -}
 viewPaceTile : LiveResponse -> Bool -> List (Html Msg)
 viewPaceTile response _ =
-    case visitedStores response |> List.sortBy Tuple.second |> List.reverse |> List.head of
+    case visitedStores response |> List.map (Tuple.mapSecond .arrivedAt) |> List.sortBy Tuple.second |> List.reverse |> List.head of
         Just ( store, at ) ->
             case store.arrive of
                 Just planned ->
@@ -2495,19 +2497,22 @@ viewPaceTile response _ =
             ]
 
 
-{-| Each McDonald's visited, with its first check-in, in plan order.
+{-| Each McDonald's done, with its first visit, in plan order.
 -}
-visitedStores : LiveResponse -> List ( Store, Int )
+visitedStores : LiveResponse -> List ( Store, Visit )
 visitedStores response =
     response.stores
-        |> List.filterMap
-            (\store ->
-                response.visits
-                    |> List.filter (doneAt store.id)
-                    |> List.map .tapTs
-                    |> List.minimum
-                    |> Maybe.map (Tuple.pair store)
-            )
+        |> List.filterMap (\store -> visitTo store.id response.visits |> Maybe.map (Tuple.pair store))
+
+
+{-| The first visit that counts for a store, if any.
+-}
+visitTo : String -> List Visit -> Maybe Visit
+visitTo id visits =
+    visits
+        |> List.filter (doneAt id)
+        |> List.sortBy .tapTs
+        |> List.head
 
 
 {-| The weather in two short lines, and the sky as tiny swatches labelled
@@ -2627,7 +2632,7 @@ viewPlanTile : LiveResponse -> Bool -> List (Html Msg)
 viewPlanTile response big =
     let
         visits =
-            visitedStores response |> List.map (\( store, at ) -> ( store.id, at ))
+            visitedStores response |> List.map (\( store, visit ) -> ( store.id, visit.arrivedAt ))
 
         actual store =
             visits |> List.filter (\( id, _ ) -> id == store.id) |> List.head |> Maybe.map Tuple.second
@@ -2907,14 +2912,12 @@ viewMap shape focused walked now response =
         skipped =
             Maybe.map skippedIds response |> Maybe.withDefault []
 
-        -- When I first checked in at (or skipped) a store, if I have.
+        -- When I got to (or skipped) a store, if it's done.
         firstVisit id =
             Maybe.map .visits response
                 |> Maybe.withDefault []
-                |> List.filter (doneAt id)
-                |> List.map .tapTs
-                |> List.minimum
-                |> Maybe.map (Tuple.pair (List.member id skipped))
+                |> visitTo id
+                |> Maybe.map (.arrivedAt >> Tuple.pair (List.member id skipped))
 
         pipClass store =
             if List.member store.id skipped then

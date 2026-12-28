@@ -193,81 +193,37 @@
     "visits": {
       "type": "array",
       "items": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "tapTs": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "When I tapped Visit, ms since epoch"
-              },
-              "status": {
-                "type": "string",
-                "const": "matched"
-              },
-              "storeId": {
-                "type": "string"
-              },
-              "distanceM": {
-                "type": "number",
-                "description": "From my position at the tap to the store"
-              }
-            },
-            "required": [
-              "tapTs",
-              "status",
-              "storeId",
-              "distanceM"
-            ],
-            "additionalProperties": false
+        "type": "object",
+        "properties": {
+          "tapTs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "When I tapped Eaten: the moment it counts, ms since epoch"
           },
-          {
-            "type": "object",
-            "properties": {
-              "tapTs": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "When I tapped Visit, ms since epoch"
-              },
-              "status": {
-                "type": "string",
-                "const": "pending",
-                "description": "Waiting for GPS from after the tap"
-              }
-            },
-            "required": [
-              "tapTs",
-              "status"
-            ],
-            "additionalProperties": false
+          "orderedAt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "When I ordered there, near enough when I got there, ms since epoch"
           },
-          {
-            "type": "object",
-            "properties": {
-              "tapTs": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991,
-                "description": "When I tapped Visit, ms since epoch"
-              },
-              "status": {
-                "type": "string",
-                "const": "unmatched",
-                "description": "No store near, or no GPS near the tap"
-              }
-            },
-            "required": [
-              "tapTs",
-              "status"
-            ],
-            "additionalProperties": false
+          "status": {
+            "type": "string",
+            "const": "matched"
+          },
+          "storeId": {
+            "type": "string"
           }
-        ]
+        },
+        "required": [
+          "tapTs",
+          "orderedAt",
+          "status",
+          "storeId"
+        ],
+        "additionalProperties": false
       },
-      "description": "Check-ins in time order, each matched to a store by GPS (all of them while attempts are set aside)"
+      "description": "The McDonald's eaten at, one each, in the order eaten (all of them while attempts are set aside)"
     },
     "posts": {
       "type": "array",

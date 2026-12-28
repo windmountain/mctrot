@@ -57,10 +57,10 @@ test("a wrong token doesn't sign in", async () => {
   assert.equal(res.headers["set-cookie"], undefined);
 });
 
-test("signed in, the page can tap Visit and post", async () => {
+test("signed in, the page can answer an order and post", async () => {
   const { app } = await setup();
   const cookie = await signIn(app);
-  const tap = await app.inject({ method: "POST", url: "/visits", headers: fromPage(cookie), payload: { id: "t1" } });
+  const tap = await app.inject({ method: "POST", url: "/orders", headers: fromPage(cookie), payload: { id: "t1", storeId: "a" } });
   assert.equal(tap.statusCode, 201);
   const post = await app.inject({
     method: "POST",
@@ -76,9 +76,9 @@ test("the session cookie is refused from another site's origin", async () => {
   const cookie = await signIn(app);
   const res = await app.inject({
     method: "POST",
-    url: "/visits",
+    url: "/orders",
     headers: { cookie, origin: "https://evil.example" },
-    payload: { id: "t1" },
+    payload: { id: "t1", storeId: "a" },
   });
   assert.equal(res.statusCode, 401);
 });

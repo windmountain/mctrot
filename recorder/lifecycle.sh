@@ -235,7 +235,7 @@ step_up_radio() {
 }
 
 step_up_rehearse() {
-  say "Rehearse: walk a little with Overland on, tap Visit, post a photo and a voice note, and watch them on https://mctrot.nyc/$attempt?backstage." \
+  say "Rehearse: walk a little with Overland on, order something in the McDonald's app and tap Eaten, post a photo and a voice note, and watch them on https://mctrot.nyc/$attempt?backstage." \
     "Then clear it, from recorder/:"
   cmd "nix run .#dislocate    # keep it, moved to Union Square"
   cmd "nix run .#wipe         # or start empty"

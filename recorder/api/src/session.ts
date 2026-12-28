@@ -35,7 +35,7 @@ export function hasSession(req: FastifyRequest, now = Date.now()): boolean {
   return valid && value !== null && Number(value) > now;
 }
 
-// Writes (posts, visits, attempts) come from the upload page, with its
+// Writes (posts, orders, attempts) come from the upload page, with its
 // session cookie, or from curl, with the ingest token. A cookie only
 // counts on a request from the page's own origin; browsers always send
 // Origin on POSTs, so a request from anywhere else is turned away.

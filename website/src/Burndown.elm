@@ -11,7 +11,7 @@ hour after its last departure (or now, if the walk runs over). The chart
 slides under the axis and settles with an hour's line at its left edge
 (CSS scroll snapping, one hour per swipe). The plan is a grey staircase,
 stepping down at each expected arrival; what's actually happened is a red
-one, stepping down at each store's first check-in, up to now. Marks
+one, stepping down as each store's food is eaten, up to now. Marks
 (/live's posts) sit on the red line at their time.
 
 Under it, the whole day small: both lines, with the part on screen
@@ -34,8 +34,7 @@ import Svg.Attributes as SvgAttr
 
 
 {-| `plan`: each store's expected arrival, and `planEnd`, the last
-departure; `visits`: when each store visited so far was first checked in
-at; `total`: how many stores; all times ms since the epoch. `until`:
+departure; `visits`: when each store done so far was eaten at; `total`: how many stores; all times ms since the epoch. `until`:
 where the chart ends, exactly, if it's known (a finished event's replay:
 where the red line stops), instead of the hour after the plan's end.
 -}

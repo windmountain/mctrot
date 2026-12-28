@@ -8,7 +8,7 @@ import { skyNow } from "./sky.ts";
 import { newYorkDate, sunTimes } from "./sun.ts";
 import { NO_ATTEMPT_WINDOW_MS, track } from "./track.ts";
 import { latestSkyInputs, latestWeather, WEATHER_POINT } from "./weather.ts";
-import { matchVisits, positionFromDb, tapsBetween } from "./visits.ts";
+import { meals, orders } from "./orders.ts";
 
 // The /live response: everything the public page needs, in one call. This
 // zod schema is the contract. api/live.schema.json is generated from it
@@ -62,24 +62,14 @@ export const LiveResponse = z
       ),
     visits: z
       .array(
-        z.discriminatedUnion("status", [
-          z.object({
-            tapTs: ms("When I tapped Visit"),
-            status: z.literal("matched"),
-            storeId: z.string(),
-            distanceM: z.number().describe("From my position at the tap to the store"),
-          }),
-          z.object({
-            tapTs: ms("When I tapped Visit"),
-            status: z.literal("pending").describe("Waiting for GPS from after the tap"),
-          }),
-          z.object({
-            tapTs: ms("When I tapped Visit"),
-            status: z.literal("unmatched").describe("No store near, or no GPS near the tap"),
-          }),
-        ]),
+        z.object({
+          tapTs: ms("When I tapped Eaten: the moment it counts"),
+          orderedAt: ms("When I ordered there, near enough when I got there"),
+          status: z.literal("matched"),
+          storeId: z.string(),
+        }),
       )
-      .describe("Check-ins in time order, each matched to a store by GPS (all of them while attempts are set aside)"),
+      .describe("The McDonald's eaten at, one each, in the order eaten (all of them while attempts are set aside)"),
     posts: z
       .array(
         z.object({
@@ -170,8 +160,8 @@ export const LiveResponse = z
 
 export type Live = z.infer<typeof LiveResponse>;
 
-// Attempts are set aside for now (2026-11-17): every check-in is matched to
-// a store, and the walked path is every point ever recorded, whether or
+// Attempts are set aside for now (2026-11-17): every McDonald's eaten at
+// counts, and the walked path is every point ever recorded, whether or
 // not an attempt is running. The attempt itself is still reported. Set
 // this to true to limit both to the latest attempt again (and the path to
 // the last day's before any attempt).
@@ -186,7 +176,9 @@ export function live(db: Db, plan: RoutePlan, mediaUrl: string, now = Date.now()
     ? attempt && { from: attempt.startedAt, to: attempt.endedAt ?? Number.MAX_SAFE_INTEGER }
     : { from: 0, to: Number.MAX_SAFE_INTEGER };
   const visits = window
-    ? matchVisits(tapsBetween(db, window.from, window.to), plan.stores, (ts) => positionFromDb(db, ts))
+    ? meals(orders(db, plan))
+        .filter((m) => m.eatenAt >= window.from && m.eatenAt <= window.to)
+        .map((m) => ({ tapTs: m.eatenAt, orderedAt: m.orderedAt, status: "matched" as const, storeId: m.storeId }))
     : [];
   const time = (iso: string | null) => (iso === null ? null : Date.parse(iso));
   const stores = plan.stores.map(({ id, name, address, lat, lon, arrive, depart }) => ({

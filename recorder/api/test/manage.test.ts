@@ -7,17 +7,23 @@ import { test } from "node:test";
 import { processNext, queueUpload } from "../src/jobs.ts";
 import { auth, ORIGIN, setup, TOKEN } from "./helpers.ts";
 
+// An order made by hand at store A, and eaten.
+async function eat(app: Awaited<ReturnType<typeof setup>>["app"], id: string, ts = Date.now()) {
+  await app.inject({ method: "POST", url: "/orders", headers: auth, payload: { id, storeId: "a", ts } });
+  await app.inject({ method: "POST", url: "/answers", headers: auth, payload: { orderId: id, eaten: true, ts } });
+}
+
 const text = (id: string, t = "hi", ts = Date.now()) => ({ id, ts, type: "text", text: t });
 
-test("/sent lists check-ins and posts newest first, with any status", async () => {
+test("/sent lists answered orders and posts newest first, with any status", async () => {
   const { app, db } = await setup();
-  await app.inject({ method: "POST", url: "/visits", headers: auth, payload: { id: "c1", ts: 1000 } });
+  await eat(app, "c1", 1000);
   await app.inject({ method: "POST", url: "/posts", headers: auth, payload: text("p1", "hello", 2000) });
   queueUpload(db, { id: "u1", ts: 3000, kind: "photo" }, { path: "/tmp/nothing", contentType: "image/jpeg" });
   const { items } = (await app.inject({ url: "/sent", headers: auth })).json();
   assert.deepEqual(
     items.map((i: { kind: string; id: string }) => `${i.kind}:${i.id}`),
-    ["post:u1", "post:p1", "checkin:c1"],
+    ["post:u1", "post:p1", "order:c1"],
   );
   assert.equal(items[0].status, "processing");
   assert.equal(items[1].text, "hello");
@@ -26,20 +32,20 @@ test("/sent lists check-ins and posts newest first, with any status", async () =
 test("/sent, deleting and editing need sign-in", async () => {
   const { app } = await setup();
   assert.equal((await app.inject({ url: "/sent" })).statusCode, 401);
-  assert.equal((await app.inject({ method: "DELETE", url: "/visits/x" })).statusCode, 401);
+  assert.equal((await app.inject({ method: "DELETE", url: "/orders/x" })).statusCode, 401);
   assert.equal((await app.inject({ method: "DELETE", url: "/posts/x" })).statusCode, 401);
   assert.equal((await app.inject({ method: "PATCH", url: "/posts/x", payload: { text: "y" } })).statusCode, 401);
 });
 
-test("a check-in is deleted for good, and leaves /live", async () => {
+test("an order made by hand is deleted for good, and leaves /live", async () => {
   const { app } = await setup();
   await app.inject({ method: "POST", url: "/attempts/start", headers: auth });
-  await app.inject({ method: "POST", url: "/visits", headers: auth, payload: { id: "c1" } });
+  await eat(app, "c1");
   assert.equal((await app.inject({ url: "/live" })).json().visits.length, 1);
-  const del = await app.inject({ method: "DELETE", url: "/visits/c1", headers: auth });
+  const del = await app.inject({ method: "DELETE", url: "/orders/c1", headers: auth });
   assert.equal(del.statusCode, 200);
   assert.equal((await app.inject({ url: "/live" })).json().visits.length, 0);
-  assert.equal((await app.inject({ method: "DELETE", url: "/visits/c1", headers: auth })).statusCode, 404);
+  assert.equal((await app.inject({ method: "DELETE", url: "/orders/c1", headers: auth })).statusCode, 404);
 });
 
 test("a text post can be edited, and the edit shows in /live", async () => {
@@ -104,9 +110,9 @@ test("the page deletes with its session cookie", async () => {
   const { app } = await setup();
   const signIn = await app.inject({ method: "POST", url: "/auth/token", payload: { token: TOKEN } });
   const cookie = String(signIn.headers["set-cookie"]).split(";")[0]!;
-  await app.inject({ method: "POST", url: "/visits", headers: auth, payload: { id: "c1" } });
-  const res = await app.inject({ method: "DELETE", url: "/visits/c1", headers: { cookie, origin: ORIGIN } });
+  await eat(app, "c1");
+  const res = await app.inject({ method: "DELETE", url: "/orders/c1", headers: { cookie, origin: ORIGIN } });
   assert.equal(res.statusCode, 200);
-  const evil = await app.inject({ method: "DELETE", url: "/visits/c1", headers: { cookie, origin: "https://evil.example" } });
+  const evil = await app.inject({ method: "DELETE", url: "/orders/c1", headers: { cookie, origin: "https://evil.example" } });
   assert.equal(evil.statusCode, 401);
 });

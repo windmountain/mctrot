@@ -43,6 +43,10 @@
       border: 1px solid #d8d0a0; border-radius: 10px; padding: 10px;
     }
     input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #d8d0a0; border-radius: 10px; }
+    select { font: inherit; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 12px 10px; border: 1px solid #d8d0a0; border-radius: 10px; background: #fff; color: var(--ink); }
+    .order h2 { font-size: 1.25rem; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 0; }
+    .order p { margin: 4px 0 0; overflow-wrap: anywhere; }
+    .order .answers { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 12px; }
     .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
     .row .grow { flex: 1; color: var(--muted); font-size: 0.9rem; }
     #flash { min-height: 1.3em; font-weight: 600; margin: 8px 0 0; }
@@ -90,14 +94,28 @@
 
     <!-- Shown once signed in. -->
     <section id="app" hidden>
+      <!-- Orders not answered yet: from their receipts, or made by hand. -->
+      <div id="orders"></div>
+
       <div class="buttons">
-        <button id="visit" class="big">Check In</button>
+        <button id="no-receipt" class="big">No receipt?</button>
         <button id="post" class="big">Post</button>
         <button id="upload" class="big">Upload</button>
       </div>
       <!-- Photos, videos, voice notes: on iPhone, the camera, Photos or Files. -->
       <input id="file" type="file" accept="image/*,video/*,audio/*" hidden>
       <p id="flash" aria-live="polite"></p>
+
+      <!-- An order whose receipt didn't come: which McDonald's? -->
+      <div id="picker" class="card" hidden>
+        <label for="picker-store"><strong>Which McDonald’s?</strong></label>
+        <select id="picker-store"></select>
+        <div class="row">
+          <span class="grow">Nearest first</span>
+          <button id="picker-cancel" class="secondary">Cancel</button>
+          <button id="picker-add">Add</button>
+        </div>
+      </div>
 
       <div id="composer" class="card" hidden>
         <textarea id="text" maxlength="1000" placeholder="What's happening?"></textarea>
@@ -120,7 +138,7 @@
         <ul id="comments"></ul>
       </div>
 
-      <!-- What the server has: delete anything, edit text posts. -->
+      <!-- What the server has: change an order's answer, delete a post, edit text posts. -->
       <div class="card">
         <h2>Sent</h2>
         <p id="sent-note" class="small" hidden></p>

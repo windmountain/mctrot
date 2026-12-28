@@ -1,14 +1,16 @@
 // What the upload page lists as sent, and how I fix mistakes from the road:
-// delete a check-in or a post (for good: the row, its job and its files),
+// change an order's answer (src/orders.ts), delete one made by hand or a post (for good: the row, its job and its files),
 // edit a text post's text, or swap a DoubleTake pair's order (AB or BA:
 // the only way to set it; uploads always start AB).
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import type { Db } from "./db.ts";
+import { type Order, orders } from "./orders.ts";
 import { PAIR_WAIT_MS, type PairOrder } from "./pairs.ts";
+import type { RoutePlan } from "./plan.ts";
 
 export type SentItem =
-  | { kind: "checkin"; id: string; ts: number }
+  | { kind: "order"; id: string; ts: number; order: Order } // an answered one; ts is when
   | {
       kind: "post";
       id: string;
@@ -22,12 +24,12 @@ export type SentItem =
       waitingForPair: boolean; // a DoubleTake clip not yet shown, waiting for its partner
     };
 
-// Newest first, check-ins and posts together, whatever their status.
+// Newest first, answered orders and posts together, whatever their status.
 // A pair's two clips are part of the pair, not items of their own.
-export function sentItems(db: Db, mediaUrl: string, limit = 100, now = Date.now()): SentItem[] {
-  const checkins = (
-    db.prepare("select id, ts from visit_taps order by ts desc limit ?").all(limit) as { id: string; ts: number }[]
-  ).map((r): SentItem => ({ kind: "checkin", id: r.id, ts: r.ts }));
+export function sentItems(db: Db, plan: RoutePlan, mediaUrl: string, limit = 100, now = Date.now()): SentItem[] {
+  const answered = orders(db, plan)
+    .filter((o) => o.answeredAt !== null)
+    .map((o): SentItem => ({ kind: "order", id: o.id, ts: o.answeredAt!, order: o }));
   type Row = {
     id: string;
     ts: number;
@@ -62,11 +64,7 @@ export function sentItems(db: Db, mediaUrl: string, limit = 100, now = Date.now(
       waitingForPair: r.waiting === 1,
     }),
   );
-  return [...checkins, ...posts].sort((a, b) => b.ts - a.ts).slice(0, limit);
-}
-
-export function deleteCheckin(db: Db, id: string): boolean {
-  return db.prepare("delete from visit_taps where id = ?").run(id).changes === 1;
+  return [...answered, ...posts].sort((a, b) => b.ts - a.ts).slice(0, limit);
 }
 
 // Deletes a post with its processing job, its upload if it's still

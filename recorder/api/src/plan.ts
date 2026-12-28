@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 
-// The route plan: the stores Visit taps are matched against. It starts as
+// The route plan: the stores orders are from. It starts as
 // the simulator's GPX download and is converted to this JSON when the
 // system is built (tools/route_plan.py, host/api.nix), so the API never
 // parses XML. Without one (MCTROT_ROUTE_PLAN unset) there are no stores.

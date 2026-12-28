@@ -2,7 +2,7 @@
 // has to live for one event, so when this changes, bump SCHEMA_VERSION and
 // the API starts over with an empty database (see openDb). Once
 // `recorder.live` is on (host/configuration.nix), it refuses to instead.
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export const SCHEMA = `
   -- Every location fix from the phone, keyed by the phone's timestamp so
@@ -26,10 +26,20 @@ export const SCHEMA = `
   ) strict;
   create unique index one_open_attempt on attempts ((1)) where ended_at is null;
 
-  -- "I'm at a McDonald's": just a time. Which store it was is worked out
-  -- from the GPS track each time it's needed (src/visits.ts), never stored.
-  create table visit_taps (
+  -- Orders made by hand on /post, for when no receipt comes. The rest are
+  -- the receipts, below. src/orders.ts puts the two together.
+  create table hand_orders (
     id text primary key,           -- from the phone, so retries don't duplicate
+    store_id text not null,        -- the plan's: McDonald's national store number
+    ts integer not null,           -- ms since epoch, phone clock
+    received_at integer not null   -- ms since epoch, server clock
+  ) strict;
+
+  -- What became of an order: eaten, or not. No row: not answered yet.
+  create table answers (
+    order_id text primary key,     -- receipts.id or hand_orders.id
+    eaten integer not null check (eaten in (0, 1)),
+    store_id text,                 -- which store, if I had to say
     ts integer not null,           -- ms since epoch, phone clock
     received_at integer not null   -- ms since epoch, server clock
   ) strict;
@@ -45,7 +55,7 @@ export const SCHEMA = `
 
   -- What I post from the road. id comes from the phone's outbox, so a
   -- retried upload can't post twice. Where it was posted is worked out
-  -- from the GPS track, like visits. A photo, video or voice post is
+  -- from the GPS track. A photo, video or voice post is
   -- "processing" until the worker (src/worker.ts) has made its files,
   -- under the media folder in a folder named for the post's id.
   --
@@ -112,8 +122,8 @@ export const SCHEMA = `
   -- ones McDonald's really signed. The raw email stays on the box in the
   -- receipts folder and is never exported; nothing about payment is kept
   -- here. A receipt that couldn't be read is kept as 'failed' with why, to
-  -- read again after a fix. Which visit it belongs to is worked out on
-  -- read, like visits themselves.
+  -- read again after a fix. Each is an order
+  -- to answer on /post (src/orders.ts).
   create table receipts (
     id text primary key,           -- the email's Message-ID
     recipient text not null,       -- mcd-<slug>@mctrot.nyc

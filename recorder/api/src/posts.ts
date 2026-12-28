@@ -23,7 +23,7 @@ export type Post = {
   // them side by side. `media` is the cut (one video) in that order.
   pair: { order: PairOrder; a: Clip; b: Clip } | null;
   // Where I was when I made it, from the GPS track; null when unknown
-  // (yet: like visits, it's worked out each time, so late GPS fills it in).
+  // (yet: it's worked out each time, so late GPS fills it in).
   at: LatLon | null;
 };
 
