@@ -82,7 +82,7 @@ test("an order made by hand: card, then eaten, then on /live", async () => {
   assert.deepEqual((await live(s)).visits, [], "ordering isn't eating");
 
   assert.equal((await post(s, "/answers", { orderId: "h1", eaten: true, ts: 9000 })).statusCode, 200);
-  assert.deepEqual((await live(s)).visits, [{ tapTs: 9000, orderedAt: 1000, status: "matched", storeId: "b" }]);
+  assert.deepEqual((await live(s)).visits, [{ tapTs: 9000, orderedAt: 1000, status: "matched", storeId: "b", food: null }]);
   assert.deepEqual((await cards(s)).orders, []);
 });
 

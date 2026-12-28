@@ -56,7 +56,9 @@ export async function ingestReceipt(deps: IngestDeps, raw: Buffer, recipient: st
   return parsed.ok ? { result: "stored", id, status: "parsed" } : { result: "stored", id, status: "failed", error: parsed.error };
 }
 
-function insertParsed(db: Db, r: Receipt, recipient: string, rawPath: string, now: number) {
+// A receipt already read, and trusted: ingestReceipt's last step, and how a
+// rehearsal (tools/rehearse-walk.ts) puts in made-up ones.
+export function insertParsed(db: Db, r: Receipt, recipient: string, rawPath: string, now: number) {
   db.prepare(
     `insert into receipts (id, recipient, sent_at, received_at, status, store_name, store_street,
        store_phone, merchant_id, subtotal_cents, tax_cents, total_cents, raw_path)

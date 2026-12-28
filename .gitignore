@@ -22,6 +22,8 @@ data/*
 !data/.gitkeep
 # Nicknames are hand-made data (scripts/nickname_interview.py), not fetched
 !data/nicknames.json
+# So is nutrition (scripts/nutrition_interview.py)
+!data/mcd-nutrition.json
 
 # output
 output/*

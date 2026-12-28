@@ -4,6 +4,7 @@ import { buildApp } from "./app.ts";
 import { openDb } from "./db.ts";
 import { logMailer, mailgun, type Mailer } from "./guests/mail.ts";
 import { loadPlan } from "./plan.ts";
+import { loadNutrition } from "./receipts/nutrition.ts";
 import { programReader } from "./radio.ts";
 
 // Configuration comes from the environment, set by the systemd unit in
@@ -15,6 +16,8 @@ const dbPath = env.MCTROT_DB ?? "dev.sqlite";
 const version = env.MCTROT_VERSION ?? "dev";
 // JSON made from the route GPX (tools/route_plan.py); unset means no stores.
 const planPath = env.MCTROT_ROUTE_PLAN || undefined;
+// What's in McDonald's food; on the box, a copy of the same file.
+const nutritionPath = env.MCTROT_NUTRITION ?? new URL("../../../data/mcd-nutrition.json", import.meta.url).pathname;
 // Where the upload page is served from, and its passkeys' domain. On the box:
 // https://api.mctrot.nyc and mctrot.nyc (host/api.nix).
 const origin = env.MCTROT_ORIGIN ?? `http://localhost:${port}`;
@@ -77,6 +80,7 @@ const receipts = {
 };
 
 const plan = loadPlan(planPath);
+const nutrition = loadNutrition(nutritionPath);
 const { db, archived } = openDb(dbPath, resetPolicy);
 const app = await buildApp({
   db,
@@ -94,6 +98,7 @@ const app = await buildApp({
   radioProgram: programReader(radioPath, (message) => console.warn(message)),
   guests: { siteOrigin, mailer },
   receipts,
+  nutrition,
   curtain,
   logger: true,
 });

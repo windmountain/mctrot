@@ -74,6 +74,21 @@ export function meals(all: Order[]): Meal[] {
   return [...first.values()].sort((a, b) => a.eatenAt - b.eatenAt);
 }
 
+// What was eaten at a McDonald's that's done, from its receipts: null if
+// there are none. A receipt never answered counts when only an order made by
+// hand was: it's that order's, and came late (see openOrders).
+export function itemsEaten(all: Order[], storeId: string): Order["items"] | null {
+  const there = all.filter((o) => o.storeId === storeId);
+  const eaten = there.filter((o) => o.eaten);
+  const receipts = eaten.some((o) => o.kind === "receipt")
+    ? eaten.filter((o) => o.kind === "receipt")
+    : eaten.length > 0
+      ? there.filter((o) => o.kind === "receipt" && o.eaten === null)
+      : [];
+  const items = receipts.flatMap((o) => o.items);
+  return items.length > 0 ? items : null;
+}
+
 // The cards to show: orders not answered yet, unless their McDonald's is done
 // already (a receipt that came after I'd made the order by hand).
 export function openOrders(all: Order[]): Order[] {

@@ -213,13 +213,81 @@
           },
           "storeId": {
             "type": "string"
+          },
+          "food": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "As on the receipt"
+                    },
+                    "qty": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "nutrition": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "calories": {
+                              "type": "number"
+                            },
+                            "carbsG": {
+                              "type": "number"
+                            },
+                            "fatG": {
+                              "type": "number"
+                            },
+                            "proteinG": {
+                              "type": "number"
+                            },
+                            "sodiumMg": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "calories",
+                            "carbsG",
+                            "fatG",
+                            "proteinG",
+                            "sodiumMg"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "For all of qty; null when it isn't known"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "qty",
+                    "nutrition"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What was eaten there, from its receipts; null without one"
           }
         },
         "required": [
           "tapTs",
           "orderedAt",
           "status",
-          "storeId"
+          "storeId",
+          "food"
         ],
         "additionalProperties": false
       },

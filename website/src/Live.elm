@@ -44,6 +44,7 @@ import Http
 import Icon
 import Json.Decode as Decode exposing (Decoder)
 import Dict
+import Food
 import Guests
 import LiveMapData
 import NewYorkTime
@@ -372,6 +373,9 @@ type alias Visit =
     { tapTs : Int
     , arrivedAt : Int
     , match : Match
+
+    -- From its receipts; Nothing without one.
+    , food : Maybe (List Food.Item)
     }
 
 
@@ -575,10 +579,12 @@ storeDecoder =
 
 visitDecoder : Decoder Visit
 visitDecoder =
-    Decode.map3 Visit
+    Decode.map4 Visit
         (Decode.field "tapTs" Decode.int)
         (Decode.oneOf [ Decode.field "orderedAt" Decode.int, Decode.field "tapTs" Decode.int ])
         matchDecoder
+        -- Optional: an archive from before receipts has none.
+        (Decode.oneOf [ Decode.field "food" (Decode.nullable Food.decoder), Decode.succeed Nothing ])
 
 
 matchDecoder : Decoder Match
@@ -847,6 +853,7 @@ type Msg
 type Tile
     = ProgressTile
     | PaceTile
+    | FoodTile
     | WeatherTile
     | SunTile
     | PlanTile
@@ -2355,10 +2362,21 @@ viewStatsTab model =
                 tiles =
                     [ ( ProgressTile, "Progress", viewProgressTile response )
                     , ( PaceTile, "Pace", viewPaceTile response )
-                    , ( WeatherTile, "Weather", viewWeatherTile now response )
-                    , ( SunTile, "Sun", viewSunTile now response )
-                    , ( PlanTile, "Plan", viewPlanTile response )
                     ]
+                        ++ (if hasFood then
+                                [ ( FoodTile, "Food", viewFoodTile response ) ]
+
+                            else
+                                []
+                           )
+                        ++ [ ( WeatherTile, "Weather", viewWeatherTile now response )
+                           , ( SunTile, "Sun", viewSunTile now response )
+                           , ( PlanTile, "Plan", viewPlanTile response )
+                           ]
+
+                -- No tile without a receipt, as on November 21, 2026.
+                hasFood =
+                    List.any (\( _, visit ) -> visit.food /= Nothing) (visitedStores response)
 
                 shown =
                     case model.maximized of
@@ -2368,7 +2386,7 @@ viewStatsTab model =
                         Nothing ->
                             tiles
             in
-            [ Html.div [ Attr.class "stats-tiles", Attr.classList [ ( "stats-maximized", model.maximized /= Nothing ) ] ]
+            [ Html.div [ Attr.class "stats-tiles", Attr.classList [ ( "stats-maximized", model.maximized /= Nothing ), ( "stats-with-food", hasFood ) ] ]
                 (List.map (viewTile model.maximized) shown)
             ]
 
@@ -2495,6 +2513,115 @@ viewPaceTile response _ =
             , Html.p [ Attr.class "t-helper" ]
                 [ Html.text (plannedStart response |> Maybe.map (\start -> "starts " ++ NewYorkTime.clock start) |> Maybe.withDefault "not started") ]
             ]
+
+
+{-| What I've eaten, added up; full screen, a table with a row for each item
+in the order eaten, and the totals at the bottom. "?" is an item whose
+nutrition isn't known.
+-}
+viewFoodTile : LiveResponse -> Bool -> List (Html Msg)
+viewFoodTile response big =
+    let
+        visits =
+            visitedStores response
+                |> List.map Tuple.second
+                |> List.filter (\visit -> not (isSkipped visit))
+                |> List.sortBy .tapTs
+
+        isSkipped visit =
+            case visit.match of
+                Skipped _ ->
+                    True
+
+                _ ->
+                    False
+
+        items =
+            List.concatMap (.food >> Maybe.withDefault []) visits
+
+        total =
+            Food.total items
+
+        columns =
+            [ ( "Calories", "", .calories )
+            , ( "Carbs", " g", .carbsG )
+            , ( "Fat", " g", .fatG )
+            , ( "Protein", " g", .proteinG )
+            , ( "Sodium", " mg", .sodiumMg )
+            ]
+
+        left =
+            List.filterMap identity
+                [ case Food.unknown items of
+                    0 ->
+                        Nothing
+
+                    1 ->
+                        Just "1 unknown item"
+
+                    n ->
+                        Just (String.fromInt n ++ " unknown items")
+                , case List.length (List.filter (\visit -> visit.food == Nothing) visits) of
+                    0 ->
+                        Nothing
+
+                    n ->
+                        Just (String.fromInt n ++ " McDonald’s without a receipt")
+                ]
+
+        note =
+            if List.isEmpty left then
+                Html.text ""
+
+            else
+                Html.p [ Attr.class "t-helper" ] [ Html.text ("Not counting " ++ String.join " or " left) ]
+
+        numbers cell nutrition =
+            List.map
+                (\( _, unit, field ) -> cell [] [ Html.text (Maybe.map (\n -> Food.grouped (field n) ++ unit) nutrition |> Maybe.withDefault "?") ])
+                columns
+
+        row item =
+            Html.tr []
+                (Html.th [ Attr.scope "row" ]
+                    [ Html.text
+                        (if item.qty > 1 then
+                            String.fromInt item.qty ++ " × " ++ item.name
+
+                         else
+                            item.name
+                        )
+                    ]
+                    :: numbers Html.td item.nutrition
+                )
+    in
+    if big then
+        [ Html.table [ Attr.class "food-table" ]
+            [ Html.thead []
+                [ Html.tr []
+                    (Html.td [] []
+                        :: List.map (\( label, _, _ ) -> Html.th [ Attr.scope "col" ] [ Html.text label ]) columns
+                    )
+                ]
+            , Html.tbody [] (List.map row items)
+            , Html.tfoot [] [ Html.tr [] (Html.th [ Attr.scope "row" ] [ Html.text "Total" ] :: numbers Html.td (Just total)) ]
+            ]
+        , note
+        ]
+
+    else
+        [ Html.dl [ Attr.class "food-totals" ]
+            (List.map
+                (\( label, unit, field ) ->
+                    Html.div []
+                        [ Html.dt [ Attr.class "t-helper" ] [ Html.text label ]
+                        , Html.dd [] [ Html.text (Food.grouped (field total) ++ unit) ]
+                        ]
+                )
+                columns
+            )
+        , note
+        ]
 
 
 {-| Each McDonald's done, with its first visit, in plan order.
@@ -2919,6 +3046,12 @@ viewMap shape focused walked now response =
                 |> visitTo id
                 |> Maybe.map (.arrivedAt >> Tuple.pair (List.member id skipped))
 
+        foodAt id =
+            Maybe.map .visits response
+                |> Maybe.withDefault []
+                |> visitTo id
+                |> Maybe.andThen .food
+
         pipClass store =
             if List.member store.id skipped then
                 "live-pip live-pip-visited live-pip-skipped"
@@ -3019,7 +3152,7 @@ viewMap shape focused walked now response =
                 , Html.div [ Attr.class "live-map-layer" ]
                     ((stores
                         |> List.filter (\store -> Just (FocusedStore store.id) == focused)
-                        |> List.map (\store -> viewFocus now (firstVisit store.id) store)
+                        |> List.map (\store -> viewFocus now (firstVisit store.id) (foodAt store.id) store)
                      )
                         ++ (spots
                                 |> List.filter (\spot -> Just (FocusedPosts (spotId spot)) == focused)
@@ -3662,16 +3795,17 @@ inBox content =
 
 
 {-| The focused store's box, beside its dot (right of it, or left near the
-map's right edge): its name, and when I visited it (see visitNote) or, if I
+map's right edge): its name, and when I visited it (see visitNote), with
+the calories of what I ate if there was a receipt, or, if I
 haven't yet, when it next opens or closes (see hoursNote).
 -}
-viewFocus : Maybe Int -> Maybe ( Bool, Int ) -> Store -> Html Msg
-viewFocus now visitedAt store =
+viewFocus : Maybe Int -> Maybe ( Bool, Int ) -> Maybe (List Food.Item) -> Store -> Html Msg
+viewFocus now visitedAt food store =
     let
         note =
             case ( visitedAt, now ) of
                 ( Just ts, _ ) ->
-                    Just (visitNote now ts)
+                    Just (visitNote now ts ++ (Maybe.map (\f -> " · " ++ Food.caloriesText f) food |> Maybe.withDefault ""))
 
                 ( Nothing, Just ms ) ->
                     hoursNote ms store

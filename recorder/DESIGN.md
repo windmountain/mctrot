@@ -89,6 +89,7 @@ The store comes from the receipt, never from where I am, so answering a block la
 | --- | --- |
 | No receipt comes | **No receipt?** makes the card by hand; the nearest McDonald's is offered first |
 | The receipt comes after all | Its card goes once that McDonald's is eaten at |
+| Something on the receipt isn't in `data/mcd-nutrition.json` | It shows as "?" and isn't in the totals; add it with `nutrition-interview`, or its other name to `OTHER_NAMES` in `src/receipts/nutrition.ts` |
 | The receipt can't be read, or its store isn't in the plan | A card that asks which McDonald's |
 | Tapped the wrong answer | Change it in the Sent list; the latest answer wins |
 | Two orders eaten at one McDonald's | It counts once, at the first |

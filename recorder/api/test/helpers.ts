@@ -5,6 +5,7 @@ import { buildApp } from "../src/app.ts";
 import { openDb } from "../src/db.ts";
 import type { Mail } from "../src/guests/mail.ts";
 import type { RoutePlan } from "../src/plan.ts";
+import { type Nutrition } from "../src/receipts/nutrition.ts";
 import { fakeMailgun, MAILGUN_API_KEY, resolver, WEBHOOK_KEY } from "./receipt-helpers.ts";
 
 export const TOKEN = "test-token";
@@ -27,7 +28,7 @@ export const SITE = "https://site.example.test";
 
 // Guests' emails land in `mail` instead of being sent.
 export async function setup(
-  { ingestToken, curtain }: { ingestToken?: string; curtain?: number } = { ingestToken: TOKEN },
+  { ingestToken, curtain, nutrition, plan = PLAN }: { ingestToken?: string; curtain?: number; nutrition?: Nutrition; plan?: RoutePlan } = { ingestToken: TOKEN },
 ) {
   const { db } = openDb(":memory:");
   const mail: Mail[] = [];
@@ -37,7 +38,8 @@ export async function setup(
   const receiptsDir = mkdtempSync(join(tmpdir(), "mctrot-receipts-"));
   const app = await buildApp({
     db,
-    plan: PLAN,
+    plan,
+    nutrition,
     version: "abc1234",
     startedAt: new Date(Date.now() - 5000),
     ingestToken,

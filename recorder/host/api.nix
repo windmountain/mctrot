@@ -99,6 +99,8 @@ in
       MCTROT_DB = dbPath;
       # Unset when there's no route plan: the API runs with no stores.
       MCTROT_ROUTE_PLAN = lib.mkIf (config.recorder.routePlan != null) "${routePlanJson}";
+      # What's in McDonald's food, for the calories on /live.
+      MCTROT_NUTRITION = "${../../data/mcd-nutrition.json}";
       MCTROT_VERSION = version;
       # Until then, the public page's data is only for my signed-in browser.
       MCTROT_CURTAIN = lib.mkIf (config.recorder.curtain != null) config.recorder.curtain;

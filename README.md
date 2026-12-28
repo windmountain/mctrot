@@ -32,6 +32,19 @@ devenv shell -- nickname-interview   # asks for each location's nickname, then s
 
 Then re-run `run-all` (or just the simulator export and website build) to use the new names.
 
+## Nutrition
+
+Nutrition facts for McDonald's menu items are collected by hand from McDonald's website, because its terms don't allow scraping. The interview opens each item's page in your browser; copy the whole page and paste it back. It saves the text as is to `data/mcd-nutrition-pasted.json` (not committed), and when you finish or quit, reads the numbers out of it into `data/mcd-nutrition.json` (committed). Parsing replaces the numbers of every pasted item, typed corrections included. This doesn't need the database:
+
+```
+devenv shell -- nutrition-interview              # asks about every item that isn't done yet
+devenv shell -- nutrition-interview "Big Mac"    # asks about one item, new or not
+devenv shell -- nutrition-interview --type       # type in each number instead, straight into data/mcd-nutrition.json
+devenv shell -- nutrition-parse                  # just read the pasted text again
+```
+
+The recorder matches receipts to these by name, for the calories on /live, ignoring ®, ™ and capitals. If a receipt calls an item something else, add that name to `OTHER_NAMES` in `recorder/api/src/receipts/nutrition.ts`.
+
 # Fetching data
 
 The data dependencies of this map are listed in datapackage.json. Datapackage is a [specification](https://datapackage.org/standard/data-package/) for documenting where data came from, how it's licensed, etc.

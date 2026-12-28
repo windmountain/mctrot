@@ -209,6 +209,24 @@
     echo "Saved data/nicknames.json"
   '';
 
+  # Interactively collect menu items' nutrition facts, pasted from
+  # McDonald's site into data/mcd-nutrition-pasted.json (or, with --type,
+  # typed into data/mcd-nutrition.json, which is committed). No database.
+  scripts.nutrition-interview.exec = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT"
+
+    uv run scripts/nutrition_interview.py "$@"
+  '';
+
+  # Read the pasted text into data/mcd-nutrition.json.
+  scripts.nutrition-parse.exec = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT"
+
+    uv run scripts/parse_nutrition.py "$@"
+  '';
+
   languages.javascript = {
     enable = true;
     npm = {

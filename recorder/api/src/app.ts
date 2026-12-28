@@ -24,6 +24,7 @@ import { MAX_TEXT, recordTextPost } from "./posts.ts";
 import { endSession, hasSession, requireWriter, startSession } from "./session.ts";
 import type { Mailer } from "./guests/mail.ts";
 import { registerGuests } from "./guests/routes.ts";
+import type { Nutrition } from "./receipts/nutrition.ts";
 import { type ReceiptDeps, registerReceipts } from "./receipts/routes.ts";
 import { registerUploads } from "./uploads.ts";
 import { walkSince } from "./walk.ts";
@@ -59,6 +60,8 @@ export type AppDeps = {
   // McDonald's receipt emails, from Mailgun (src/receipts/). Without the
   // keys, POST /receipts/mailgun answers 503.
   receipts?: ReceiptDeps;
+  // Looks up what's on them (src/receipts/nutrition.ts); none: no calories.
+  nutrition?: Nutrition;
   // Until this time (ms since epoch), what the public page shows is only
   // for me: see the curtain, below. Unset: always public.
   curtain?: number;
@@ -418,7 +421,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   // The public page's one call (website/live.html, on another origin).
   // Its headers, and who may read it before the curtain rises, are above.
-  app.get("/live", async () => live(db, plan, deps.mediaUrl, Date.now(), deps.radioProgram?.() ?? null));
+  app.get("/live", async () => live(db, plan, deps.mediaUrl, Date.now(), deps.radioProgram?.() ?? null, deps.nutrition));
 
   // The latest stored points, newest first. Token-protected: it's my
   // location, whether or not an attempt is running.

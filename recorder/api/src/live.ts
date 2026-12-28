@@ -8,7 +8,8 @@ import { skyNow } from "./sky.ts";
 import { newYorkDate, sunTimes } from "./sun.ts";
 import { NO_ATTEMPT_WINDOW_MS, track } from "./track.ts";
 import { latestSkyInputs, latestWeather, WEATHER_POINT } from "./weather.ts";
-import { meals, orders } from "./orders.ts";
+import { itemsEaten, meals, orders } from "./orders.ts";
+import { foodOf, NO_NUTRITION, type Nutrition } from "./receipts/nutrition.ts";
 
 // The /live response: everything the public page needs, in one call. This
 // zod schema is the contract. api/live.schema.json is generated from it
@@ -67,6 +68,19 @@ export const LiveResponse = z
           orderedAt: ms("When I ordered there, near enough when I got there"),
           status: z.literal("matched"),
           storeId: z.string(),
+          food: z
+            .array(
+              z.object({
+                name: z.string().describe("As on the receipt"),
+                qty: z.number().int(),
+                nutrition: z
+                  .object({ calories: z.number(), carbsG: z.number(), fatG: z.number(), proteinG: z.number(), sodiumMg: z.number() })
+                  .nullable()
+                  .describe("For all of qty; null when it isn't known"),
+              }),
+            )
+            .nullable()
+            .describe("What was eaten there, from its receipts; null without one"),
         }),
       )
       .describe("The McDonald's eaten at, one each, in the order eaten (all of them while attempts are set aside)"),
@@ -167,7 +181,7 @@ export type Live = z.infer<typeof LiveResponse>;
 // the last day's before any attempt).
 export const USE_ATTEMPTS = false;
 
-export function live(db: Db, plan: RoutePlan, mediaUrl: string, now = Date.now(), radio: RadioProgram | null = null): Live {
+export function live(db: Db, plan: RoutePlan, mediaUrl: string, now = Date.now(), radio: RadioProgram | null = null, look: Nutrition = NO_NUTRITION): Live {
   const position = db
     .prepare("select ts, lat, lon, accuracy from points order by ts desc limit 1")
     .get() as Live["position"] | undefined;
@@ -175,10 +189,15 @@ export function live(db: Db, plan: RoutePlan, mediaUrl: string, now = Date.now()
   const window = USE_ATTEMPTS
     ? attempt && { from: attempt.startedAt, to: attempt.endedAt ?? Number.MAX_SAFE_INTEGER }
     : { from: 0, to: Number.MAX_SAFE_INTEGER };
+  const ordered = orders(db, plan);
+  const food = (storeId: string) => {
+    const items = itemsEaten(ordered, storeId);
+    return items && foodOf(items, look);
+  };
   const visits = window
-    ? meals(orders(db, plan))
+    ? meals(ordered)
         .filter((m) => m.eatenAt >= window.from && m.eatenAt <= window.to)
-        .map((m) => ({ tapTs: m.eatenAt, orderedAt: m.orderedAt, status: "matched" as const, storeId: m.storeId }))
+        .map((m) => ({ tapTs: m.eatenAt, orderedAt: m.orderedAt, status: "matched" as const, storeId: m.storeId, food: food(m.storeId) }))
     : [];
   const time = (iso: string | null) => (iso === null ? null : Date.parse(iso));
   const stores = plan.stores.map(({ id, name, address, lat, lon, arrive, depart }) => ({

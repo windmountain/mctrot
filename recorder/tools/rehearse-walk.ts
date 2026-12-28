@@ -5,18 +5,22 @@
 //
 // Everything is in memory: the recorder's own code, with a clock that says
 // it's November 21. There were no receipts that day, so each check-in stands
-// for an order made 3 minutes before it and eaten 4 minutes after.
+// for an order made 3 minutes before it and eaten 4 minutes after, with a
+// made-up receipt (example-orders.ts): not what was really eaten.
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildApp } from "../api/src/app.ts";
 import { openDb } from "../api/src/db.ts";
 import { logMailer } from "../api/src/guests/mail.ts";
-import { recordAnswer, recordHandOrder } from "../api/src/orders.ts";
+import { recordAnswer } from "../api/src/orders.ts";
 import type { RoutePlan } from "../api/src/plan.ts";
+import { loadNutrition } from "../api/src/receipts/nutrition.ts";
+import { insertParsed } from "../api/src/receipts/store.ts";
 import { saveWeather } from "../api/src/weather.ts";
 import { DELAY, loadWalkMap, stepWalk } from "../api/src/walk.ts";
 import { matchVisits, positionAt } from "../export/visits.ts";
+import { exampleReceipt } from "./example-orders.ts";
 
 const MINUTE = 60_000;
 const here = (p: string) => new URL(p, import.meta.url).pathname;
@@ -51,7 +55,7 @@ export function novemberDay() {
       } }, w.fetched_at),
     })),
     ...visits.flatMap(({ storeId, tapTs }, i) => [
-      { at: tapTs - 3 * MINUTE, put: () => recordHandOrder(db, `order-${i}`, storeId, tapTs - 3 * MINUTE) },
+      { at: tapTs - 3 * MINUTE, put: () => insertParsed(db, exampleReceipt(`order-${i}`, i, plan.stores.find((s) => s.id === storeId)!, tapTs - 3 * MINUTE), "mcd-example@mctrot.nyc", "", tapTs - 3 * MINUTE) },
       { at: tapTs + 4 * MINUTE, put: () => recordAnswer(db, plan, { orderId: `order-${i}`, eaten: true, ts: tapTs + 4 * MINUTE }) },
     ]),
   ].sort((a, b) => a.at - b.at);
@@ -86,7 +90,7 @@ if (import.meta.main) {
   const app = await buildApp({
     db: day.db, plan, version: "rehearsal", startedAt: new Date(), ingestToken: undefined, sessionSecret: undefined,
     origin: `http://localhost:${port}`, rpID: "localhost", postDir: here("../post/"), uploadDir: tmp, mediaUrl: `http://localhost:${port}/media`, mediaDir: tmp,
-    guests: { siteOrigin: page, mailer: logMailer(() => {}) }, now,
+    guests: { siteOrigin: page, mailer: logMailer(() => {}) }, now, nutrition: loadNutrition(here("../../data/mcd-nutrition.json")),
   });
   await app.listen({ port: Number(port), host: "127.0.0.1" });
   console.log(`It's ${time} on November 21, so the walk shows ${new Date(began - DELAY).toLocaleTimeString("en-US", { timeZone: "America/New_York" })}:\n${page}/?live`);

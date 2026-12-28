@@ -45,7 +45,7 @@
   <meta name="twitter:image:alt" content="A McTrot route, drawn in yellow with its stops circled, over a close-up of Manhattan&rsquo;s streets, beside the word Live.">
 
   <!-- Absolute paths: this page is also served at /zach-rose/2027-01-02/map and the rest. -->
-  <link rel="stylesheet" href="/css/style.css?v=13908a4546">
+  <link rel="stylesheet" href="/css/style.css?v=a0b456444f">
   <style>
     /* /live is white, not the site's yellow: the page behind everything (and Safari's overscroll and toolbar,
        with theme-color above), the header and the tabs. Every theme of style.css's --bg, overridden. */
@@ -178,7 +178,8 @@
     .stats-tiles { box-sizing: border-box; height: 100%; display: grid; gap: 2px; background: var(--ink);
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
     .stats-tile { background: var(--paper); padding: var(--space-3) var(--space-4); min-height: 0; overflow: hidden; cursor: pointer; }
-    .stats-tile-weather, .stats-tile-sun, .stats-tile-plan { grid-column: 1 / -1; }
+    .stats-tile-food, .stats-tile-weather, .stats-tile-sun, .stats-tile-plan { grid-column: 1 / -1; }
+    .stats-with-food { grid-template-rows: auto auto auto auto minmax(0, 1fr); }
     .stats-maximized { grid-template-rows: minmax(0, 1fr); }
     .stats-maximized .stats-tile { grid-column: 1 / -1; overflow: auto; cursor: auto; }
     .stats-tile-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 var(--space-2); }
@@ -216,6 +217,12 @@
     .plan-behind { color: var(--signal); }
     .plan-done .plan-name { color: var(--ink-muted); }
     .plan-list-full .plan-next::before { content: "▸"; position: absolute; left: 0; top: var(--space-2); }
+    .food-totals { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 0 var(--space-2); margin: 0; }
+    .food-totals dd { margin: 0; font: var(--t-ui); white-space: nowrap; }
+    .food-table { width: 100%; border-collapse: collapse; font: var(--t-helper); color: var(--ink); }
+    .food-table th, .food-table td { padding: var(--space-1) 0 var(--space-1) var(--space-2); text-align: right; vertical-align: baseline; white-space: nowrap; }
+    .food-table tr > :first-child { padding-left: 0; text-align: left; white-space: normal; font-weight: inherit; }
+    .food-table tfoot tr > * { border-top: 2px solid var(--ink); font-weight: 700 !important; }
 
     /* The overview (plain /live) */
     .live { max-width: var(--measure); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-6); }
@@ -712,7 +719,7 @@
       if (backstage) backstageBar();
       load([
         "/js/pair-player.js?v=a92a0ea6eb",
-        "/js/live.js?v=f33a409061"
+        "/js/live.js?v=2154663952"
       ], start);
     }
   </script>

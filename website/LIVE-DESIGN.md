@@ -302,6 +302,10 @@ A grid of tiles filling the frame, like windows. The page doesn't scroll.
 - **WEATHER**: the weather, with the sky folded in as very small swatches
   (~12 px) labeled Z, NW, NE, SE, SW. Maximized, the swatches can be
   larger, with when the sky was read.
+- **FOOD** (above WEATHER; only once there's a receipt): calories, carbs,
+  fat, protein and sodium so far, side by side, none bigger than the rest.
+  Maximized: a table, one row per item in the order eaten, totals at the
+  bottom.
 - **SUN**: one bar from sunrise to sunset. Maximized: the twilight table.
 - **PLAN**: the next few stops, taking whatever height is left.
   Maximized:
