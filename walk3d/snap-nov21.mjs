@@ -15,7 +15,7 @@ export const ground = { ...JSON.parse(readFileSync(here("baked/walkable.json"), 
 const day = "../recorder/export/zach-rose/2026-11-21/";
 const { stores } = JSON.parse(readFileSync(here(`${day}route-plan.json`), "utf8"));
 const recorded = JSON.parse(readFileSync(here(`${day}recorded.json`), "utf8"));
-const doors = JSON.parse(readFileSync(here("baked/island/city.json"), "utf8")).stores.map((s) => ({ map: s.map.map((v) => v / 100), door: s.door.map((v) => v / 100) }));
+export const doors = JSON.parse(readFileSync(here("baked/island/city.json"), "utf8")).stores.map((s) => ({ map: s.map.map((v) => v / 100), door: s.door.map((v) => v / 100) }));
 
 export const raw = recorded.points.map(([ts, lat, lon, accuracy, received]) => ({ ts, received, accuracy, lat, lon, ...xy({ lat, lon }) }));
 function xy({ lat, lon }) {

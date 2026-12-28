@@ -42,7 +42,9 @@ test("the trotter keeps to a person's pace, all day, and is never lost", () => {
 });
 
 test("the trotter stops at each McDonald's, by its door", () => {
-  assert.equal(walk.stops.length, 43);
+  // The 43 check-ins; Canal St, found closed; and a second time into one.
+  assert.equal(walk.stops.length, 45);
+  assert.equal(new Set(walk.stops.map((s) => s.store)).size, 44);
   for (const s of place.walk.stops) {
     const w = place.walk.at(s.arrive + 0.04 * (s.depart - s.arrive));
     assert.equal(w.stop?.name, s.name);

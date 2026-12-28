@@ -36,6 +36,10 @@ GPS, or any route the simulator finds.
   one `baked/island/city.json` and a 240 m tile for each bit of ground, on a grid
   turned 29° to the streets. `island.js` loads and draws them around the
   trotter. `walk-track.mjs` makes the Nov 21 GPS into a walk through it.
+- `stops.js` works out when the trotter really went into each McDonald's and
+  came out, from GPS 40 m either side of the door. An order from there (a
+  receipt; on Nov 21, a check-in) lets it tell a 20-second pickup from
+  walking past.
 - `queensboro.js` is the Queensboro Bridge's roadways. `queensboro.mjs` bakes their
   outlines.
 - `trotter.mjs` turns a rigged FBX into `trotter.glb`, the model that walks.

@@ -4,46 +4,40 @@
 //
 // { line: [[x, y, ts, on a sidewalk?]], stops: [{ store, arrive, depart }] },
 // in metres on the turned grid; store is its place in city.json's list.
+//
+// When the trotter went in and out is worked out by stops.js. There were no
+// receipts that day; the check-ins say where they'd ordered, as receipts will.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { clock, dist, fixesWith, ground, kindAt, snap, visits } from "./snap-nov21.mjs";
+import { clock, dist, doors, ground, kindAt, raw, snap, visits } from "./snap-nov21.mjs";
 import { goRound, KIND, settle } from "./snap.js";
+import { findStops } from "./stops.js";
 
-const STAY = 25; // m from the door that still counts as being there
-const STROLL = 1.3; // m/s, to and from the door
-const LEAST = 25_000; // ms a stop lasts at least: in, and out again
-const MOST = 12 * 60_000;
+const LAST = 25_000; // ms inside at the very end, when nothing says how long
+const NEAR = 60_000; // ms either side of a stop, where GPS gets worse
+const GOOD = 30; // m of accuracy it takes to be believed there
 
-const line = settle(ground, snap(fixesWith(true)).path());
+const over = visits.at(-1).ts; // after the last check-in is standing about
+const fixes = raw.filter((f) => f.ts <= over);
+const at = doors.map((d) => d.door);
+const stops = findStops(fixes, at, visits).map((s) => ({ ...s, depart: s.depart ?? Math.max(over, s.arrive + LAST) }));
+
+// The way between them, from door to door.
+const during = (f, s, spare) => f.ts > s.arrive - spare && f.ts < s.depart + spare;
+const between = fixes.filter((f) => f.accuracy <= 50 && !stops.some((s) => during(f, s, 0) || (f.accuracy > GOOD && during(f, s, NEAR))));
+const atDoor = stops.flatMap((s) => [s.arrive, s.depart].map((ts) => ({ ts, x: at[s.store][0], y: at[s.store][1], sigma: 1, vote: 1, sure: true })));
+const line = settle(ground, snap([...between, ...atDoor].sort((a, b) => a.ts - b.ts)).path());
 const out = [];
-const stops = [];
-let i = 0;
-for (const v of visits) {
-  const door = [v.x, v.y];
-  const near = (p) => dist(p, door) < STAY;
-  const tap = line.findIndex((p) => p[2] >= v.ts);
-  let [a, b] = [tap, tap];
-  while (a > i && near(line[a - 1]) && v.ts - line[a - 1][2] < MOST) a--;
-  while (b + 1 < line.length && near(line[b + 1]) && line[b + 1][2] - v.ts < MOST) b++;
-  // Of that, the time spent about as near the door as it ever got.
-  const ds = line.slice(a, b + 1).map((p) => dist(p, door));
-  const about = Math.min(...ds) + 6;
-  const first = a + ds.findIndex((d) => d <= about);
-  const last = a + ds.findLastIndex((d) => d <= about);
-  let arrive = Math.min(v.ts, line[first][2] + (dist(line[first], door) / STROLL) * 1000);
-  let depart = Math.max(v.ts, line[last][2] - (dist(line[last], door) / STROLL) * 1000);
-  if (depart - arrive < LEAST) [arrive, depart] = [v.ts - LEAST / 2, v.ts + LEAST / 2];
-  arrive = Math.max(arrive, (stops.at(-1)?.depart ?? 0) + 1000);
-  while (i < line.length && line[i][2] < arrive && i <= first) out.push(line[i++]);
-  out.push([...door, arrive], [...door, depart]);
-  stops.push({ store: v.store, arrive: Math.round(arrive), depart: Math.round(depart) });
-  i = Math.max(i, last);
-  while (i < line.length && line[i][2] <= depart) i++;
+let from = -Infinity;
+for (const s of stops) {
+  out.push(...line.filter((p) => p[2] > from && p[2] < s.arrive), [...at[s.store], s.arrive], [...at[s.store], s.depart]);
+  from = s.depart;
 }
-// The walk is over at the last check-in: what comes after is standing about.
+
 const all = goRound(ground, out).map(([x, y, ts]) => [+x.toFixed(2), +y.toFixed(2), Math.round(ts), [KIND.sidewalk, KIND.park, KIND.building].includes(kindAt([x, y])) ? 1 : 0]);
 const dir = new URL("baked/walks/", import.meta.url);
 mkdirSync(dir, { recursive: true });
-const json = JSON.stringify({ line: all, stops });
+const json = JSON.stringify({ line: all, stops: stops.map(({ store, arrive, depart }) => ({ store, arrive, depart })) });
 writeFileSync(new URL("2026-11-21.json", dir), json);
 const stays = stops.map((s) => (s.depart - s.arrive) / 60_000).sort((a, b) => a - b);
-console.log(`${all.length} points, ${stops.length} stops, ${clock(all[0][2])} to ${clock(stops.at(-1).depart)}, ${(json.length / 1e3).toFixed(0)} KB; stays ${stays[0].toFixed(1)} to ${stays.at(-1).toFixed(1)} min, ${stays[stays.length >> 1].toFixed(1)} typical`);
+const km = all.reduce((m, p, i) => (i ? m + dist(p, all[i - 1]) : 0), 0) / 1000;
+console.log(`${all.length} points, ${km.toFixed(1)} km, ${stops.length} stops, ${clock(all[0][2])} to ${clock(stops.at(-1).depart)}, ${(json.length / 1e3).toFixed(0)} KB; stays ${stays[0].toFixed(1)} to ${stays.at(-1).toFixed(1)} min, ${stays[stays.length >> 1].toFixed(1)} typical`);
