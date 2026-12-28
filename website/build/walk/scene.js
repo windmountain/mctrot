@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { SunLight } from "three/addons/lights/SunLight.js";
 import { sky } from "./baked/sky.js";
 
-const YELLOW = 0xffd100; // the site's yellow
+export const YELLOW = 0xffd100; // the site's yellow
 const RAD = Math.PI / 180;
 
 // ---------- looks to tune ----------
@@ -23,12 +23,12 @@ export const LOOK = {
   sun: 1.1, // direct sunlight, at its strongest
   shade: 0.4, // how much the sides dim when the sun is out: deeper shadows
   floor: 0.012, // light that's there even at night
-  storeLight: 32, // light on the pavement outside a McDonald's
-  // Wet pavement: how dark it gets, how much of the sky it shows, and how much
-  // of a McDonald's glow. Then snow, 0 to 1.
+  storeLight: 32, // light on the trotter and the walls outside a McDonald's
+  panel: 2.1, // and on the pavement: how many times brighter its window is than it can be drawn
+  // Wet pavement: how dark it gets, how much of the sky it shows. Then snow,
+  // 0 to 1.
   damp: { road: 0.5, walk: 0.55 },
   shine: 0.75,
-  glare: 1.3,
   snow: 0.8,
   skyline: 0.82, // the most the haze ever hides of a far-off tower on a clear day
 };
@@ -81,7 +81,9 @@ export function wallColumns(b, i, [ox, on], pos, col) {
 const WINDOW = 3.85; // m tall
 const SIGN = { side: 1.5, thick: 0.16, up: 5.1, out: 1.1 }; // m
 // stops: { at, h, normal, width }. Only the nearest two really light the street:
-// lights are dear, and nobody can see one from the next.
+// lights are dear, and nobody can see one from the next. To the trotter and the
+// walls they're bulbs; the pavement, which shows their shape, has userData.panels
+// (pavement.js): each one's window, then its sign.
 export function buildStores(stops) {
   const all = new THREE.Group();
   const yellow = new THREE.MeshBasicMaterial({ color: YELLOW });
@@ -110,6 +112,8 @@ export function buildStores(stops) {
     all.add(lamp);
     return lamp;
   });
+  const panels = lamps.flatMap(() => [0, 1].map(() => ({ at: new THREE.Vector3(), side: new THREE.Vector3(), out: new THREE.Vector3(), tall: 0 })));
+  all.userData.panels = panels;
   all.userData.update = (px, pn) => {
     const away = ({ at }) => Math.hypot(at[0] - px, at[1] - pn);
     const nearest = stops.map((s) => [away(s), s]).sort((a, b) => a[0] - b[0]);
@@ -119,6 +123,17 @@ export function buildStores(stops) {
       lamp.rotation.y = Math.atan2(stop.normal[0], -stop.normal[1]);
       lamp.children[0].position.set(0, 2.2, 2);
       lamp.children[1].position.set(stop.width / 2 - 0.3, 4.9, 2.6);
+      const out = new THREE.Vector3(stop.normal[0], 0, -stop.normal[1]);
+      const along = new THREE.Vector3(out.z, 0, -out.x); // the wall, to the sign's end
+      const [window, sign] = [panels[2 * i], panels[2 * i + 1]];
+      window.at.copy(lamp.position).addScaledVector(out, 0.07).setY(stop.h + WINDOW / 2);
+      window.side.copy(along).multiplyScalar(stop.width / 2);
+      window.out.copy(out);
+      window.tall = WINDOW / 2;
+      sign.at.copy(lamp.position).addScaledVector(along, stop.width / 2 - 0.3).addScaledVector(out, SIGN.out).setY(stop.h + SIGN.up);
+      sign.side.copy(out).multiplyScalar(SIGN.side / 2);
+      sign.out.copy(along);
+      sign.tall = SIGN.side / 2;
     });
   };
   all.userData.update(0, 0);
@@ -345,10 +360,11 @@ function buildSun() {
 // camera and wraps round, so a few thousand look endless.
 const BOX = { x: 26, y: 14, z: 26 };
 // What the rain and snow sliders move. falling: how hard, as times the usual.
-// puddles: how high they fill, 0 to 1. shine: times the usual. Or null, to go
+// puddles: how high they fill, 0 to 1. shine: times the usual.
+// panel: LOOK.panel. Or null, to go
 // by the weather: wind, m/s in the street; from, degrees; visibility, m;
 // water and snow, mm on the ground.
-export const STORM = { falling: 1, puddles: 1, shine: 1, wind: null, from: null, visibility: null, water: null, snow: null };
+export const STORM = { falling: 1, puddles: 1, shine: 1, panel: LOOK.panel, wind: null, from: null, visibility: null, water: null, snow: null };
 const BREEZE = { wind: 1.3, from: 320 }; // with no real one to go by: from the northwest
 const STREET_WIND = 0.5; // of the wind above the roofs
 const HARDEST = 3; // times the usual

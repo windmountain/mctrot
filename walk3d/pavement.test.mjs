@@ -93,6 +93,11 @@ test("the sliders: how hard, the wind, and the ground whatever the weather", () 
   run(10);
   assert.equal(rain.drawRange.count, 0);
   assert.ok(world.lying[0] < 0.01 && world.lying[1] > 2.9 && world.lying[3] > 2.9);
+  const { panelColor } = shaderOf([...materials][0]).uniforms;
+  const glow = panelColor.value.r;
+  world.storm = { panel: 2 * STORM.panel };
+  run(0.05);
+  assert.ok(glow > 0 && Math.abs(panelColor.value.r - 2 * glow) < 1e-6);
   world.storm = STORM;
   run(10);
   assert.ok(world.lying[0] > 1 && world.lying[1] < 0.01);
@@ -122,6 +127,30 @@ test("the haze is however far anyone can see, whatever the weather's called", ()
   console.log(`  miles: dry ${miles("clear", 0).toFixed(1)}, rain ${[0.5, 2, 6, 25].map((r) => miles("rain", r).toFixed(1))}, snow ${[0.3, 0.7, 2].map((r) => miles("snow", r).toFixed(1))}`);
   assert.equal(miles("cloudy", 0), miles("clear", 0));
   assert.ok(miles("rain", 2) > 3 && miles("rain", 2) < 6 && miles("snow", 2) < 0.75);
+});
+
+test("the light on the pavement comes from right where the window and the sign are", () => {
+  const stop = place.walk.stops[0];
+  island.update(...stop.door, 1e9);
+  island.group.updateMatrixWorld(true);
+  const { panelAt, panelSide, panelOut, panelTall } = shaderOf([...materials][0]).uniforms;
+  for (const [i, name] of ["window", "sign"].entries()) {
+    const meshes = [];
+    island.group.traverse((o) => o.name === name && meshes.push(o));
+    const from = (o) => o.getWorldPosition(new THREE.Vector3()).distanceTo(panelAt.value[i]);
+    const mesh = meshes.sort((p, q) => from(p) - from(q))[0];
+    assert.ok(from(mesh) < 0.1, `${name}: ${from(mesh)} m off`);
+    // Its top corners, there and in the mesh.
+    const box = new THREE.Box3().setFromObject(mesh).expandByScalar(0.12);
+    for (const k of [-1, 1]) {
+      const corner = panelAt.value[i].clone().addScaledVector(panelSide.value[i], k).setY(panelAt.value[i].y + panelTall.value[i]);
+      assert.ok(box.containsPoint(corner), `${name}: ${corner.toArray()}`);
+      assert.ok(!box.containsPoint(corner.clone().addScaledVector(panelSide.value[i], 0.4 * k)), `${name} is wider than its light`);
+    }
+  }
+  const { door, normal } = stop;
+  assert.ok(new THREE.Vector3(normal[0], 0, -normal[1]).dot(panelOut.value[0]) > 0.999);
+  assert.ok(Math.hypot(panelAt.value[0].x - door[0], panelAt.value[0].z + door[1]) < 15);
 });
 
 test("the shader compiles", { skip: !process.env.GLSLANG && "no GLSLANG" }, () => {

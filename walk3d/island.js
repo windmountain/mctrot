@@ -347,6 +347,7 @@ export function createIsland(city, loadTile, sea) {
       }
     }
     shops.userData.update(x, n);
+    pavement.setPanels(shops.userData.panels);
     return !ready.length && around(x, n, LOAD).every((k) => tiles.get(k) !== "coming");
   }
 

@@ -261,6 +261,7 @@ const SAID = {
   snow: (v) => `${(v * 0.3937).toFixed(1)} in`, // ten times as deep as the water in it
   puddles: (v) => `${Math.round(v * 100)}`,
   shine: (v) => `${Math.round(v * 100)}%`,
+  panel: (v) => v.toFixed(1),
 };
 function showStorm() {
   if (!storm.open) return;
