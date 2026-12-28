@@ -12,7 +12,7 @@ GPS, or any route the simulator finds.
   November 21 with `rehearse-walk 8:30` running: `live.js`, and
   recorder/README.md, "The live 3D walk".
 - On the site it's at `/walk/`, opened by the simulator's WALK button (hidden
-  for now: `hamburglar()` in the console there shows it). The link
+  for now: `hamish()` in the console there shows it). The link
   has the stops and times in it; `route.js` says how, and joins up the walk.
   `site.mjs` puts the page in `website/build/walk/` (about 100 MB, nearly all
   of it the island's tiles) when the website is built. Only walks from links
@@ -48,10 +48,15 @@ GPS, or any route the simulator finds.
   map it needs, in `recorder/walk-map/`.
 - `queensboro.js` is the Queensboro Bridge's roadways. `queensboro.mjs` bakes their
   outlines.
+- `pavement.js` makes the ground wet or white: damp, then shiny, then puddles, or
+  snow in patches and then all over. A weather button wets it over a few seconds. Live,
+  it's as wet as the recorder works out (`recorder/api/src/pavement.ts`).
+  `GLSLANG=$(nix build nixpkgs#glslang^bin --no-link --print-out-paths)/bin/glslang node --test pavement.test.mjs`
+  also compiles its shader.
 - `trotter.mjs` turns a rigged FBX into `trotter.glb`, the model that walks.
 - The sky is `recorder/api/src/sky.ts`, copied in by `sky.mjs`.
-- `hamburglar()` in the browser's console shows the secret controls, or hides
-  them: building color, first person, the time of day, and a jump to
+- `hamish()` in the browser's console shows the secret controls, or hides
+  them, and stays that way after a refresh: building color, first person, the time of day, rain and snow, and a jump to
   just before the next McDonald's.
 - While the trotter is in a McDonald's, the camera walks backward across the
   street and comes back to meet them: `CROSSING` in `scene.js`. "Park at

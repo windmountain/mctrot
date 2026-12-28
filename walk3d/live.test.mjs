@@ -34,7 +34,7 @@ function recorder({ lost = [Infinity, Infinity], told = Infinity } = {}) {
     const shown = r.now - DELAY;
     const until = Math.min(TO, shown > lost[0] && shown < lost[1] ? lost[0] : shown);
     return {
-      now: r.now, delay: DELAY, total: 43, start: FROM, until, over: until === TO, weather: "rain",
+      now: r.now, delay: DELAY, total: 43, start: FROM, until, over: until === TO, weather: "rain", ground: [[FROM - 60_000, 0, 0, 0, 0], [FROM + 60_000, 1, 0, 0.8, 2]], wind: [[FROM - 60_000, 2, 350], [FROM + 60_000, 4, 20]], visibility: [[FROM - 60_000, 100], [FROM + 60_000, 10_000]],
       line: [...line.filter((p) => p[2] < until), [...placeAt(line, until), until, line.findLast((p) => p[2] <= until)[3]]].filter((p) => p[2] > after),
       stops: stops.filter((s) => s.arrive <= until).map((s) => ({ storeId: city.stores[s.store].id, arrive: s.arrive, depart: s.depart - told <= until ? s.depart : null, away: null })),
       eaten: stops.filter((s) => s.depart + 60_000 <= until).map((s) => ({ storeId: city.stores[s.store].id, eatenAt: s.depart + 60_000 })),
@@ -75,6 +75,13 @@ test("piece by piece, the trotter's where they'd be if it had all been known", a
   assert.ok(held < 20, `${held} frames stood still`);
   assert.equal(live.eatenBy(stops[1].depart), 1);
   assert.equal(live.weather, "rain");
+  const wet = (ms) => live.groundAt(ms);
+  assert.deepEqual(wet(FROM), { road: { water: 0.5, snow: 0 }, walk: { water: 0.4, snow: 1 } });
+  assert.equal(Math.round(live.visibilityAt(FROM)), 1000);
+  assert.deepEqual(live.windAt(FROM), { speed: 3, from: 5 }); // by way of north
+  assert.equal(wet(FROM - 1e6).road.water, 0);
+  assert.equal(wet(TO).walk.snow, 2);
+  assert.equal(createLive(city.stores, null).groundAt(FROM), null);
 });
 
 test("no GPS for 3 minutes: the trotter waits, then jogs till they've caught up", async () => {

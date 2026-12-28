@@ -895,7 +895,7 @@ body.sim-page {
 }
 
 /* WALK: a smaller, green TWEAK, beside it. Hidden for now, until
-   hamburglar() in the console (simulator.html). */
+   hamish() in the console (simulator.html). */
 body:not(.secrets) .start-walk {
   display: none;
 }

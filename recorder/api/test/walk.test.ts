@@ -7,6 +7,7 @@ import { gzipSync } from "node:zlib";
 import { openDb } from "../src/db.ts";
 import { apply } from "../src/dislocate.ts";
 import { recordAnswer, recordHandOrder } from "../src/orders.ts";
+import { saveWeather } from "../src/weather.ts";
 import { DELAY, loadWalkMap, stepWalk, type WalkMap, walkSince } from "../src/walk.ts";
 
 // Open pavement, two McDonald's 400 m apart on one street, and a trotter who
@@ -127,4 +128,22 @@ test("no walk without an order, and moving the points starts it over", () => {
   assert.ok(walkSince(day.db, plan, 0, late).line.length > 100);
   apply(day.db);
   assert.equal(walkSince(day.db, plan, 0, late).line.length, 0);
+});
+
+test("the pavement and the wind go with it: wet from the rain before, and on to the next reading", () => {
+  const day = setup();
+  recordHandOrder(day.db, "a", "1", T0 + MINUTE);
+  const end = T0 + 15 * MINUTE + DELAY;
+  for (let ts = T0 - 60 * MINUTE; ts <= end; ts += 15 * MINUTE) {
+    const raining = ts <= T0 - 30 * MINUTE;
+    saveWeather(day.db, { current: { time: ts / 1000, temperature_2m: 41, relative_humidity_2m: 90, precipitation: raining ? 0.02 : 0, weather_code: raining ? 61 : 3, cloud_cover: 100, wind_speed_10m: 10, wind_direction_10m: 320, ...(ts === T0 - 30 * MINUTE ? {} : { visibility: 1000 }) } }, ts + 1);
+  }
+  assert.deepEqual(walkSince(day.db, plan, 0, T0).ground, [], "no walk yet");
+  run(day, T0, end);
+  const { ground, wind, visibility, start, until } = walkSince(day.db, plan, 0, end);
+  assert.ok(ground.length >= 2 && ground[0]![0] <= start! && ground.at(-1)![0] >= until! && ground.at(-1)![0] <= end);
+  assert.deepEqual(wind.map((w) => w[0]), ground.map((g) => g[0]));
+  assert.deepEqual(visibility, wind.map(([ts]) => [ts, 305]));
+  assert.deepEqual(wind[0]!.slice(1), [4.47, 320]);
+  assert.ok(ground[0]![1] > 0.5 && ground[0]![2] === 0 && ground.at(-1)![1] < ground[0]![1], JSON.stringify(ground));
 });

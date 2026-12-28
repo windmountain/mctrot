@@ -9,8 +9,8 @@
 //   ?view=first        through the trotter's eyes
 //   ?later=60          the sky of 60 minutes later, to try other light
 //
-// hamburglar() in the browser's console shows or hides the secret controls: the
-// building colour, first person, the time of day, and
+// hamish() in the browser's console shows or hides the secret controls: the
+// building colour, first person, the time of day, rain and snow, and
 // the ways to a McDonald's.
 //
 // The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
@@ -24,7 +24,7 @@ import { askRecorder, createLive, recorder } from "./live.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
 import { legKey, newYork, readStops, stitch } from "./route.js";
-import { createWorld, WEATHER } from "./scene.js";
+import { createWorld, STORM, WEATHER } from "./scene.js";
 
 const params = new URLSearchParams(location.search);
 const kinds = Object.keys(WEATHER);
@@ -82,11 +82,19 @@ const world = createWorld(place, model, {
   weather: kinds.includes(params.get("weather")) ? params.get("weather") : "clear",
   later: (Number(params.get("later")) || 0) * 60_000,
 });
+let pickedWeather = params.has("weather"); // by whoever's watching: the live weather leaves it alone
+world.groundAt = (ms) => (live && !pickedWeather ? live.groundAt(ms) : null); // or else as the weather button has it
+world.windAt = (ms) => (live && !pickedWeather ? live.windAt(ms) : null);
+world.visibilityAt = (ms) => (live && !pickedWeather ? live.visibilityAt(ms) : null);
 window.world = world; // for poking at from the console
-window.hamburglar = () => {
+// Remembered in this browser, on the site for the simulator's too.
+document.body.classList.toggle("secrets", localStorage.getItem("hamish") === "on");
+window.hamish = () => {
   const on = document.body.classList.toggle("secrets");
+  if (on) localStorage.setItem("hamish", "on");
+  else localStorage.removeItem("hamish");
   if (!on) setFirstPerson(false); // there'd be no way back
-  return on ? "Robble robble!" : "…";
+  return on ? "Extra controls granted" : "…";
 };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -221,14 +229,10 @@ slider.addEventListener("input", () => {
 });
 clock.addEventListener("click", () => (world.later = 0));
 
-let pickedWeather = params.has("weather"); // by whoever's watching: the live weather leaves it alone
 const weatherButtons = kinds.map((kind) => {
   const b = document.createElement("button");
   b.textContent = kind;
-  b.addEventListener("click", () => {
-    pickedWeather = true;
-    pickWeather(kind);
-  });
+  b.addEventListener("click", () => chooseWeather(kind));
   return b;
 });
 document.getElementById("weather").append(...weatherButtons);
@@ -236,7 +240,45 @@ function pickWeather(kind) {
   if (kind !== world.weather) world.setWeather(kind);
   weatherButtons.forEach((b, i) => b.setAttribute("aria-pressed", kinds[i] === kind));
 }
+// By hand: the ground goes by it too, whatever its sliders said.
+function chooseWeather(kind) {
+  pickedWeather = true;
+  world.storm = { water: null, snow: null, wind: null, from: null, visibility: null };
+  pickWeather(kind);
+}
 pickWeather((!pickedWeather && live?.weather) || world.weather);
+
+// Rain and snow, one of the secret controls. The wind's, the view's and the ground's show
+// what there is until they're moved, and again once a weather button's pressed.
+const storm = document.getElementById("storm");
+const stormSliders = [...storm.querySelectorAll("input")];
+const SAID = {
+  falling: (v) => `${Math.round(v * 100)}%`,
+  wind: (v) => `${Math.round(v * 2.237)} mph`,
+  from: (v) => `${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(v / 45) % 8]} ${Math.round(v)}°`,
+  visibility: (v) => (v < 800 ? `${Math.round(v * 0.328) * 10} ft` : `${(v / 1609).toFixed(v < 8000 ? 1 : 0)} mi`),
+  water: (v) => `${v.toFixed(2)} mm`,
+  snow: (v) => `${(v * 0.3937).toFixed(1)} in`, // ten times as deep as the water in it
+  puddles: (v) => `${Math.round(v * 100)}`,
+  shine: (v) => `${Math.round(v * 100)}%`,
+};
+function showStorm() {
+  if (!storm.open) return;
+  const now = world.storm;
+  const [water, , , snow] = world.lying;
+  Object.assign(now, world.wind, { visibility: world.visibility, water: now.water ?? water, snow: now.snow ?? snow });
+  for (const slider of stormSliders) {
+    const v = now[slider.name];
+    if (slider !== document.activeElement) slider.value = slider.name === "visibility" ? Math.log10(v) : v;
+    const said = SAID[slider.name](v);
+    const shown = slider.previousElementSibling;
+    if (shown.textContent !== said) shown.textContent = said;
+    if (["falling", "wind", "from"].includes(slider.name)) slider.disabled = !["rain", "snow"].includes(world.weather); // nothing's falling
+  }
+}
+for (const slider of stormSliders) slider.addEventListener("input", () => (world.storm = { [slider.name]: slider.name === "visibility" ? 10 ** slider.value : +slider.value }));
+const resetStorm = () => (world.storm = STORM);
+document.getElementById("storm-reset").addEventListener("click", resetStorm);
 
 // The trotter's build, in inches and pounds: remembered in this browser.
 const INCH = 0.0254;
@@ -355,6 +397,7 @@ renderer.setAnimationLoop((t) => {
   renderer.render(world.scene, world.camera);
   drawMinimap(walker, world.view, MAP.zooms[zoom]);
   showTime();
+  showStorm();
   if (live) showLive();
   showScrubber();
 });
@@ -388,7 +431,8 @@ addEventListener("keydown", (e) => {
     picker.value = world.buildingColor = original;
     localStorage.removeItem("walk3d-build");
     setBuild(...usual);
-  } else if (e.key.toLowerCase() === "w") pickWeather(kinds[(kinds.indexOf(world.weather) + 1) % kinds.length]);
+    resetStorm();
+  } else if (e.key.toLowerCase() === "w") chooseWeather(kinds[(kinds.indexOf(world.weather) + 1) % kinds.length]);
   else return;
   e.preventDefault();
 });

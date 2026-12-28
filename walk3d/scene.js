@@ -14,7 +14,7 @@ export const LOOK = {
   water: 0.05,
   sidewalk: 0.38,
   trotter: 0.75,
-  fog: 0.0017, // clear air; rain and snow add to it
+  fog: 0.0017, // the haze there always is: the city is only drawn so far. The weather's adds to it
   skyLight: 1, // light from overhead
   sideLight: 0.9, // light from low in the sky, on every side
   // Before dawn the sky is the same all round and corners would vanish, so
@@ -24,6 +24,12 @@ export const LOOK = {
   shade: 0.4, // how much the sides dim when the sun is out: deeper shadows
   floor: 0.012, // light that's there even at night
   storeLight: 32, // light on the pavement outside a McDonald's
+  // Wet pavement: how dark it gets, how much of the sky it shows, and how much
+  // of a McDonald's glow. Then snow, 0 to 1.
+  damp: { road: 0.5, walk: 0.55 },
+  shine: 0.75,
+  glare: 1.3,
+  snow: 0.8,
   skyline: 0.82, // the most the haze ever hides of a far-off tower on a clear day
 };
 // m/s: a walk below the first, a full run above the second. A jog is part
@@ -70,10 +76,9 @@ export function wallColumns(b, i, [ox, on], pos, col) {
       }
     }
 }
-// A McDonald's: a window, a band over it, and a sign that sticks out over the
+// A McDonald's: a tall window, and a sign that sticks out over the
 // sidewalk, all yellow.
-const WINDOW = 2.9; // m tall
-const BAND = { tall: 0.95, thick: 0.35 }; // m; right on top of the window
+const WINDOW = 3.85; // m tall
 const SIGN = { side: 1.5, thick: 0.16, up: 5.1, out: 1.1 }; // m
 // stops: { at, h, normal, width }. Only the nearest two really light the street:
 // lights are dear, and nobody can see one from the next.
@@ -94,7 +99,6 @@ export function buildStores(stops) {
       g.add(m);
     };
     add("window", new THREE.BoxGeometry(stop.width, WINDOW, 0.1), yellow, 0, WINDOW / 2, 0.02);
-    add("band", new THREE.BoxGeometry(stop.width, BAND.tall, BAND.thick), yellow, 0, WINDOW + BAND.tall / 2, 0.15);
     add("sign", square, yellow, stop.width / 2 - 0.3, SIGN.up, SIGN.out);
     all.add(g);
   }
@@ -303,11 +307,24 @@ function buildDome() {
 
 export const WEATHER = {
   // sun: the share of direct sunlight that gets through
-  clear: { cloudCoverPct: 10, lowPct: 0, visibilityFt: 80_000, fog: 0, sun: 1 },
-  cloudy: { cloudCoverPct: 85, lowPct: 50, visibilityFt: 50_000, fog: 0.0003, sun: 0.08 },
-  rain: { cloudCoverPct: 100, lowPct: 90, visibilityFt: 20_000, fog: 0.0016, sun: 0 },
-  snow: { cloudCoverPct: 100, lowPct: 80, visibilityFt: 9_000, fog: 0.0036, sun: 0 },
+  // falls: mm an hour of it, as rain or as melted snow
+  // ground: mm of water, and of snow as water, lying on the road and the sidewalk
+  clear: { cloudCoverPct: 10, lowPct: 0, sun: 1, falls: 0, ground: [0, 0, 0, 0] },
+  cloudy: { cloudCoverPct: 85, lowPct: 50, sun: 0.08, falls: 0, ground: [0, 0, 0, 0] },
+  rain: { cloudCoverPct: 100, lowPct: 90, sun: 0, falls: 2, ground: [1.1, 0, 1.1, 0] },
+  snow: { cloudCoverPct: 100, lowPct: 80, sun: 0, falls: 0.7, ground: [0.2, 2.2, 0.2, 3] },
 };
+
+// How far anyone can see, m, when no one's measured it: 15 miles in dry air,
+// and less the harder it's falling. Snow hides far more than the same water as rain.
+const SEEN = 3.912; // Koschmieder: visibility × what each metre takes out
+const DRY_AIR = 24_000;
+export function visibilityIn(kind, mmPerHour) {
+  const taken = kind === "rain" ? 0.365e-3 * mmPerHour ** 0.63 : kind === "snow" ? 2.6e-3 * mmPerHour ** 0.9 : 0;
+  return SEEN / (SEEN / DRY_AIR + taken);
+}
+// The fog that's 98% thick there.
+const fogFor = (metres) => Math.sqrt(SEEN) / metres;
 
 // The sun, with shadows in two levels: a sharp one near the camera, for the
 // trotter and the street, and a coarse one beyond, for the towers.
@@ -327,8 +344,17 @@ function buildSun() {
 // Rain is short lines, snow is dots: a box of them that travels with the
 // camera and wraps round, so a few thousand look endless.
 const BOX = { x: 26, y: 14, z: 26 };
+// What the rain and snow sliders move. falling: how hard, as times the usual.
+// puddles: how high they fill, 0 to 1. shine: times the usual. Or null, to go
+// by the weather: wind, m/s in the street; from, degrees; visibility, m;
+// water and snow, mm on the ground.
+export const STORM = { falling: 1, puddles: 1, shine: 1, wind: null, from: null, visibility: null, water: null, snow: null };
+const BREEZE = { wind: 1.3, from: 320 }; // with no real one to go by: from the northwest
+const STREET_WIND = 0.5; // of the wind above the roofs
+const HARDEST = 3; // times the usual
 function buildFall(kind) {
-  const N = kind === "rain" ? 2600 : 3200;
+  const usual = kind === "rain" ? 2600 : 3200;
+  const N = usual * HARDEST;
   const seeds = Float32Array.from({ length: N * 4 }, () => Math.random());
   const per = kind === "rain" ? 2 : 1;
   const g = new THREE.BufferGeometry();
@@ -341,18 +367,26 @@ function buildFall(kind) {
       : new THREE.Points(g, new THREE.PointsMaterial({ ...look, opacity: 0.7, size: 0.05 }));
   fall.frustumCulled = false;
   const wrap = (v, size, centre) => centre - size / 2 + ((((v - centre) / size) % 1) + 1.5) % 1 * size;
-  fall.userData.update = (seconds, eye) => {
+  const blown = [0, 0]; // m, so far: added up, or a change of wind would throw it all about
+  let before = null;
+  fall.userData.update = (seconds, eye, falling, blows) => {
     const speed = kind === "rain" ? 8.5 : 1.1;
-    const wind = kind === "rain" ? 1.3 : 0.5;
-    for (let i = 0; i < N; i++) {
+    const [east, south] = blows.map((v) => (kind === "rain" ? v : v * 0.4)); // flakes are slow, and would be gone
+    const passed = Math.max(0, seconds - (before ?? seconds));
+    blown[0] += east * passed;
+    blown[1] += south * passed;
+    before = seconds;
+    const count = Math.round(usual * Math.min(HARDEST, falling));
+    g.setDrawRange(0, count * per);
+    for (let i = 0; i < count; i++) {
       const [a, b, c, d] = [seeds[i * 4], seeds[i * 4 + 1], seeds[i * 4 + 2], seeds[i * 4 + 3]];
       const v = speed * (0.8 + 0.4 * d);
       const sway = kind === "snow" ? 0.35 * Math.sin(seconds * (0.6 + d) + a * 40) : 0;
-      const x = wrap(a * BOX.x + wind * seconds + sway, BOX.x, eye.x);
+      const x = wrap(a * BOX.x + blown[0] + sway, BOX.x, eye.x);
       const y = wrap(b * BOX.y - v * seconds, BOX.y, eye.y + 2);
-      const z = wrap(c * BOX.z + 0.4 * wind * seconds, BOX.z, eye.z);
+      const z = wrap(c * BOX.z + blown[1], BOX.z, eye.z);
       pos.set([x, y, z], i * per * 3);
-      if (per === 2) pos.set([x - wind * 0.045, y + v * 0.045, z - wind * 0.018], i * 6 + 3);
+      if (per === 2) pos.set([x - east * 0.045, y + v * 0.045, z - south * 0.045], i * 6 + 3);
     }
     g.attributes.position.needsUpdate = true;
   };
@@ -398,10 +432,10 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
   };
   function skyStep(walkMs, budget) {
     const ms = walkMs + later;
-    const key = `${weather}:${Math.round(ms / 20_000)}`;
+    const key = `${weather}:${Math.round(ms / 20_000)}:${Math.round(4 * Math.log2(visible))}`;
     if (!job && key !== skyFor) {
       const { lat, lon } = place.origin;
-      job = { key, i: 0, sky: sky(ms, lat, lon, WEATHER[weather]) };
+      job = { key, i: 0, sky: sky(ms, lat, lon, { ...WEATHER[weather], visibilityFt: visible / 0.3048 }) };
     }
     if (!job) {
       hurry = false;
@@ -443,6 +477,25 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
 
   // ---------- weather ----------
   let fall = null;
+  const storm = { ...STORM };
+  let windAt = null;
+  const wind = { wind: 0, from: 0 }; // as it is now
+  function blow(ms) {
+    const real = windAt?.(ms);
+    wind.wind = storm.wind ?? (real ? real.speed * STREET_WIND : BREEZE.wind);
+    wind.from = storm.from ?? real?.from ?? BREEZE.from;
+    const a = (wind.from - turn) * RAD;
+    return [-Math.sin(a) * wind.wind, Math.cos(a) * wind.wind]; // where it goes, on the scene's x and z
+  }
+  let visibilityAt = null;
+  let visible = DRY_AIR; // m
+  function hazeStep(ms, share) {
+    const wanted = storm.visibility ?? visibilityAt?.(ms) ?? visibilityIn(weather, WEATHER[weather].falls * storm.falling);
+    visible *= (wanted / visible) ** share;
+    scene.fog.density = LOOK.fog + fogFor(visible);
+    // What's left to see of a tower 3 km off.
+    city.setHaze?.(Math.exp((-SEEN * 3000) / visible));
+  }
   function setWeather(kind) {
     weather = kind;
     hurry = true;
@@ -453,8 +506,23 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     }
     fall = kind === "rain" || kind === "snow" ? buildFall(kind) : null;
     if (fall) scene.add(fall);
-    scene.fog.density = LOOK.fog + WEATHER[kind].fog;
-    city.setClear?.(WEATHER[kind].fog < 0.001);
+  }
+
+  // ---------- wet and white pavement ----------
+  // Whatever's asked for comes over a few seconds; a jump is there at once.
+  const lying = [0, 0, 0, 0]; // road's water, its snow, the sidewalk's
+  let groundAt = null;
+  const low = new THREE.Color();
+  function groundStep(ms, share) {
+    const g = groundAt?.(ms);
+    const wanted = g ? [g.road.water, g.road.snow, g.walk.water, g.walk.snow] : [...WEATHER[weather].ground];
+    if (storm.water !== null) wanted[0] = wanted[2] = storm.water;
+    if (storm.snow !== null) wanted[1] = wanted[3] = storm.snow;
+    lying.forEach((v, i) => (lying[i] = v + (wanted[i] - v) * share));
+    // Down a street, what a wet one shows is the low sky, mostly; from above, the top of it.
+    low.setRGB(0, 0, 0);
+    for (const light of sides) low.r += light.color.r / 4, low.g += light.color.g / 4, low.b += light.color.b / 4;
+    city.setGround?.(lying, overhead.color, low, storm);
   }
 
   // ---------- gait ----------
@@ -706,6 +774,8 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
   }
 
   setWeather(weather);
+  groundStep(0, 1);
+  hazeStep(0, 1);
 
   return {
     scene,
@@ -714,6 +784,37 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     trotter,
     clearTo,
     setWeather,
+    // (ms) => { road: { water, snow }, walk: { water, snow } } in mm, or null to
+    // go by the weather. A live walk's comes from the recorder.
+    set groundAt(f) {
+      groundAt = f;
+    },
+    // (ms) => { speed, from } above the roofs, or null. A live walk's is the real one.
+    set windAt(f) {
+      windAt = f;
+    },
+    // (ms) => how far anyone can see, m, or null.
+    set visibilityAt(f) {
+      visibilityAt = f;
+    },
+    get visibility() {
+      return visible;
+    },
+    // { wind, from }, in the street, right now
+    get wind() {
+      return { ...wind };
+    },
+    // Some or all of STORM.
+    get storm() {
+      return { ...storm };
+    },
+    set storm(changes) {
+      Object.assign(storm, changes);
+      if ("visibility" in changes) hurry = true;
+    },
+    get lying() {
+      return [...lying];
+    },
     get later() {
       return later;
     },
@@ -799,7 +900,9 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       strode = null;
       reach = 1;
       job = null;
+      hazeStep(ms, 1);
       skyStep(ms, Infinity);
+      groundStep(ms, 1);
     },
     update(ms, seconds, elapsed) {
       const w = table.at(ms);
@@ -812,7 +915,10 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
       trotter.userData.pose(w.stride, gait(w, seconds));
       moveCamera(w, seconds, ms);
       skyStep(ms, hurry ? 64 : 6);
-      fall?.userData.update(elapsed, eye);
+      groundStep(ms, 1 - Math.exp(-seconds / 1.5));
+      hazeStep(ms, 1 - Math.exp(-seconds / 1.5));
+      const blows = blow(ms);
+      fall?.userData.update(elapsed, eye, storm.falling, blows);
       return w;
     },
   };

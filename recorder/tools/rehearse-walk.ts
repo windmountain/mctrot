@@ -14,6 +14,7 @@ import { openDb } from "../api/src/db.ts";
 import { logMailer } from "../api/src/guests/mail.ts";
 import { recordAnswer, recordHandOrder } from "../api/src/orders.ts";
 import type { RoutePlan } from "../api/src/plan.ts";
+import { saveWeather } from "../api/src/weather.ts";
 import { DELAY, loadWalkMap, stepWalk } from "../api/src/walk.ts";
 import { matchVisits, positionAt } from "../export/visits.ts";
 
@@ -40,6 +41,14 @@ export function novemberDay() {
     ...points.map(([ts, lat, lon, accuracy, received]) => ({
       at: received,
       put: () => db.prepare("insert or ignore into points (ts, lat, lon, accuracy, received_at) values (?, ?, ?, ?, ?)").run(ts, lat, lon, accuracy, received),
+    })),
+    ...(recorded.weather as Record<string, number>[]).map((w) => ({
+      at: w.fetched_at!,
+      put: () => saveWeather(db, { current: {
+        time: w.observed_at! / 1000, temperature_2m: w.temperature_f, relative_humidity_2m: w.humidity_pct, precipitation: w.precipitation_in,
+        weather_code: w.weather_code, cloud_cover: w.cloud_cover_pct, wind_speed_10m: w.wind_mph, wind_direction_10m: w.wind_from_deg,
+        visibility: (w.current as unknown as Record<string, number>).visibility,
+      } }, w.fetched_at),
     })),
     ...visits.flatMap(({ storeId, tapTs }, i) => [
       { at: tapTs - 3 * MINUTE, put: () => recordHandOrder(db, `order-${i}`, storeId, tapTs - 3 * MINUTE) },

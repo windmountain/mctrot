@@ -7,7 +7,8 @@
 //     ../recorder-redacted-2026-11-21.sqlite zach-rose/2026-11-21/recorded.json "McTrot 5" 2026-11-23
 //
 // A database with a live 3D walk in it (api/src/walk.ts) also gives walk.json,
-// next to that: the walk as it was shown, for walk3d/ to play again.
+// next to that: the walk as it was shown, how wet the pavement was, the wind
+// and the visibility, for walk3d/ to play again.
 //
 // It takes only what's named here: no emails, accounts, battery or speed, and
 // only posts and comments that were public. But it takes every GPS point there
@@ -16,7 +17,9 @@
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { groundBetween, visibilityBetween, windBetween } from "../api/src/pavement.ts";
 import { POST_COLUMNS, type Recorded, WEATHER_COLUMNS } from "./db.ts";
+import { WEATHER_POINT } from "./weather.ts";
 
 const [database, out, name, dumped = new Date().toLocaleDateString("en-CA")] = process.argv.slice(2);
 if (!database || !out || !name) {
@@ -82,7 +85,12 @@ if (rows("select 1 from sqlite_schema where name = 'walk_line'").length) {
   const stops = rows<{ store_id: string; arrive: number; depart: number | null }>("select store_id, arrive, depart from walk_stops order by arrive").map((s) => ({
     storeId: s.store_id, arrive: s.arrive, depart: s.depart ?? (line.at(-1)![2] as number),
   }));
-  if (line.length) writeFileSync(join(dirname(out), "walk.json"), `${JSON.stringify({ line, stops })}\n`);
+  if (line.length) {
+    const [from, to] = [line[0]![2] as number, line.at(-1)![2] as number];
+    const ground = groundBetween(db as never, from, to, WEATHER_POINT);
+    const [wind, visibility] = [windBetween(db as never, from, to), visibilityBetween(db as never, from, to)];
+    writeFileSync(join(dirname(out), "walk.json"), `${JSON.stringify({ line, stops, ground, wind, visibility })}\n`);
+  }
   console.log(line.length ? `walk.json: ${line.length} points, ${stops.length} stops` : "no 3D walk in it");
 }
 const when = (ts: number) => new Date(ts).toLocaleString("en-US", { timeZone: "America/New_York" });

@@ -15,7 +15,9 @@ import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import type { Db } from "./db.ts";
 import { meals, orders } from "./orders.ts";
+import { groundBetween, visibilityBetween, windBetween } from "./pavement.ts";
 import type { RoutePlan } from "./plan.ts";
+import { WEATHER_POINT } from "./weather.ts";
 
 const MINUTE = 60_000;
 export const DELAY = 20 * MINUTE;
@@ -202,13 +204,13 @@ function weatherAt(db: Db, ts: number): "clear" | "cloudy" | "rain" | "snow" | n
 }
 
 // What the page gets: the line after `after`, and all the stops so far.
-// Nothing here is from the last 20 minutes, but for when the trotter leaves
-// the McDonald's they're in, which the camera needs to know.
+// Nothing here is from the last 20 minutes, but for the weather, and when the
+// trotter leaves the McDonald's they're in, which the camera needs to know.
 export function walkSince(db: Db, plan: RoutePlan, after: number, now: number) {
   const { start, until } = db.prepare("select min(ts) as start, max(ts) as until from walk_line").get() as { start: number | null; until: number | null };
   const stops = stopRows(db);
   const base = { now, delay: DELAY, total: plan.stores.length };
-  if (start === null || until === null) return { ...base, start, until, over: false, line: [], stops: [], eaten: [], weather: weatherAt(db, now - DELAY) };
+  if (start === null || until === null) return { ...base, start, until, over: false, line: [], stops: [], eaten: [], weather: weatherAt(db, now - DELAY), ground: [], wind: [], visibility: [] };
   return {
     ...base,
     start,
@@ -219,5 +221,10 @@ export function walkSince(db: Db, plan: RoutePlan, after: number, now: number) {
     // Someone may have eaten the last one after the walk's last step.
     eaten: meals(orders(db, plan)).filter((m) => m.eatenAt > start && m.eatenAt <= Math.max(until, now - DELAY)).map(({ storeId, eatenAt }) => ({ storeId, eatenAt })),
     weather: weatherAt(db, until),
+    // As far as now, so the page can go smoothly to the next reading: the
+    // weather says nothing of where anyone is.
+    ground: groundBetween(db, start, Math.min(now, until + DELAY), WEATHER_POINT),
+    wind: windBetween(db, start, Math.min(now, until + DELAY)),
+    visibility: visibilityBetween(db, start, Math.min(now, until + DELAY)),
   };
 }

@@ -3,6 +3,7 @@
 // into reach, and only those that can be seen from the trotter's tile are drawn.
 import * as THREE from "three";
 import { createHeights } from "./heights.js";
+import { createPavement } from "./pavement.js";
 import { buildStores, geometry, gray, LOOK, wallColumns } from "./scene.js";
 import { trackWalk, wallGrid } from "./walk.js";
 
@@ -113,12 +114,16 @@ export function createIsland(city, loadTile, sea) {
   }
 
   // ---------- the ground ----------
-  const roadway = new THREE.MeshLambertMaterial({ color: gray(LOOK.road) });
+  const pavement = createPavement();
+  const roadway = pavement.on(new THREE.MeshLambertMaterial({ color: gray(LOOK.road) }), "road");
   // The ground stops at the shore: whatever of it is over water isn't drawn.
   const ashore = (material, where = "<") => {
     if (!sea) return material;
-    material.customProgramCacheKey = () => `shore ${where}`; // or three.js takes the two for the same
+    const { onBeforeCompile: before, customProgramCacheKey: key } = material;
+    const paved = before !== THREE.Material.prototype.onBeforeCompile;
+    material.customProgramCacheKey = () => `shore ${where} ${paved ? key() : ""}`; // or three.js takes them for the same
     material.onBeforeCompile = (shader) => {
+      before(shader);
       shader.uniforms.sea = { value: sea.texture };
       shader.uniforms.seaBox = { value: new THREE.Vector4(sea.west, sea.north, sea.wide, sea.high) };
       shader.vertexShader = `varying vec2 vSpot;\n${shader.vertexShader}`.replace(
@@ -191,8 +196,8 @@ export function createIsland(city, loadTile, sea) {
   }
 
   // ---------- tiles ----------
-  const paving = ashore(new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk) }));
-  const curbing = ashore(new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk * 0.8), side: THREE.DoubleSide }));
+  const paving = ashore(pavement.on(new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk) }), "walk"));
+  const curbing = ashore(pavement.on(new THREE.MeshLambertMaterial({ color: gray(LOOK.sidewalk * 0.8), side: THREE.DoubleSide }), "curb"));
   const curb = city.curb / 100;
   const tiles = new Map(); // key: { see, roads, meshes }, or "coming"
   function makeTile(key, { see, walk, curb: edges, road }) {
@@ -377,7 +382,9 @@ export function createIsland(city, loadTile, sea) {
 
   return {
     group, ground, pavedAt, stand, stores, update, paintStreets, clearTo: walls.clearTo, color,
-    setClear: (clear) => (skylineHaze.value = clear ? LOOK.skyline : 1),
+    setGround: pavement.set,
+    // left: the share of a far tower that haze leaves to see, 0 to 1.
+    setHaze: (left) => (skylineHaze.value = 1 - (1 - LOOK.skyline) * Math.min(1, left / 0.6)),
     counts: () => ({ tiles: tiles.size, blocks: blocks.size, seen: seen.size, here }),
   };
 }

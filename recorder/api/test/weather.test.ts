@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readingsBetween } from "../src/pavement.ts";
 import { newYorkDate, sunTimes } from "../src/sun.ts";
 import { compass, latestWeather, saveWeather, WEATHER_POINT } from "../src/weather.ts";
 import { setup } from "./helpers.ts";
@@ -46,6 +47,27 @@ test("a reading is saved and /live shows the latest", async () => {
     isDay: true,
   });
   assert.equal(db.prepare("select count(*) from weather").pluck().get(), 2, "every fetch is kept");
+});
+
+test("the two days before the first reading come with it, by the hour", async () => {
+  const { db } = await setup();
+  const { time } = SAMPLE.current;
+  const hours = [time - 7200, time - 3600, time];
+  const hourly = {
+    time: hours, temperature_2m: [32, 50, 50], relative_humidity_2m: [90, null, 90], precipitation: [0.1, 0, 0],
+    weather_code: [73, 3, 3], cloud_cover: [100, 100, 100], wind_speed_10m: [10, 10, 10],
+  };
+  saveWeather(db, { ...SAMPLE, hourly }, time * 1000 + 1);
+  saveWeather(db, { ...SAMPLE, hourly }, time * 1000 + 2); // the same reading again
+  const all = readingsBetween(db, time * 1000, time * 1000 + 10);
+  assert.deepEqual(all.map((r) => r.ts / 1000), hours);
+  assert.deepEqual({ ...all[0], mm: all[0]!.mm!.toFixed(2), windMs: all[0]!.windMs!.toFixed(2) },
+    { ts: hours[0]! * 1000, over: 3_600_000, tempC: 0, humidityPct: 90, windMs: "4.47", cloudPct: 100, code: 73, mm: "2.54" });
+  assert.equal(all[1]!.humidityPct, null);
+  assert.equal(all[2]!.over, 900_000, "the recorder's own");
+  assert.deepEqual(readingsBetween(db, 0, 1000), []);
+  saveWeather(db, SAMPLE, time * 1000 + 3);
+  assert.equal(readingsBetween(db, time * 1000, time * 1000 + 10).length, 1, "none came with it: its own, then");
 });
 
 test("missing fields are kept as unknown, and a broken answer is refused", async () => {

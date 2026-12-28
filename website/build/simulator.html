@@ -94,9 +94,18 @@
         query: Array.from(new URLSearchParams(window.location.search))
       }
     });
-    // In the console, shows or hides WALK, which isn't out yet.
-    window.hamburglar = function () {
-      return document.body.classList.toggle("secrets") ? "Robble robble!" : "…";
+    // In the console, shows or hides WALK, which isn't out yet. Remembered in
+    // this browser, for the 3D walk too, unless storage is blocked.
+    try {
+      document.body.classList.toggle("secrets", localStorage.getItem("hamish") === "on");
+    } catch (e) {}
+    window.hamish = function () {
+      var on = document.body.classList.toggle("secrets");
+      try {
+        if (on) localStorage.setItem("hamish", "on");
+        else localStorage.removeItem("hamish");
+      } catch (e) {}
+      return on ? "Extra controls granted" : "…";
     };
 
     // iOS Safari applies :active (the keys' pressed look) only on pages

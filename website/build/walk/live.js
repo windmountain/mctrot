@@ -12,7 +12,7 @@ export const recorder = (host = location.hostname) => (["localhost", "127.0.0.1"
 
 // stores: city.json's. ask: (after) => what GET /walk?after= says.
 export function createLive(stores, ask, clock = () => performance.now()) {
-  const live = { walk: { line: [], stops: [] }, eaten: [], total: 0, weather: null, over: false, start: null };
+  const live = { walk: { line: [], stops: [] }, eaten: [], total: 0, weather: null, ground: [], wind: [], visibility: [], over: false, start: null };
   let ahead = 0; // the server's clock, less ours
   let until = -Infinity;
 
@@ -29,7 +29,7 @@ export function createLive(stores, ask, clock = () => performance.now()) {
     const changed = fresh.length > 0 || JSON.stringify(stops) !== JSON.stringify(live.walk.stops) || a.over !== live.over;
     line.push(...fresh);
     live.walk.stops = stops;
-    Object.assign(live, { start: a.start, eaten: a.eaten, total: a.total, weather: a.weather, over: a.over });
+    Object.assign(live, { start: a.start, eaten: a.eaten, total: a.total, weather: a.weather, ground: a.ground ?? [], wind: a.wind ?? [], visibility: a.visibility ?? [], over: a.over });
     until = a.until ?? -Infinity;
     return changed;
   };
@@ -45,6 +45,33 @@ export function createLive(stores, ask, clock = () => performance.now()) {
     const behind = front - ms;
     if (behind > TOO_FAR) return front;
     return Math.max(ms, Math.min(front, ms + seconds * 1000 * (behind > 2000 ? CATCH_UP : 1)));
+  };
+  // [ts, ...] lists: the two either side of a moment, and how far between them it is.
+  const around = (list, ms) => {
+    const i = list.findIndex((p) => p[0] > ms);
+    const [a, b] = i < 0 ? [list.at(-1), list.at(-1)] : [list[Math.max(0, i - 1)], list[i]];
+    return [a, b, b[0] > a[0] ? Math.max(0, (ms - a[0]) / (b[0] - a[0])) : 0];
+  };
+  // The wind then, above the roofs: { speed (m/s), from (degrees) }, or null.
+  live.windAt = (ms) => {
+    if (!live.wind.length) return null;
+    const [a, b, share] = around(live.wind, ms);
+    const turn = ((b[2] - a[2] + 540) % 360) - 180; // the short way round
+    return { speed: a[1] + (b[1] - a[1]) * share, from: (a[2] + turn * share + 360) % 360 };
+  };
+  // How far anyone could see then, m, or null.
+  live.visibilityAt = (ms) => {
+    if (!live.visibility.length) return null;
+    const [a, b, share] = around(live.visibility, ms);
+    return Math.max(1, a[1]) ** (1 - share) * Math.max(1, b[1]) ** share; // fog thickens by halves, not by metres
+  };
+  // How wet and white the pavement was then, for the world: null if no one knows.
+  live.groundAt = (ms) => {
+    const g = live.ground;
+    if (!g.length) return null;
+    const [a, b, share] = around(g, ms);
+    const [rw, rs, ww, ws] = [1, 2, 3, 4].map((k) => a[k] + (b[k] - a[k]) * share);
+    return { road: { water: rw, snow: rs }, walk: { water: ww, snow: ws } };
   };
   live.eatenBy = (ms) => live.eaten.filter((e) => e.eatenAt <= ms).length;
   // Keeps asking, and calls grown() when there's more.

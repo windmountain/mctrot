@@ -516,9 +516,9 @@ test("the minimap zooms out to the whole island, with the whole route on it", ()
   assert.ok(MAP.zooms.at(-1) * (300 / 2 - 9) / (200 / 2 - 9) > (image.height * at.cell) / 2 - 1100);
 });
 
-test("a McDonald's is a window, a band and a sign, all yellow, and lights the pavement", async () => {
+test("a McDonald's is a window and a sign, all yellow, and lights the pavement", async () => {
   const shop = island.group.getObjectByName("sign").parent;
-  assert.deepEqual(shop.children.map((m) => [m.name, m.material.color.getHexString()]), [["window", "ffd100"], ["band", "ffd100"], ["sign", "ffd100"]]);
+  assert.deepEqual(shop.children.map((m) => [m.name, m.material.color.getHexString()]), [["window", "ffd100"], ["sign", "ffd100"]]);
   const [stop] = stops;
   const lit = [];
   island.update(...stop.door);

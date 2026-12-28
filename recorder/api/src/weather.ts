@@ -6,6 +6,7 @@
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { type Db, openDb } from "./db.ts";
+import { BEFORE, BEFORE_HOURS } from "./pavement.ts";
 
 // One point for all of the walk's weather and sun times: the usual centre
 // of Manhattan, in Central Park near 81st Street.
@@ -22,6 +23,7 @@ export const WEATHER_URL =
   "https://api.open-meteo.com/v1/forecast" +
   `?latitude=${WEATHER_POINT.lat}&longitude=${WEATHER_POINT.lon}` +
   `&current=${FIELDS.join(",")}` +
+  `&hourly=${BEFORE.join(",")}&past_hours=${BEFORE_HOURS}&forecast_hours=1` +
   "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime";
 
 const num = z.number().nullable().optional();

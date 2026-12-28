@@ -47,6 +47,12 @@
   #jog, #park, #next-stop, #first-person { height: 36px; padding: 0 10px; }
   #jog, #park, #next-stop, #first-person, #clock { flex: 1; }
   #weather button { flex: 1; height: 36px; padding: 0; font-size: 12px; text-transform: capitalize; }
+  #storm { pointer-events: auto; background: #17181bcc; max-height: 45vh; overflow-y: auto; }
+  #storm summary { height: 36px; line-height: 36px; padding: 0 10px; cursor: pointer; }
+  #storm label { display: block; background: none; padding: 6px 10px 0; }
+  #storm input[type="range"] { height: 26px; }
+  #storm input:disabled { opacity: 0.4; cursor: default; }
+  #storm-reset { width: 100%; height: 36px; background: none; }
   #controls button[aria-pressed="true"] { background: #ffd100; color: #0b0c10; font-weight: bold; }
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
@@ -73,6 +79,18 @@
     <div class="secret"><button id="next-stop">Next McDonald's</button></div>
     <input class="secret" type="range" id="sky-time" min="0" max="1439" step="1" aria-label="Time of day">
     <div id="weather" role="group" aria-label="Weather"></div>
+    <details class="secret" id="storm">
+      <summary>Rain and snow</summary>
+      <label>How hard <output></output><input type="range" name="falling" min="0" max="3" step="0.1"></label>
+      <label>Wind <output></output><input type="range" name="wind" min="0" max="15" step="0.1"></label>
+      <label>Wind from <output></output><input type="range" name="from" min="0" max="355" step="5"></label>
+      <label>Visibility <output></output><input type="range" name="visibility" min="1.7" max="4.7" step="0.02"></label>
+      <label>Water on the ground <output></output><input type="range" name="water" min="0" max="2" step="0.05"></label>
+      <label>Snow on the ground <output></output><input type="range" name="snow" min="0" max="3" step="0.05"></label>
+      <label>Puddles <output></output><input type="range" name="puddles" min="0" max="1" step="0.01"></label>
+      <label>Shine <output></output><input type="range" name="shine" min="0" max="3" step="0.05"></label>
+      <button id="storm-reset">Back to the weather's own</button>
+    </details>
     <div>
       <label>Height <output id="height-shown"></output><input type="range" id="height" min="56" max="84" step="1"></label>
     </div>

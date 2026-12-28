@@ -387,6 +387,14 @@ McDonald's and came out. It keeps what it has shown and never changes it;
 - **The count** goes up at Eaten, 20 minutes behind like the rest.
 - **When GPS is more than 20 minutes late** the trotter stands still, then
   jogs to catch up. On November 21 that would have happened twice.
+- **The wind** is the real one, halved between the buildings, and blows the
+  rain and snow the right way across the streets.
+- **The haze** is from the reported visibility: in fog, the far towers go.
+- **The pavement** is as wet, or as white, as the weather readings make it
+  (`api/src/pavement.ts`): rain fills it, runs off and dries with the sun,
+  wind and humidity; snow lies if it's cold, and melts. Each
+  weather fetch brings the two days before too, so a new database knows about
+  last night's rain. Streets are never plowed and sidewalks are never shoveled.
 - The curtain covers it. `wipe` and `dislocate` clear it.
 - Its map is `walk-map/`, kept in git: `bake-walk3d` (part of `run-all`)
   writes it. The code it shares with the page is `../walk3d/`'s `snap.js`,
