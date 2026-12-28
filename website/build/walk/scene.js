@@ -863,6 +863,11 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     get view() {
       return view;
     },
+    // The way the trotter's going, wherever anyone's looking: clockwise from the
+    // grid's north, in radians.
+    get facing() {
+      return Math.PI - trotter.rotation.y;
+    },
     get weather() {
       return weather;
     },

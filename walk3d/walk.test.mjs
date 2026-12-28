@@ -287,7 +287,7 @@ test("the model brings no lights or cameras of its own", async () => {
   (await model()).scene.traverse((o) => assert.ok(!o.isLight && !o.isCamera, o.name));
 });
 
-test("the minimap turns so that up is the way the camera looks", async () => {
+test("the minimap's up is uptown, or whichever way it's told; what's off it waits on the rim", async () => {
   const close = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} is not ${b}`));
   close(turned(0, 10, 0), [0, -10]); // facing north, north is up
   close(turned(10, 0, Math.PI / 2), [0, -10]); // facing east, east is up
@@ -304,19 +304,6 @@ test("the minimap's dot is the store the trotter is in, or the next one", async 
     assert.equal(at((stop.arrive + stop.depart) / 2), stop.name);
     if (walk.stops[i + 1]) assert.equal(at(stop.depart + 1000), walk.stops[i + 1].name);
   });
-});
-
-test("while walking, the route ahead is up the minimap", async () => {
-  const world = createWorld(place, await model());
-  let up = 0;
-  let all = 0;
-  for (let ms = FROM; ms < TO; ms += 100) {
-    const w = world.update(ms, 0.1, 0);
-    if (w.stop) continue;
-    all++;
-    if (turned(...w.dir, world.view)[1] < 0) up++;
-  }
-  assert.ok(up / all > 0.95, `${up} of ${all}`);
 });
 
 test("the buildings take a picked colour, and give it back", async () => {
@@ -414,6 +401,26 @@ test("every weather runs, and the picture has light in it", async () => {
       console.log(`  ${weather} ${new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York" })} zenith ${show(zenith)} east ${show(east)} west ${show(west)} walls ${show(wall(east, LOOK.sides[90]))} / ${show(wall(west, LOOK.sides[270]))}`);
     }
   }
+});
+
+test("looking around doesn't turn the map's arrow, in first person or not", async () => {
+  const world = createWorld(place, await model());
+  const between = stops.slice(0, -1).map((s, i) => [s.depart, stops[i + 1].arrive]).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0];
+  const street = (between[0] + between[1]) / 2;
+  const inside = (stops[1].arrive + stops[1].depart) / 2;
+  for (const first of [false, true])
+    for (const [ms, parked] of [[street, false], [inside, false], [inside, true]]) {
+      if (first && parked) continue;
+      world.firstPerson = first;
+      world.jump(ms);
+      world.parked = parked;
+      for (let i = 0; i < 80; i++) world.update(ms, 0.05, 0);
+      const [arrow, view] = [world.facing, world.view];
+      world.drag(1, 0);
+      world.update(ms, 0.05, 0);
+      assert.ok(Math.abs(world.view - view) > 0.5, "the view did turn");
+      assert.ok(Math.abs(world.facing - arrow) < 0.01, `${first} ${parked}`);
+    }
 });
 
 test("while the trotter's in a McDonald's, the camera walks across the street and back to meet them", async () => {

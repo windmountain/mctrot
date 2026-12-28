@@ -395,7 +395,7 @@ renderer.setAnimationLoop((t) => {
   }
   renderer.shadowMap.autoUpdate = world.sun.intensity > 0; // no sun, no shadows to draw
   renderer.render(world.scene, world.camera);
-  drawMinimap(walker, world.view, MAP.zooms[zoom]);
+  drawMinimap(walker, 0, MAP.zooms[zoom], world.facing);
   showTime();
   showStorm();
   if (live) showLive();

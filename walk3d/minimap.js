@@ -1,5 +1,6 @@
-// The minimap: a tall map in the corner, turned so that up is the way the
-// camera looks. Streets, the route, the next McDonald's, and the trotter.
+// The minimap: a tall map in the corner, Manhattan's north always up: uptown,
+// 29° east of true north. Only the arrow turns. Streets, the route, the next
+// McDonald's, and the trotter.
 import { nextStop } from "./walk.js";
 
 export const MAP = {
@@ -108,9 +109,9 @@ export function streetPicture(image, { west, north, cell }) {
 export function createMinimap(map, canvas) {
   const g = canvas.getContext("2d");
 
-  // walker: from the walk's at(). heading: the way the camera looks, in radians
-  // clockwise from north. across: one of MAP.zooms.
-  return (walker, heading, across) => {
+  // walker: from the walk's at(). up: which way is up, and facing: which way the
+  // arrow points, in radians clockwise from the grid's north. across: one of MAP.zooms.
+  return (walker, up, across, facing = Math.atan2(...walker.dir)) => {
     const [width, height] = [canvas.clientWidth, canvas.clientHeight];
     const density = Math.min(devicePixelRatio, 3);
     const px = [Math.round(width * density), Math.round(height * density)];
@@ -118,7 +119,7 @@ export function createMinimap(map, canvas) {
     const rim = [width / 2 - 9, height / 2 - 9]; // room for a marker to sit on the edge
     const frame = [-rim[0], -rim[1], 2 * rim[0], 2 * rim[1]];
     const scale = rim[0] / across;
-    const place = (x, n) => turned((x - walker.x) * scale, (n - walker.n) * scale, heading);
+    const place = (x, n) => turned((x - walker.x) * scale, (n - walker.n) * scale, up);
 
     g.setTransform(density, 0, 0, density, 0, 0);
     g.clearRect(0, 0, width, height);
@@ -130,7 +131,7 @@ export function createMinimap(map, canvas) {
     g.fillStyle = MAP.block;
     g.fill();
     g.clip();
-    g.rotate(-heading);
+    g.rotate(-up);
     g.scale(scale, scale);
     map.paint(g, walker, across, scale);
     g.restore();
@@ -152,7 +153,7 @@ export function createMinimap(map, canvas) {
     }
 
     // The trotter: an arrow, pointing the way the trotter faces.
-    g.rotate(Math.atan2(walker.dir[0], walker.dir[1]) - heading);
+    g.rotate(facing - up);
     g.beginPath();
     g.moveTo(0, -8);
     g.lineTo(6, 6.5);

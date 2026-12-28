@@ -28,7 +28,8 @@ GPS, or any route the simulator finds.
   (`preview-walk3d` does).
 - `scene.js` is the city, the sky and the camera; the numbers worth tuning are
   `LOOK` and `CAMERA` at the top. `walk.js` is where the trotter is and when.
-- `minimap.js` is the tall map in the corner, turned with the camera, with zoom buttons.
+- `minimap.js` is the tall map in the corner, with uptown always up, and zoom buttons.
+  The arrow is the way the trotter's going: looking around doesn't turn it.
   Zoomed far out it uses a picture of all the streets, from `streets.mjs`,
   which also says what's water.
 - `snap.js` snaps a track to where a person can walk. `node walkable.mjs` makes the grid it needs, all of Manhattan at 1 m.
