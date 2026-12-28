@@ -111,6 +111,14 @@
     exec python3 serve.py "''${1:-8010}"
   '';
 
+  # Turn-by-turn directions for the route plan (or another of the simulator's
+  # GPX downloads): output/cue-sheet.html, to print or to keep on a phone.
+  # Usage: cue-sheet [route.gpx]
+  scripts.cue-sheet.exec = ''
+    set -euo pipefail
+    node "$DEVENV_ROOT/scripts/cue_sheet.mjs" "$@"
+  '';
+
   # Serve website/build/ as Netlify does (pretty URLs and website/_redirects,
   # so /live/map and the other /live views work), as it is now: no build.
   # Usage: serve-website [port]   (default 8000)

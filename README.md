@@ -123,6 +123,17 @@ uv run scripts/export_map_svg.py          # writes output/mctrot_map.svg
 
 The export reprojects everything to EPSG:2263 (NAD83 / New York Long Island State Plane, US feet) and rotates it 29.0° so Manhattan's street grid runs perfectly vertical. Each sidewalk edge in the output is tagged with a CSS class per location-pair whose route uses it (e.g. `l23-l47`), so a future frontend can toggle one pair's route on and off without duplicating geometry.
 
+## Cue sheet
+
+Turn-by-turn directions for the route plan (`recorder/route-plan.gpx`), with street names from `data/`:
+
+```
+cue-sheet               # writes output/cue-sheet.html
+cue-sheet route.gpx     # for another of the simulator's GPX downloads
+```
+
+It's one file, to print or to keep on a phone without signal. Make it again when the route plan changes.
+
 # Website
 
 `website/` holds the hand-written pages of mctrot.nyc plus the Elm source (`website/src/`) for `simulator.html` and `mega-search.html` (the simulator's search run across every start location and many start times; the search itself is `Search.elm`, shared by both). The deployable site is `website/build/`, which is committed. Rebuild it after changing any page, CSS, or Elm:
