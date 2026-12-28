@@ -22,7 +22,7 @@ import { createIsland, onIsland } from "./island.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
 import { legKey, newYork, readStops, stitch } from "./route.js";
-import { BUILD, createWorld, WEATHER } from "./scene.js";
+import { createWorld, WEATHER } from "./scene.js";
 
 const params = new URLSearchParams(location.search);
 const kinds = Object.keys(WEATHER);
@@ -187,7 +187,7 @@ function setBuild(inches, pounds) {
   document.getElementById("weight-shown").textContent = `${weightSlider.value} lb`;
   world.build = { height: tall * INCH, weight: weightSlider.value * POUND };
 }
-const usual = [Math.round(BUILD.height / INCH), Math.round(BUILD.weight / POUND)];
+const usual = [76, 230]; // 6′4″, 230 lb
 const savedBuild = /^(\d+),(\d+)$/.exec(localStorage.getItem("walk3d-build") ?? "");
 setBuild(...(savedBuild ? savedBuild.slice(1).map(Number) : usual));
 for (const slider of [heightSlider, weightSlider])
