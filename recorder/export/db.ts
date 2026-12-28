@@ -13,7 +13,8 @@ export type Recorded = {
   // Before December 2026 a visit was a check-in, matched to a store by GPS.
   // Since, it's an order that was eaten, and its receipt says which store.
   visitTaps?: number[];
-  meals?: { storeId: string; orderedAt: number; eatenAt: number }[];
+  // items: what the receipts said was in it; null without one.
+  meals?: { storeId: string; orderedAt: number; eatenAt: number; items?: { name: string; qty: number }[] | null }[];
   posts: Record<string, string | number | null>[];
   weather: (Record<string, number | null> & { current: Record<string, number> })[];
   guestComments: { id: number; postId: string; name: string; link: string | null; text: string; ts: number }[];

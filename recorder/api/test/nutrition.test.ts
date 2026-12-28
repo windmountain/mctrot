@@ -1,9 +1,9 @@
 // Calories: receipt items matched to nutrition facts, and onto /live.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itemsEaten, type Order, recordAnswer, recordHandOrder } from "../src/orders.ts";
+import { type Order, recordAnswer, recordHandOrder } from "../src/orders.ts";
 import type { RoutePlan } from "../src/plan.ts";
-import { foodOf, nutrition } from "../src/receipts/nutrition.ts";
+import { foodOf, itemsEaten, nutrition } from "../src/receipts/nutrition.ts";
 import { ingestReceipt } from "../src/receipts/store.ts";
 import { setup, TOKEN } from "./helpers.ts";
 import { direct, resolver, signed } from "./receipt-helpers.ts";
@@ -23,7 +23,7 @@ test("a receipt's other name for an item", () => {
   assert.equal(nutrition(FILE, { "Sm Fry": "Small French Fries" })("SM FRY")?.calories, 230);
   assert.throws(() => nutrition(FILE, { "Sm Fry": "Small Fries" }), /no "Small Fries"/);
   assert.throws(() => nutrition({ ...FILE, "large diet coke": facts(1) }, {}), /more than one/);
-  assert.throws(() => nutrition({ "Apple Slices": { calories: 15 } }, {}));
+  assert.throws(() => nutrition({ "Apple Slices": { calories: 15 } }, {}), /no protein_g/);
 });
 
 test("an unknown item has no numbers, and the rest are for all of qty", () => {

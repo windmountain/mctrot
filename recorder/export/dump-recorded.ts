@@ -17,6 +17,7 @@
 import { writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { itemsEaten } from "../api/src/receipts/nutrition.ts";
 import { groundBetween, visibilityBetween, windBetween } from "../api/src/pavement.ts";
 import { POST_COLUMNS, type Recorded, WEATHER_COLUMNS } from "./db.ts";
 import { WEATHER_POINT } from "./weather.ts";
@@ -44,10 +45,25 @@ function meals(): NonNullable<Recorded["meals"]> {
      from answers a left join receipts r on r.id = a.order_id left join hand_orders h on h.id = a.order_id
      where a.eaten = 1 and (r.id is not null or h.id is not null) order by a.ts`,
   );
+  const number = (merchant: string | null) => /^MCD-US-0*(\d+)$/.exec(merchant ?? "")?.[1];
+  // What was in every receipt, for itemsEaten. Names and quantities only.
+  const orders = [
+    ...rows<{ id: string; store: string | null; merchant: string | null; eaten: number | null }>(
+      "select r.id, a.store_id as store, r.merchant_id as merchant, a.eaten from receipts r left join answers a on a.order_id = r.id order by r.sent_at",
+    ).map((r) => ({
+      kind: "receipt" as const,
+      storeId: r.store ?? number(r.merchant) ?? null,
+      eaten: r.eaten === null ? null : r.eaten === 1,
+      items: db.prepare("select name, qty from receipt_items where receipt_id = ? order by line").all(r.id) as { name: string; qty: number }[],
+    })),
+    ...rows<{ store: string; eaten: number | null }>(
+      "select coalesce(a.store_id, h.store_id) as store, a.eaten from hand_orders h left join answers a on a.order_id = h.id",
+    ).map((h) => ({ kind: "hand" as const, storeId: h.store, eaten: h.eaten === null ? null : h.eaten === 1, items: [] })),
+  ];
   const first = new Map<string, NonNullable<Recorded["meals"]>[number]>();
   for (const e of eaten) {
-    const storeId = e.store ?? /^MCD-US-0*(\d+)$/.exec(e.merchant ?? "")?.[1];
-    if (storeId && !first.has(storeId)) first.set(storeId, { storeId, orderedAt: e.ordered, eatenAt: e.ts });
+    const storeId = e.store ?? number(e.merchant);
+    if (storeId && !first.has(storeId)) first.set(storeId, { storeId, orderedAt: e.ordered, eatenAt: e.ts, items: itemsEaten(orders, storeId) });
   }
   return [...first.values()];
 }
@@ -56,7 +72,7 @@ const recorded: Recorded & { about: string } = {
   about:
     `What the ${name} recorder recorded, as export-archive.ts reads it: from ${source} (the event database with private details removed), ` +
     `dumped ${dumped} so the database itself isn't needed. ` +
-    `points: [ts, lat, lon, accuracy m, when the server received it] (no battery or speed). ${old ? "visitTaps: check-in tap times. " : "meals: each McDonald's eaten at, when it was ordered and when it was eaten. "}` +
+    `points: [ts, lat, lon, accuracy m, when the server received it] (no battery or speed). ${old ? "visitTaps: check-in tap times. " : "meals: each McDonald's eaten at, when it was ordered, when it was eaten, and what its receipts said was in it. "}` +
     "posts: ready, not hidden. " +
     "weather: each reading, with only the cloud and visibility fields of Open-Meteo's reply the sky needs (current). " +
     "guestComments: approved only, with the display name and link each guest chose (no emails or accounts). guestLikes: times only. " +

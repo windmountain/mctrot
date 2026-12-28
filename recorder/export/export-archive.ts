@@ -24,6 +24,9 @@
 //       at its store, replacing any unmatched tap within DOUBLE_TAP_MS of
 //       it (a Check In pressed for want of Skip)
 //
+// and, for what's in the food, ../../data/mcd-nutrition.json as it is now (so
+// an item it didn't know on the day can be added, and this run again).
+//
 // Run with the repo's devenv: `export-archive <mctrotter>/<date> [out.json]`,
 // or
 //
@@ -35,7 +38,7 @@
 // Node 22 or later; no packages (node:sqlite holds recorded.json while the
 // server's queries run). Each ingredient can be swapped with an
 // environment variable: ARCHIVE_RECORDED, ARCHIVE_PLAN, ARCHIVE_PROGRAM,
-// ARCHIVE_SKIPS.
+// ARCHIVE_SKIPS, ARCHIVE_NUTRITION.
 //
 // What's left out on purpose (most of it already, from recorded.json):
 // guest emails, sessions and codes; passkeys; jobs; battery, speed and
@@ -45,6 +48,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { foodOf, loadNutrition } from "../api/src/receipts/nutrition.ts";
 import { type Db, openRecorded, readRecorded } from "./db.ts";
 import { type Locations, type MacysHours, openWindows } from "./hours.ts";
 import { loadPlan } from "./plan.ts";
@@ -139,8 +143,9 @@ const skipTimes = skips.map((s) => Date.parse(s.at));
 for (const m of recorded.meals ?? []) {
   if (!plan.stores.some((s) => s.id === m.storeId)) throw new Error(`eaten at ${m.storeId}: no such store in the plan`);
 }
+const look = loadNutrition(process.env.ARCHIVE_NUTRITION ?? join(here, "..", "..", "data", "mcd-nutrition.json"));
 const matched = recorded.meals
-  ? recorded.meals.map((m) => ({ tapTs: m.eatenAt, orderedAt: m.orderedAt, status: "matched" as const, storeId: m.storeId }))
+  ? recorded.meals.map((m) => ({ tapTs: m.eatenAt, orderedAt: m.orderedAt, status: "matched" as const, storeId: m.storeId, food: m.items ? foodOf(m.items, look) : null }))
   : matchVisits(tapsBetween(db, 0, Number.MAX_SAFE_INTEGER), plan.stores, (ts) => positionFromDb(db, ts));
 for (const skip of skips) {
   if (matched.some((v) => v.status === "matched" && v.storeId === skip.storeId)) {
@@ -318,6 +323,8 @@ const media = posts.flatMap((p) =>
   [p.media?.url, p.media?.thumbUrl, p.media?.posterUrl, p.pair?.a.url, p.pair?.a.posterUrl, p.pair?.b.url, p.pair?.b.posterUrl]
     .filter((u): u is string => typeof u === "string"),
 );
+const unknown = new Set(visits.flatMap((v) => ("food" in v && v.food ? v.food : [])).filter((i) => !i.nutrition).map((i) => i.name));
+if (unknown.size) console.log(`no nutrition for: ${[...unknown].join(", ")}`);
 console.log(`media files referenced: ${media.length}`);
 for (const m of media) console.log(`  ${m}`);
 db.close();

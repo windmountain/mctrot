@@ -8,8 +8,8 @@ import { skyNow } from "./sky.ts";
 import { newYorkDate, sunTimes } from "./sun.ts";
 import { NO_ATTEMPT_WINDOW_MS, track } from "./track.ts";
 import { latestSkyInputs, latestWeather, WEATHER_POINT } from "./weather.ts";
-import { itemsEaten, meals, orders } from "./orders.ts";
-import { foodOf, NO_NUTRITION, type Nutrition } from "./receipts/nutrition.ts";
+import { meals, orders } from "./orders.ts";
+import { foodOf, itemsEaten, NO_NUTRITION, type Nutrition } from "./receipts/nutrition.ts";
 
 // The /live response: everything the public page needs, in one call. This
 // zod schema is the contract. api/live.schema.json is generated from it
