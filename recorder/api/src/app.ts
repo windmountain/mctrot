@@ -26,6 +26,7 @@ import type { Mailer } from "./guests/mail.ts";
 import { registerGuests } from "./guests/routes.ts";
 import { type ReceiptDeps, registerReceipts } from "./receipts/routes.ts";
 import { registerUploads } from "./uploads.ts";
+import { walkSince } from "./walk.ts";
 
 export type AppDeps = {
   db: Db;
@@ -61,12 +62,14 @@ export type AppDeps = {
   // Until this time (ms since epoch), what the public page shows is only
   // for me: see the curtain, below. Unset: always public.
   curtain?: number;
+  // The clock /walk goes by; a rehearsal has its own (tools/rehearse-walk.ts).
+  now?: () => number;
   logger?: boolean;
 };
 
 // What the curtain covers: the public page's data, and guests' comments
 // (which name the posts they're on).
-const CURTAINED = new Set(["/live", "/guests/feed"]);
+const CURTAINED = new Set(["/live", "/walk", "/guests/feed"]);
 
 // When it happened (ms since epoch or an ISO time; default now), and an id
 // from the phone's outbox so a retried upload can't count twice.
@@ -146,7 +149,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     const route = req.routeOptions.url;
     if (route === undefined || !CURTAINED.has(route)) return;
-    if (route === "/live") {
+    if (route === "/live" || route === "/walk") {
       // Public data, so any origin may read it. The site's own page may
       // also send my session cookie, which "*" doesn't allow.
       const fromSite = req.headers.origin === deps.guests.siteOrigin;
@@ -305,6 +308,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         .send({ error: "text is for text posts, and order for DoubleTake pairs; nothing else can be edited" });
     }
     return { id, ...body.data };
+  });
+
+  // The live 3D walk, 20 minutes behind (src/walk.ts): all of it, or what's
+  // new after a time (ms).
+  app.get("/walk", async (req) => {
+    const after = Number((req.query as { after?: string }).after ?? 0);
+    return walkSince(db, plan, Number.isFinite(after) ? after : 0, (deps.now ?? Date.now)());
   });
 
   registerUploads(app, db, deps.uploadDir, writer);

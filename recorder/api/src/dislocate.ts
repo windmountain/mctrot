@@ -11,6 +11,7 @@
 // with coordinates (posts), they must be moved here too.
 import { pathToFileURL } from "node:url";
 import { type Db, openDb } from "./db.ts";
+import { clearWalk } from "./walk.ts";
 
 export const UNION_SQUARE = { lat: 40.735556, lon: -73.990556 };
 
@@ -56,6 +57,7 @@ export function apply(db: Db, to = UNION_SQUARE): Plan {
     `update points set lat = @toLat + (lat - @fromLat),
                        lon = @toLon + (lon - @fromLon) * @scale`,
   ).run({ toLat: to.lat, fromLat: p.from.lat, toLon: to.lon, fromLon: p.from.lon, scale });
+  clearWalk(db); // it was made from the points where they were
   return p;
 }
 

@@ -77,6 +77,7 @@ in
   recorder.dataServices = [
     "mctrot-api.service"
     "mctrot-worker.service"
+    "mctrot-walker.service"
     "mctrot-weather.timer"
     "mctrot-weather.service"
   ];
@@ -207,6 +208,46 @@ in
     };
   };
 
+  # Works out the live 3D walk, 20 minutes behind (api/src/walk.ts). About
+  # 200 MB of memory, most of it the map. Low priority, like the worker.
+  systemd.services.mctrot-walker = {
+    description = "McTrot live 3D walk";
+    wantedBy = [ "multi-user.target" ];
+    # The API sets up the database's schema; this only uses it.
+    after = [ "mctrot-api.service" ];
+    unitConfig.RequiresMountsFor = "/var/lib/mctrot";
+
+    environment = {
+      MCTROT_DB = dbPath;
+      MCTROT_ROUTE_PLAN = lib.mkIf (config.recorder.routePlan != null) "${routePlanJson}";
+      NODE_ENV = "production";
+    };
+
+    serviceConfig = {
+      ExecStart = "${api}/bin/mctrot-walker";
+      User = "mctrot";
+      Group = "mctrot";
+      StateDirectory = stateDirs;
+      StateDirectoryMode = "0750";
+      Nice = 15;
+      CPUQuota = "50%";
+      Restart = "always";
+      RestartSec = 5;
+
+      NoNewPrivileges = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      PrivateTmp = true;
+      PrivateDevices = true;
+      PrivateNetwork = true; # it only reads and writes the database
+      ProtectKernelTunables = true;
+      ProtectKernelModules = true;
+      ProtectControlGroups = true;
+      RestrictNamespaces = true;
+      LockPersonality = true;
+    };
+  };
+
   # The weather in central Manhattan, every 10 minutes, from Open-Meteo
   # (api/src/weather.ts). One fetch per run; a failed one is logged and the
   # next run tries again.
@@ -252,7 +293,10 @@ in
 
   environment.systemPackages = [ dislocate receiptImport ];
 
+  # A whole day's /walk is most of a megabyte, and squeezes to a quarter.
   services.caddy.virtualHosts."api.mctrot.nyc".extraConfig = ''
+    @walk path /walk
+    encode @walk gzip
     reverse_proxy 127.0.0.1:${toString port}
   '';
 

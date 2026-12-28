@@ -6,12 +6,15 @@
 //   e.g. node --experimental-strip-types dump-recorded.ts \
 //     ../recorder-redacted-2026-11-21.sqlite zach-rose/2026-11-21/recorded.json "McTrot 5" 2026-11-23
 //
+// A database with a live 3D walk in it (api/src/walk.ts) also gives walk.json,
+// next to that: the walk as it was shown, for walk3d/ to play again.
+//
 // It takes only what's named here: no emails, accounts, battery or speed, and
 // only posts and comments that were public. But it takes every GPS point there
 // is, so first delete any from outside the walk; it prints when they start and
 // end. Node 22 or later; no packages. The database is only read.
 import { writeFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { POST_COLUMNS, type Recorded, WEATHER_COLUMNS } from "./db.ts";
 
@@ -74,6 +77,14 @@ const recorded: Recorded & { about: string } = {
 };
 
 writeFileSync(out, `${JSON.stringify(recorded)}\n`);
+if (rows("select 1 from sqlite_schema where name = 'walk_line'").length) {
+  const line = rows<{ x: number; y: number; ts: number; curb: number }>("select x, y, ts, curb from walk_line order by ts").map((p) => [p.x, p.y, p.ts, p.curb]);
+  const stops = rows<{ store_id: string; arrive: number; depart: number | null }>("select store_id, arrive, depart from walk_stops order by arrive").map((s) => ({
+    storeId: s.store_id, arrive: s.arrive, depart: s.depart ?? (line.at(-1)![2] as number),
+  }));
+  if (line.length) writeFileSync(join(dirname(out), "walk.json"), `${JSON.stringify({ line, stops })}\n`);
+  console.log(line.length ? `walk.json: ${line.length} points, ${stops.length} stops` : "no 3D walk in it");
+}
 const when = (ts: number) => new Date(ts).toLocaleString("en-US", { timeZone: "America/New_York" });
 const { points, visitTaps, meals: eaten, posts, weather, guestComments, guestLikes } = recorded;
 console.log(`${out}: ${points.length} GPS points${points.length ? `, ${when(points[0]![0])} to ${when(points.at(-1)![0])}` : ""}`);

@@ -2,7 +2,7 @@
 // has to live for one event, so when this changes, bump SCHEMA_VERSION and
 // the API starts over with an empty database (see openDb). Once
 // `recorder.live` is on (host/configuration.nix), it refuses to instead.
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export const SCHEMA = `
   -- Every location fix from the phone, keyed by the phone's timestamp so
@@ -42,6 +42,24 @@ export const SCHEMA = `
     store_id text,                 -- which store, if I had to say
     ts integer not null,           -- ms since epoch, phone clock
     received_at integer not null   -- ms since epoch, server clock
+  ) strict;
+
+  -- The live 3D walk as it's been shown (src/walk.ts), in metres on
+  -- walk3d's grid. Only ever added to.
+  create table walk_line (
+    ts integer primary key,        -- ms since epoch
+    x real not null,
+    y real not null,
+    curb integer not null          -- 1: up on a sidewalk or in a park; 0: on the road
+  ) strict;
+
+  -- When the trotter went into each McDonald's, and came out.
+  create table walk_stops (
+    arrive integer primary key,    -- ms since epoch
+    store_id text not null,        -- McDonald's national store number
+    depart integer,                -- null: still inside, as far as anyone knows
+    away_x real,                   -- which way they go from the door
+    away_y real
   ) strict;
 
   -- Passkeys allowed to sign in to the upload page (Face ID on my phone).

@@ -2,6 +2,7 @@
 //
 //   ?date=…&stop=…&stops=…   a walk made to order, by the simulator: see route.js
 //   ?walk=2026-11-21   a walk that's been baked: real (walk-track.mjs) or planned
+//   ?live              the walk that's on now, 20 minutes behind: see live.js
 //   ?t=6:28            start at a time in the walk (AM, New York)
 //   ?speed=4           times as fast
 //   ?weather=rain      clear, cloudy, rain or snow
@@ -14,11 +15,12 @@
 //
 // The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
 // J jogs, F is first person and back (once the secrets are out), ← → jump 30 seconds, W changes the weather,
-// + and - zoom the minimap,
+// L goes back to live, + and - zoom the minimap,
 // C puts the buildings and the trotter back as they were.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
+import { askRecorder, createLive, recorder } from "./live.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
 import { legKey, newYork, readStops, stitch } from "./route.js";
@@ -32,7 +34,27 @@ const get = async (url) => {
   return r.json();
 };
 const DAY_SHOWN = "2027-01-02"; // the walk to show if the address doesn't say
+let live = null;
+// Waits for there to be a walk to show.
+async function findLive(city) {
+  const loading = document.getElementById("loading");
+  const base = recorder();
+  live = createLive(city.stores, askRecorder(base));
+  for (;;) {
+    let wait = "The walk hasn’t started yet.";
+    try {
+      await live.ask();
+      if (live.ready()) return live.walk;
+    } catch (e) {
+      wait = e.opens ? `The walk opens ${new Date(e.opens).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" })}.` : "The live walk can’t be reached just now. Trying again…";
+    }
+    loading.textContent = wait;
+    await new Promise((r) => setTimeout(r, 15_000));
+    if (live.replaced) location.reload();
+  }
+}
 async function findWalk(city) {
+  if (params.has("live")) return findLive(city);
   const stops = readStops(params);
   if (stops) {
     for (const { id } of stops) if (!city.stores.some((s) => s.id === id)) throw new Error(`There's no McDonald's number ${id} on this map. It may have closed since this link was made.`);
@@ -101,16 +123,19 @@ picker.addEventListener("input", () => {
 });
 picker.addEventListener("change", () => picker.blur()); // give the keys back to the walk
 
-const { start, end } = world.table;
+const { start } = world.table;
+const end = () => (live ? Math.max(start, live.front()) : world.table.end); // a live one gets longer
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 // New York's, as the day of the first stop begins.
 const midnight = newYork(new Date(world.table.stops[0]?.arrive ?? start).toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
-const clamp = (ms) => Math.max(start, Math.min(end, ms));
-let ms = start;
+const clamp = (ms) => Math.max(start, Math.min(end(), ms));
+let ms = live && !live.over ? end() : start;
+let following = Boolean(live); // showing the newest there is
 const asked = /^(\d{1,2}):(\d\d)$/.exec(params.get("t") ?? "");
 if (asked) {
   ms = clamp(midnight + (+asked[1] * 60 + +asked[2]) * 60_000);
+  following = false;
 }
 let speed = Math.max(0.1, Number(params.get("speed")) || 1);
 let paused = false;
@@ -121,18 +146,53 @@ const INDOORS = 20; // times as fast, while there's nothing to see at a stop
 const scrubber = document.getElementById("walk-time");
 const playButton = document.getElementById("play");
 const walkShown = document.getElementById("walk-shown");
-scrubber.max = Math.floor((end - start) / 1000);
+scrubber.max = Math.floor((end() - start) / 1000);
 let scrubTo = null; // jumps once a frame, however fast it's dragged
 let ended = false; // stopped because the walk is over
 function setPaused(on) {
-  if (!on && ms >= end) world.jump((ms = start)); // Play, at the end: from the top
+  if (!on && ms >= end() && (!live || live.over)) world.jump((ms = start)); // Play, at the end: from the top
+  if (on) setFollowing(false);
   paused = on;
   ended = false;
   if (!paused && world.parked) world.parked = false;
   playButton.textContent = paused ? "Play" : "Pause";
 }
 playButton.addEventListener("click", () => setPaused(!paused));
-scrubber.addEventListener("input", () => (scrubTo = start + scrubber.value * 1000));
+scrubber.addEventListener("input", () => {
+  scrubTo = start + scrubber.value * 1000;
+  setFollowing(false);
+});
+
+// Live: back to the newest there is, the count, and the walk getting longer.
+const liveButton = document.getElementById("live");
+const tally = document.getElementById("tally");
+function setFollowing(on) {
+  following = on && Boolean(live) && !live.over;
+  liveButton.setAttribute("aria-pressed", following);
+}
+function goLive() {
+  scrubTo = null;
+  world.jump((ms = end()));
+  setSpeed(1);
+  setPaused(false);
+  setFollowing(true);
+}
+liveButton.addEventListener("click", goLive);
+function showLive() {
+  scrubber.max = Math.floor((end() - start) / 1000);
+  liveButton.hidden = live.over;
+  const said = `${live.eatenBy(ms)} of ${live.total} eaten`;
+  if (tally.firstElementChild.textContent !== said) tally.firstElementChild.textContent = said;
+  tally.lastElementChild.textContent = live.over ? "" : "20 minutes behind";
+}
+if (live) {
+  tally.hidden = false;
+  live.follow(() => {
+    place.grow(live.walk);
+    if (live.over) setFollowing(false);
+    if (live.weather && !pickedWeather) pickWeather(live.weather);
+  });
+}
 function showScrubber() {
   const second = Math.floor((ms - start) / 1000);
   if (showScrubber.shown === second) return;
@@ -161,10 +221,14 @@ slider.addEventListener("input", () => {
 });
 clock.addEventListener("click", () => (world.later = 0));
 
+let pickedWeather = params.has("weather"); // by whoever's watching: the live weather leaves it alone
 const weatherButtons = kinds.map((kind) => {
   const b = document.createElement("button");
   b.textContent = kind;
-  b.addEventListener("click", () => pickWeather(kind));
+  b.addEventListener("click", () => {
+    pickedWeather = true;
+    pickWeather(kind);
+  });
   return b;
 });
 document.getElementById("weather").append(...weatherButtons);
@@ -172,7 +236,7 @@ function pickWeather(kind) {
   if (kind !== world.weather) world.setWeather(kind);
   weatherButtons.forEach((b, i) => b.setAttribute("aria-pressed", kinds[i] === kind));
 }
-pickWeather(world.weather);
+pickWeather((!pickedWeather && live?.weather) || world.weather);
 
 // The trotter's build, in inches and pounds: remembered in this browser.
 const INCH = 0.0254;
@@ -202,14 +266,16 @@ function setSpeed(times) {
   speed = times;
   jogButton.setAttribute("aria-pressed", speed === JOG);
 }
-const toggleJog = () => setSpeed(speed === JOG ? 1 : JOG);
+const toggleJog = () => following || setSpeed(speed === JOG ? 1 : JOG); // live, it's the trotter's pace
 jogButton.addEventListener("click", toggleJog);
 setSpeed(speed);
 
 // To just before the trotter gets to a McDonald's, the next each time.
 const LEAD = 8000; // ms
 document.getElementById("next-stop").addEventListener("click", () => {
-  const stop = world.table.stops.find((v) => v.arrive - LEAD > ms + 500) ?? world.table.stops[0];
+  const stop = world.table.stops.find((v) => v.arrive - LEAD > ms + 500) ?? world.table.stops.at(live && !live.over ? -1 : 0);
+  if (!stop) return; // live, before the first
+  setFollowing(false);
   scrubTo = null;
   world.jump((ms = clamp(stop.arrive - LEAD)));
   setSpeed(1);
@@ -219,8 +285,9 @@ document.getElementById("next-stop").addEventListener("click", () => {
 // Outside a McDonald's, stopped, to look at the storefront: the next each
 // time. Drag goes round it, and the wheel nearer or farther.
 document.getElementById("park").addEventListener("click", () => {
-  const middle = (v) => (v.arrive + v.depart) / 2;
-  const stop = world.table.stops.find((v) => middle(v) > ms + 500) ?? world.table.stops[0];
+  const middle = (v) => (v.arrive + Math.min(end(), v.depart)) / 2;
+  const stop = world.table.stops.find((v) => middle(v) > ms + 500) ?? world.table.stops.at(live && !live.over ? -1 : 0);
+  if (!stop) return;
   scrubTo = null;
   world.jump((ms = middle(stop)));
   setPaused(true);
@@ -247,27 +314,40 @@ const hud = document.getElementById("hud");
 const bar = document.getElementById("scrubber");
 for (const part of [hud, bar]) part.addEventListener("pointerup", () => setTimeout(() => document.activeElement !== picker && document.activeElement.blur()));
 
+setFollowing(following);
 world.jump(ms);
 document.getElementById("loading").remove();
 let last = performance.now();
 renderer.setAnimationLoop((t) => {
   const seconds = Math.min(0.1, Math.max(0, (t - last) / 1000));
+  const away = t - last > 5000;
   last = t;
   if (scrubTo !== null) {
     world.jump((ms = clamp(scrubTo)));
     scrubTo = null;
   }
   const walker = world.update(ms, seconds, t / 1000);
-  if (!paused) {
+  if (following) {
+    // Back from another tab: straight to now.
+    const next = away ? Math.max(ms, live.front()) : live.next(ms, seconds);
+    if (next - ms > 5000) world.jump(next);
+    ms = next;
+  } else if (!paused) {
     // Time flies while the camera waits across the street, or in first
     // person all the time the trotter's inside.
     const until = world.firstPerson && walker.stop ? walker.stop.depart : world.idleUntil(ms);
     if (until === null) ms += seconds * 1000 * speed;
     else ms = Math.min(ms + seconds * 1000 * Math.max(speed, INDOORS), Math.max(until, ms + 1));
   }
-  if (ended && ms < end) setPaused(false); // scrubbed back from the end: carry on
-  if (ms >= end && !paused) {
-    ms = end;
+  if (ended && ms < end()) setPaused(false); // scrubbed back from the end: carry on
+  if (live && !live.over) {
+    if (!following && !paused && ms >= end()) {
+      ms = end();
+      setSpeed(1);
+      setFollowing(true); // caught up
+    }
+  } else if (ms >= end() && !paused) {
+    ms = end();
     setPaused(true);
     ended = true;
   }
@@ -275,6 +355,7 @@ renderer.setAnimationLoop((t) => {
   renderer.render(world.scene, world.camera);
   drawMinimap(walker, world.view, MAP.zooms[zoom]);
   showTime();
+  if (live) showLive();
   showScrubber();
 });
 
@@ -292,12 +373,17 @@ for (const type of ["pointerup", "pointercancel"]) renderer.domElement.addEventL
 addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || hud.contains(e.target) || bar.contains(e.target)) return;
   if (e.key === " ") setPaused(!paused);
-  else if ("1234".includes(e.key)) setSpeed([1, 4, 16, 60][e.key - 1]);
+  else if ("1234".includes(e.key)) {
+    if (!following) setSpeed([1, 4, 16, 60][e.key - 1]);
+  } else if (e.key.toLowerCase() === "l" && live && !live.over) goLive();
   else if (e.key === "+" || e.key === "=") setZoom(zoom - 1);
   else if (e.key === "-") setZoom(zoom + 1);
   else if (e.key.toLowerCase() === "j") toggleJog();
   else if (e.key.toLowerCase() === "f" && document.body.classList.contains("secrets")) setFirstPerson(!world.firstPerson);
-  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") world.jump((ms = clamp(ms + (e.key === "ArrowLeft" ? -30_000 : 30_000))));
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    if (e.key === "ArrowLeft") setFollowing(false);
+    if (!following) world.jump((ms = clamp(ms + (e.key === "ArrowLeft" ? -30_000 : 30_000))));
+  }
   else if (e.key.toLowerCase() === "c") {
     picker.value = world.buildingColor = original;
     localStorage.removeItem("walk3d-build");

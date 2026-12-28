@@ -8,12 +8,16 @@ GPS, or any route the simulator finds.
 
 - http://localhost:8010/ is January 2 as planned, all 46 stops.
   http://localhost:8010/?walk=2026-11-21 is November 21 as it was.
+- http://localhost:8010/?live is the walk that's on now, 20 minutes behind, or
+  November 21 with `rehearse-walk 8:30` running: `live.js`, and
+  recorder/README.md, "The live 3D walk".
 - On the site it's at `/walk/`, opened by the simulator's WALK button (hidden
   for now: `hamburglar()` in the console there shows it). The link
   has the stops and times in it; `route.js` says how, and joins up the walk.
   `site.mjs` puts the page in `website/build/walk/` (about 100 MB, nearly all
   of it the island's tiles) when the website is built. Only walks from links
-  are there, not the baked January 2 and November 21.
+  and the live one (`/walk/?live`) are there, not the baked January 2 and
+  November 21.
 - `legs.mjs` bakes the walk between every two McDonald's, on the sidewalks:
   `baked/legs/`, about two minutes, after `island.mjs`. Also the ways up to
   each one from either side: a walk begins on the side it won't leave by.
@@ -39,7 +43,9 @@ GPS, or any route the simulator finds.
 - `stops.js` works out when the trotter really went into each McDonald's and
   came out, from GPS 40 m either side of the door. An order from there (a
   receipt; on Nov 21, a check-in) lets it tell a 20-second pickup from
-  walking past.
+  walking past. `track.js` joins the stops up along the sidewalks. The recorder
+  runs both, and `snap.js`, for the live walk; `recorder-map.mjs` gives it the
+  map it needs, in `recorder/walk-map/`.
 - `queensboro.js` is the Queensboro Bridge's roadways. `queensboro.mjs` bakes their
   outlines.
 - `trotter.mjs` turns a rigged FBX into `trotter.glb`, the model that walks.

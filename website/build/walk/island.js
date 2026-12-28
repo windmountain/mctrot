@@ -385,6 +385,22 @@ export function createIsland(city, loadTile, sea) {
 // A walk through it, for createWorld and createMinimap. walk: as
 // walk-track.mjs or planned-walk.mjs writes it, or the same thing made live.
 export function onIsland(island, walk) {
-  const track = trackWalk(walk, island.stores, (x, n, onCurb) => island.ground(x, n) + (onCurb ? 0.15 : 0));
-  return { origin: { lat: 40.77, lon: -73.97 }, turn: 29, walk: { ...track, planned: Boolean(walk.planned), at: (ms) => island.stand(track.at(ms)) }, city: island };
+  const height = (x, n, onCurb) => island.ground(x, n) + (onCurb ? 0.15 : 0);
+  let track = trackWalk(walk, island.stores, height);
+  const table = { ...track, planned: Boolean(walk.planned), at: (ms) => island.stand(track.at(ms)) };
+  return {
+    origin: { lat: 40.77, lon: -73.97 }, turn: 29, walk: table, city: island,
+    // A live walk, now that there's more of it. The stops there were stay the
+    // same objects, as the camera may be at one.
+    grow(longer) {
+      track = trackWalk(longer, island.stores, height);
+      const { start, end, path } = track;
+      const stops = track.stops.map((s) => {
+        const was = table.stops.find((v) => v.arrive === s.arrive && v.id === s.id);
+        return was ? Object.assign(was, s) : s;
+      });
+      track.stops.splice(0, Infinity, ...stops);
+      Object.assign(table, { start, end, path, stops });
+    },
+  };
 }

@@ -371,6 +371,40 @@ its address is its `<desc>` (the converter warns). The `/live` page draws
 whatever stores the plan has; ones outside Manhattan are off its map,
 but the visit count still works.
 
+## The live 3D walk
+
+`https://mctrot.nyc/walk/?live` is the walk in 3D (`walk3d/`), 20 minutes
+behind. Nothing links to it yet. The **walker** (`mctrot-walker`,
+`api/src/walk.ts`) works it out every 10 s from the GPS and the orders: the
+way along the sidewalks, and when the trotter really went into each
+McDonald's and came out. It keeps what it has shown and never changes it;
+`GET /walk` gives it out, and `GET /walk?after=<ms>` just what's new.
+
+- **It begins** 90 s before the first McDonald's ordered from. Six hours
+  without an order, and the next one begins a new walk.
+- **It ends** when the last store in the plan is eaten at, at
+  `/attempts/stop`, or 90 minutes after the last McDonald's.
+- **The count** goes up at Eaten, 20 minutes behind like the rest.
+- **When GPS is more than 20 minutes late** the trotter stands still, then
+  jogs to catch up. On November 21 that would have happened twice.
+- The curtain covers it. `wipe` and `dislocate` clear it.
+- Its map is `walk-map/`, kept in git: `bake-walk3d` (part of `run-all`)
+  writes it. The code it shares with the page is `../walk3d/`'s `snap.js`,
+  `stops.js` and `track.js`.
+- `export/dump-recorded.ts` saves it as `walk.json`, for a replay.
+
+Try it with November 21, played back as it came in, through this same code
+(`tools/rehearse-walk.ts`):
+
+```
+rehearse-walk 8:30     # in devenv shell: it's 8:30 AM that day
+preview-walk3d         # in another: then http://localhost:8010/?live
+```
+
+```
+ssh root@recorder.mctrot.nyc journalctl -u mctrot-walker -f
+```
+
 ## The upload page (posting from the road)
 
 `https://api.mctrot.nyc/post`, served by the API from `post/` (plain HTML

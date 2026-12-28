@@ -111,6 +111,15 @@
     exec python3 serve.py "''${1:-8010}"
   '';
 
+  # Try the live 3D walk: plays November 21 back through the recorder's own
+  # code, as if it were that day at some time. Watch it with preview-walk3d
+  # running, at the address it prints. Usage: rehearse-walk [8:30]
+  scripts.rehearse-walk.exec = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT/recorder"
+    exec nix develop . -c node tools/rehearse-walk.ts "$@"
+  '';
+
   # Turn-by-turn directions for the route plan (or another of the simulator's
   # GPX downloads): output/cue-sheet.html, to print or to keep on a phone.
   # Usage: cue-sheet [route.gpx]

@@ -87,7 +87,9 @@ export function wallGrid(size = 10) {
 // ---------- a walk, planned or real ----------
 const EVEN = 10; // s either side: GPS timing is jerky, a trotter isn't
 
-// walk: { line: [[x, n, ts, onCurb]], stops: [{ store, name?, arrive, depart }] }.
+// walk: { line: [[x, n, ts, onCurb]], stops: [{ store, name?, arrive, depart, away? }] }.
+// A live one may end inside a McDonald's (depart is Infinity); away is the way
+// they'll go from the door, [x, n], when the line doesn't show it yet.
 // stores: the island's. height: (x, n, onCurb) => m. Gives { start, end,
 // stops, path, at(ms) => where the trotter is }.
 export function trackWalk({ line, stops: visits }, stores, height) {
@@ -116,7 +118,7 @@ export function trackWalk({ line, stops: visits }, stores, height) {
   const stops = visits.map((v) => {
     const s = when.findLast(([ts]) => ts <= v.arrive)[1];
     metres.fill(s, Math.round(second(v.arrive)), Math.round(second(v.depart)) + 1); // at the door, to the second
-    return { ...stores[v.store], ...(v.name && { name: v.name }), arrive: v.arrive, depart: v.depart, s };
+    return { ...stores[v.store], ...(v.name && { name: v.name }), arrive: v.arrive, depart: v.depart, ...(v.away && { away: v.away }), s };
   });
   // Even the pace out from stop to stop, leaving each arrival when it was.
   let from = 0;

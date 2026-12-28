@@ -598,7 +598,7 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     const lasts = (stop.depart - stop.arrive) / 1000;
     const before = { eye: eye.clone(), target: target.clone(), reach, pitch: look.pitch };
     // Where it has to be when the trotter's off again: behind, as usual.
-    const { dir } = table.at(stop.depart + 2000);
+    const dir = stop.away ?? table.at(stop.depart + 2000).dir;
     look.pitch = 0;
     reach = 1;
     followFrom(w, ...stop.door, ...dir, tall, 0);
@@ -614,19 +614,39 @@ export function createWorld(place, model, { weather = "clear", later = 0 } = {})
     while (needs() > lasts && far > 5) far -= 0.5; // a quick stop: turn round part way
     const hurry = Math.max(1, needs() / lasts); // quicker still: walk faster
     const [out, back] = ways.map((v) => (takes(v.at(-1)[2]) * 1000) / hurry);
-    crossing = { stop, start, end, hurry, dragged: fresh ? 0 : look.yaw, out: ways[0], in: ways[1], there: stop.arrive + out, back: Math.max(stop.depart - back, stop.arrive + out) };
+    crossing = { stop, far, depart: stop.depart, start, end, hurry, hurryBack: hurry, dragged: fresh ? 0 : look.yaw, out: ways[0], in: ways[1], there: stop.arrive + out, back: Math.max(stop.depart - back, stop.arrive + out) };
+  }
+
+  // Live, it can turn out only later when they leave, and which way.
+  function replanReturn(w, ms, tall) {
+    const { stop } = w;
+    const { yaw, pitch } = look;
+    const dir = stop.away ?? table.at(stop.depart + 2000).dir;
+    look.pitch = 0;
+    reach = 1;
+    followFrom(w, ...stop.door, ...dir, tall, 0);
+    look.pitch = pitch;
+    look.yaw = yaw;
+    crossing.end = { eye: eye.clone(), target: target.clone(), reach, heading: Math.atan2(...dir) };
+    crossing.in = wayOut(stop, eye, crossing.far);
+    const from = Math.max(ms, crossing.there);
+    const needs = takes(crossing.in.at(-1)[2]);
+    crossing.hurryBack = Math.max(1, needs / Math.max(0.5, (stop.depart - from) / 1000));
+    crossing.back = Math.max(stop.depart - (needs * 1000) / crossing.hurryBack, from);
+    crossing.depart = stop.depart;
   }
 
   // The trotter is inside. Gives the way the camera looks.
   function cross(w, ms, tall) {
     if (crossing?.stop !== w.stop) startCrossing(w, tall);
+    else if (crossing.depart !== w.stop.depart) replanReturn(w, ms, tall);
     held = null;
     const { stop, start, end } = crossing;
     const coming = ms >= crossing.back;
     const way = coming ? crossing.in : crossing.out;
     const long = way.at(-1)[2];
     // Coming back is the way out from where it ends, the other way round.
-    const m = walked(long, ((coming ? stop.depart - ms : ms - stop.arrive) / 1000) * crossing.hurry);
+    const m = walked(long, ((coming ? stop.depart - ms : ms - stop.arrive) / 1000) * (coming ? crossing.hurryBack : crossing.hurry));
     const i = Math.max(1, way.findIndex((p) => p[2] >= m));
     const [p, q] = [way[i - 1], way[i]];
     const u = q[2] > p[2] ? (m - p[2]) / (q[2] - p[2]) : 0;

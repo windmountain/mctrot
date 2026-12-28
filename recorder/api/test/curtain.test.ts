@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { auth, ORIGIN, setup, SITE, TOKEN } from "./helpers.ts";
 
 const HOUR = 3_600_000;
-const COVERED = ["/live", "/guests/feed"];
+const COVERED = ["/live", "/walk", "/guests/feed"];
 
 test("before the curtain rises, the public gets no data", async () => {
   const { app } = await setup({ ingestToken: TOKEN, curtain: Date.now() + HOUR });

@@ -9,6 +9,13 @@
 , makeWrapper
 }:
 
+let
+  # The live 3D walk's geometry (src/walk.ts), shared with the 3D walk itself.
+  walkCode = lib.fileset.toSource {
+    root = ../../walk3d;
+    fileset = lib.fileset.unions [ ../../walk3d/snap.js ../../walk3d/stops.js ../../walk3d/track.js ];
+  };
+in
 buildNpmPackage {
   pname = "mctrot-recorder-api";
   version = "0.1.0";
@@ -58,7 +65,7 @@ buildNpmPackage {
   checkPhase = ''
     runHook preCheck
     node_modules/.bin/tsc
-    MCTROT_POST_DIR=${../post} node --test test/
+    MCTROT_POST_DIR=${../post} MCTROT_WALK_CODE=${walkCode} node --test test/
     runHook postCheck
   '';
 
@@ -76,6 +83,11 @@ buildNpmPackage {
     # ffmpeg on PATH, which its unit provides.
     makeWrapper ${nodejs_26}/bin/node $out/bin/mctrot-worker \
       --add-flags $out/lib/api/src/worker.ts
+    # The walker (its own service, host/api.nix), with the city's map.
+    makeWrapper ${nodejs_26}/bin/node $out/bin/mctrot-walker \
+      --set MCTROT_WALK_CODE ${walkCode} \
+      --set MCTROT_WALK_MAP ${../walk-map} \
+      --add-flags $out/lib/api/src/walker.ts
     # The weather fetch (mctrot-weather, run by a timer in host/api.nix).
     makeWrapper ${nodejs_26}/bin/node $out/bin/mctrot-weather \
       --add-flags $out/lib/api/src/weather.ts

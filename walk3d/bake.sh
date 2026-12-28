@@ -16,3 +16,4 @@ if again || [ ! -f baked/island/city.json ]; then node island.mjs; fi
 [ -f baked/queensboro.json ] || node queensboro.mjs
 if again || [ ! -d baked/legs ]; then node legs.mjs; fi
 [ -f baked/legs/starts.json ] || node legs.mjs starts
+if again || [ ! -f ../recorder/walk-map/ground.gz ]; then node recorder-map.mjs; fi

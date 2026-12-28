@@ -14,7 +14,7 @@ export const STOP = {
   pace: 1.3, // m/s, if the fixes don't say
   least: 40_000, // ms left over that means they went in, with no order to say so
   quick: 20_000, // ms: the shortest visit there is, in and out again
-  ordered: 10 * 60_000, // ms: how long before getting there an order may be made
+  ordered: 30 * 60_000, // ms: how long before getting there an order may be made
   after: 2 * 60_000, // ms: and how long after leaving, as clocks and doors go
 };
 
@@ -30,11 +30,13 @@ export function findStops(fixes, doors, orders = [], options = {}) {
   const found = doors.flatMap((door, store) => through(good, door, o).map((v) => ({ ...v, store })));
   const now = fixes.at(-1)?.ts ?? 0; // however bad: indoors there may be no good ones
   const inside = (v) => (v.depart ?? now) - v.arrive;
-  // Each order goes with one visit: the one under way, or else the longest near it.
+  // Each order goes with one visit: the one under way, or else the longest
+  // near it, but one still to come before one that's over.
   for (const { store, ts } of orders) {
     const could = found.filter((v) => v.store === store && ts > v.arrive - o.ordered && ts < (v.depart ?? Infinity) + o.after);
     const during = (v) => (ts >= v.arrive - o.quick && ts <= (v.depart ?? Infinity) + o.quick ? 1 : 0);
-    const best = could.sort((a, b) => during(b) - during(a) || inside(b) - inside(a))[0];
+    const ahead = (v) => ((v.depart ?? Infinity) > ts ? 1 : 0);
+    const best = could.sort((a, b) => during(b) - during(a) || ahead(b) - ahead(a) || inside(b) - inside(a))[0];
     if (best) best.order = true;
   }
   const stops = found.filter((v) => v.order || inside(v) >= o.least);
