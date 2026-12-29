@@ -1,7 +1,12 @@
 # python3 scripts/parse_nutrition_test.py
+import json
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
-from nutrition_interview import FIELDS
+from nutrition_interview import FIELDS, read_same, same_as
 from parse_nutrition import parse
 
 DETAILS = (
@@ -43,6 +48,50 @@ class ParseTest(unittest.TestCase):
         ]:
             with self.subTest(error), self.assertRaisesRegex(ValueError, error):
                 parse(text)
+
+
+class SameAsTest(unittest.TestCase):
+    DATA = {"Chocolate Chip Cookie": PAGE, "Large Diet Coke®": PAGE, "1 Cookie": "= 1 x Chocolate Chip Cookie"}
+
+    def test_what_can_be_typed(self):
+        for typed, saved in [
+            ("3 x chocolate chip cookie", "= 3 x Chocolate Chip Cookie"),
+            ("3x Chocolate Chip Cookie", "= 3 x Chocolate Chip Cookie"),
+            ("Chocolate Chip Cookie", "= 1 x Chocolate Chip Cookie"),
+            ("large diet coke", "= 1 x Large Diet Coke®"),
+        ]:
+            with self.subTest(typed):
+                self.assertEqual(read_same(typed, "3 Pack Of Cookies", self.DATA), saved)
+        self.assertEqual(same_as("= 3 x Chocolate Chip Cookie"), (3, "Chocolate Chip Cookie"))
+        self.assertIsNone(same_as(PAGE))
+
+    def test_what_cannot(self):
+        for typed in ["3 x Oatmeal Cookie", "0 x Chocolate Chip Cookie", "3 x 1 Cookie", "3 x"]:
+            with self.subTest(typed), self.assertRaises(ValueError):
+                read_same(typed, "3 Pack Of Cookies", self.DATA)
+        with self.assertRaises(ValueError):
+            read_same("Chocolate Chip Cookie", "Chocolate Chip Cookie", self.DATA)
+
+    def run_parser(self, pasted):
+        with tempfile.TemporaryDirectory() as folder:
+            source, out = Path(folder, "pasted.json"), Path(folder, "out.json")
+            source.write_text(json.dumps(pasted), encoding="utf-8")
+            script = Path(__file__).with_name("parse_nutrition.py")
+            ran = subprocess.run([sys.executable, script, "--pasted", source, "--out", out], capture_output=True, text=True)
+            return ran, json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+
+    def test_numbers_are_multiplied(self):
+        # Before the item it's made of, on purpose.
+        ran, data = self.run_parser({"3 Pack Of Cookies": "= 3 x Chocolate Chip Cookie", "Chocolate Chip Cookie": PAGE})
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertEqual(data["3 Pack Of Cookies"], {key: n * 3 for key, n in WANT.items()})
+        self.assertEqual(data["Chocolate Chip Cookie"], WANT)
+
+    def test_nothing_is_saved_without_the_other_item(self):
+        ran, data = self.run_parser({"3 Pack Of Cookies": "= 3 x Chocolate Chip Cookie"})
+        self.assertNotEqual(ran.returncode, 0)
+        self.assertIn("no pasted page for Chocolate Chip Cookie", ran.stderr)
+        self.assertIsNone(data)
 
 
 if __name__ == "__main__":

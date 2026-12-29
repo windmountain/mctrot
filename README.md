@@ -34,7 +34,7 @@ Then re-run `run-all` (or just the simulator export and website build) to use th
 
 ## Nutrition
 
-Nutrition facts for McDonald's menu items are collected by hand from McDonald's website, because its terms don't allow scraping. The interview opens each item's page in your browser; copy the whole page and paste it back. It saves the text as is to `data/mcd-nutrition-pasted.json` (not committed), and when you finish or quit, reads the numbers out of it into `data/mcd-nutrition.json` (committed). Parsing replaces the numbers of every pasted item, typed corrections included. This doesn't need the database:
+Nutrition facts for McDonald's menu items are collected by hand from McDonald's website, because its terms don't allow scraping. The interview opens each item's page in your browser; copy the whole page and paste it back. It saves the text as is to `data/mcd-nutrition-pasted.json` (not committed), and when you finish or quit, reads the numbers out of it into `data/mcd-nutrition.json` (committed). Parsing replaces the numbers of every pasted item, typed corrections included. For an item that's just some number of another one, press `=` instead of pasting and type, say, `3 x Chocolate Chip Cookie`. This doesn't need the database:
 
 ```
 devenv shell -- nutrition-interview              # asks about every item that isn't done yet
@@ -43,7 +43,7 @@ devenv shell -- nutrition-interview --type       # type in each number instead, 
 devenv shell -- nutrition-parse                  # just read the pasted text again
 ```
 
-The recorder matches receipts to these by name, for the calories on /live, ignoring ®, ™ and capitals. If a receipt calls an item something else, add that name to `OTHER_NAMES` in `recorder/api/src/receipts/nutrition.ts`.
+The recorder matches receipts to these by name, for the calories on /live, ignoring ®, ™ and capitals. If a receipt calls an item something else, run `nutrition-interview "<name on the receipt>"` and press `=`. Only the name is matched, not the flavors listed under it: "1 Cookie" gets the same numbers whichever cookie it was.
 
 # Fetching data
 

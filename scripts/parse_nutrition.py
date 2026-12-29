@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-from nutrition_interview import FIELDS, PASTED_FILE, TYPED_FILE, parse_number, save
+from nutrition_interview import FIELDS, PASTED_FILE, TYPED_FILE, parse_number, same_as, save
 
 # Reads the text nutrition_interview.py collected and writes the numbers to
 # data/mcd-nutrition.json. Handles both layouts: an item's own page, and the
@@ -72,6 +72,11 @@ def parse(text):
     return facts, missing
 
 
+def multiply(facts, count):
+    # Rounded, or 3 x 0.1 is 0.30000000000000004.
+    return {key: round(n * count, 2) for key, n in facts.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description="Turn the pasted nutrition pages into data/mcd-nutrition.json.")
     parser.add_argument("--pasted", type=Path, default=PASTED_FILE)
@@ -85,9 +90,17 @@ def main():
     data = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else {}
 
     failed = False
-    for item, text in pasted.items():
+    # Pages first, then the items that are a number of another one.
+    for item, text in sorted(pasted.items(), key=lambda entry: same_as(entry[1]) is not None):
         try:
-            data[item], missing = parse(text)
+            if same := same_as(text):
+                count, other = same
+                if other not in pasted or same_as(pasted[other]) or other not in data:
+                    raise ValueError(f"no pasted page for {other}")
+                data[item] = multiply(data[other], count)
+                missing = []
+            else:
+                data[item], missing = parse(text)
         except ValueError as err:
             print(f"{item}: {err}", file=sys.stderr)
             failed = True

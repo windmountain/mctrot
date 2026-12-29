@@ -2,6 +2,7 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import termios
@@ -23,7 +24,7 @@ SITE = "https://www.mcdonalds.com/us/en-us"
 # For items without a page of their own below.
 CALCULATOR = f"{SITE}/about-our-food/nutrition-calculator.html"
 
-# What to ask about: the items on the one receipt so far (named as printed
+# What to ask about: the items on the receipts so far (named as printed
 # there), then what was eaten in 2025. Each size is its own item. Items
 # added in the interview are remembered in the file. With each, its page on
 # McDonald's site, if it has one; the interview opens it to read from.
@@ -44,6 +45,9 @@ ITEMS = {
     "Medium Sprite": "sprite-medium",
     "Hot Tea": "hot-tea-small",
     "Dasani Water": "dasani-water",
+    # The receipt lists the flavors under these, not in the name.
+    "1 Cookie": "chocolate-chip-cookie",
+    "3 Pack Of Cookies": None,
 }
 
 # The columns of the 2025 spreadsheet, in its order.
@@ -96,6 +100,47 @@ def save(path, data):
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(tmp, path)
+
+
+def same_as(text):
+    """(count, item) if the text says an item is some number of another one,
+    like "= 3 x Chocolate Chip Cookie"; None if it's a pasted page."""
+    match = re.fullmatch(r"= (\d+) x (.+)", text)
+    return (int(match[1]), match[2]) if match else None
+
+
+def read_same(response, item, data):
+    """What to save for "3 x chocolate chip cookie", or just "chocolate chip
+    cookie". Raises ValueError with what's wrong with it."""
+    match = re.fullmatch(r"(?:(\d+)\s*[x×*]\s*)?(.+)", response.strip(), re.IGNORECASE)
+    if not match:
+        raise ValueError("Type it like 3 x Chocolate Chip Cookie.")
+    count = int(match[1] or 1)
+    if count < 1:
+        raise ValueError("It has to be at least 1 of something.")
+    plain = lambda name: re.sub("[®™]", "", name).strip().lower()
+    # Only pasted pages, so these can't go in circles.
+    names = {plain(name): name for name, text in data.items() if name != item and not same_as(text)}
+    name = names.get(plain(match[2]))
+    if not name:
+        raise ValueError(f"There's no pasted {match[2]}. There's: {', '.join(names.values()) or 'nothing yet'}.")
+    return f"= {count} x {name}"
+
+
+def ask_same(item, data, path):
+    """Saves that an item is some number of another. False if it was left blank."""
+    while True:
+        response = ask("  Same as what? Like 3 x Chocolate Chip Cookie (Enter to paste instead): ")
+        if response == "":
+            return False
+        try:
+            data[item] = read_same(response, item, data)
+        except ValueError as err:
+            print(f"  {err}")
+            continue
+        save(path, data)
+        print(f"  Saved: {item} {data[item]}")
+        return True
 
 
 def page(item):
@@ -153,8 +198,10 @@ class Terminal:
 
 
 def collect(item, data, path):
-    """Saves what's pasted for one item. Returns "next" or "back"."""
-    if item in data:
+    """Saves what's pasted for one item. Returns "next", "back" or "same"."""
+    if item in data and same_as(data[item]):
+        print(f"  Already have: {item} {data[item]}. Pasting replaces that.")
+    elif item in data:
         print(f"  Already have {len(data[item]):,} characters. Pasting replaces them.")
     print("  Paste: ", end="", flush=True)
     fresh = True
@@ -181,6 +228,9 @@ def collect(item, data, path):
                     fresh = True
                     save(path, data)
                     print("deleted.\n  Paste: ", end="", flush=True)
+                elif kind == "key" and value == "=":
+                    print()
+                    return "same"
                 elif kind == "key" and value == "b":
                     print()
                     return "back"
@@ -240,7 +290,12 @@ def main():
         print(f"  {page(item)}")
         if not args.no_browser:
             webbrowser.open(page(item))
-        return (type_in if args.type else collect)(item, data, path)
+        if args.type:
+            return type_in(item, data, path)
+        while (result := collect(item, data, path)) == "same":
+            if ask_same(item, data, path):
+                return "next"
+        return result
 
     if args.items:
         todo = [by_lower.get(item.lower(), item) for item in args.items]
@@ -254,6 +309,7 @@ def main():
     else:
         print("Copy everything on the item's page (Cmd-A, Cmd-C), with its nutrition showing, and paste it here.")
         print("Enter goes to the next item, pasted or not. 'b' goes back one, 'x' deletes the item's paste, 'q' quits.")
+        print("'=' says it's the same as an item you've pasted, or a number of them: 3 x Chocolate Chip Cookie.")
         print("Every paste is saved right away.")
 
     try:

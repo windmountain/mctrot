@@ -268,5 +268,39 @@
     "iron_mg": 0,
     "potassium_mg": 0,
     "sodium_mg": 0
+  },
+  "1 Cookie": {
+    "calories": 170,
+    "protein_g": 2,
+    "carbs_g": 22,
+    "fat_g": 8,
+    "saturated_fat_g": 4,
+    "trans_fat_g": 0,
+    "cholesterol_mg": 10,
+    "fiber_g": 1,
+    "sugars_g": 15,
+    "added_sugars_g": 15,
+    "vitamin_d_mcg": 0,
+    "calcium_mg": 10,
+    "iron_mg": 2,
+    "potassium_mg": 60,
+    "sodium_mg": 95
+  },
+  "3 Pack Of Cookies": {
+    "calories": 510,
+    "protein_g": 6,
+    "carbs_g": 66,
+    "fat_g": 24,
+    "saturated_fat_g": 12,
+    "trans_fat_g": 0,
+    "cholesterol_mg": 30,
+    "fiber_g": 3,
+    "sugars_g": 45,
+    "added_sugars_g": 45,
+    "vitamin_d_mcg": 0,
+    "calcium_mg": 30,
+    "iron_mg": 6,
+    "potassium_mg": 180,
+    "sodium_mg": 285
   }
 }
