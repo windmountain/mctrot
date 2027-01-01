@@ -126,7 +126,6 @@ up_steps=(
   "radio|the show uploaded and playing"
   "rehearse|a test walk, then wiped"
   "lock|recorder.live on, and a snapshot"
-  "live|/live points at the attempt"
 )
 
 step_up_code() {
@@ -255,17 +254,6 @@ step_up_lock() {
   (cd "$REC" && run nix run .#deploy)
 }
 
-step_up_live() {
-  local base="/$attempt" file="$ROOT/website/_redirects"
-  if grep -q '^/live/\*  /live.html  200$' "$file"; then
-    /usr/bin/sed -i '' "s|^/live/\*  /live.html  200\$|/live    $base         302!\\
-/live/*  $base/:splat  302!|" "$file"
-  fi
-  grep -q "^/live    $base " "$file" || { say "${red}website/_redirects doesn't send /live to $base.${off}"; exit 1; }
-  say "website/_redirects now sends /live to $base. In devenv shell: build-website, then commit and push."
-  pause
-}
-
 # --- Down: archive the attempt, then retire the recorder ----------------------
 
 down_steps=(
@@ -274,7 +262,7 @@ down_steps=(
   "dump|the replay's ingredients in recorder/export/"
   "export|the replay's archive.json and media"
   "replay|the attempt's page becomes its replay"
-  "live|/live back to the message"
+  "results|the attempt on the Results page"
   "publish|the replay on the site"
   "retire|the Droplet and the Volume deleted"
   "clear|the server code out of the repo"
@@ -341,14 +329,8 @@ step_down_replay() {
     { say "${red}website/$attempt/index.html isn't set to replay its archive.${off}"; exit 1; }
 }
 
-step_down_live() {
-  local file="$ROOT/website/_redirects"
-  if grep -q '^/live .*302!$' "$file"; then
-    /usr/bin/sed -i '' '/^\/live\/\* .*302!$/d' "$file"
-    /usr/bin/sed -i '' 's|^/live .*302!$|/live/*  /live.html  200|' "$file"
-  fi
-  say "website/_redirects: /live shows live.html again." \
-    "Point website/live.html's message at the replay, and add the attempt to website/results.html."
+step_down_results() {
+  say "Point website/live.html's message at the replay, and add the attempt to website/results.html."
   pause
 }
 

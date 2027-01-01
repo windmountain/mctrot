@@ -26,7 +26,7 @@ Design doc: recorder/DESIGN.md
 - The public page is the attempt's, at `/<mctrotter>/<date>`
   (`website/<mctrotter>/<date>/index.html`, made by `new-attempt`, plus
   `website/src/Live.elm`): live on the day, its replay afterwards, at the
-  same address. `/live` 302s to it on the day. The site is no-JS by
+  same address. `/live` never points to it. The site is no-JS by
   default; attempt pages are an allowed exception, like `simulator.html`.
 - The steps to bring the recorder up and retire it are README.md's
   "Event lifecycle".

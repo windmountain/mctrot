@@ -10,6 +10,10 @@ const TOO_FAR = 10 * 60_000; // ms: farther behind than this, jump. The worst on
 
 export const recorder = (host = location.hostname) => (["localhost", "127.0.0.1"].includes(host) ? "http://localhost:3000" : "https://api.mctrot.nyc");
 
+// At /<mctrotter>/<date>, the live walk, but only that day's: the date, or null.
+export const dayOf = (path) => /^\/[a-z0-9-]+\/(\d{4}-\d\d-\d\d)\/?$/.exec(path)?.[1] ?? null;
+export const isOn = (day, ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) === day;
+
 // stores: city.json's. ask: (after) => what GET /walk?after= says.
 export function createLive(stores, ask, clock = () => performance.now()) {
   const live = { walk: { line: [], stops: [] }, eaten: [], total: 0, weather: null, ground: [], wind: [], visibility: [], feels: [], names: [], orders: [], jogs: [], over: false, start: null };

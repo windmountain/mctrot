@@ -2,8 +2,7 @@
 
 The ephemeral server behind a McTrot attempt's live page
 (mctrot.nyc/<mctrotter>/<date>, e.g.
-[/zach-rose/2027-01-02](https://mctrot.nyc/zach-rose/2027-01-02), which
-`/live` points to on the day): location tracking, posts from the road, and
+[/zach-rose/2027-01-02](https://mctrot.nyc/zach-rose/2027-01-02)): location tracking, posts from the road, and
 the radio station during the attempt, then an archive for the website
 afterward.
 
@@ -42,13 +41,15 @@ Only one run at a time. `recorder` is the devenv script; outside
 `run-all`, for the latest McDonald's) → Droplet,
 Volume and firewall → DNS → install → re-key the secrets for the new
 host key → deploy → accounts (Face ID, Overland, guest email) → radio →
-rehearse, then wipe or dislocate → lock (`recorder.live` on, snapshot) →
-point `/live` at the attempt (forced `302!`s in `website/_redirects`).
+rehearse, then wipe → lock (`recorder.live` on, snapshot).
+
+An attempt has one address, for good: `/<mctrotter>/<date>`. `/live` is only a
+page about past attempts and never points to one that's on.
 
 **Down:** snapshot → download the database and media → dump the replay's
 ingredients into `export/<mctrotter>/<date>/` → `export-archive` → make
-the page its replay (`archive: "archive.json"`, same address) → `/live`
-back to the message → publish → delete the Droplet and Volume → clear the
+the page its replay (`archive: "archive.json"`, same address) →
+the Results page and `/live`'s message → publish → delete the Droplet and Volume → clear the
 server code out of `recorder/`, keeping `export/`, this README and
 `lifecycle.sh`.
 
@@ -376,7 +377,8 @@ but the visit count still works.
 
 ## The live 3D walk
 
-`https://mctrot.nyc/walk/?live` is the walk in 3D (`walk3d/`), 20 minutes
+`https://mctrot.nyc/walk/?live` (and, for the test walk on January 1,
+`/zach-rose/2027-01-01`, in `website/_redirects`) is the walk in 3D (`walk3d/`), 20 minutes
 behind. Nothing links to it yet. The **walker** (`mctrot-walker`,
 `api/src/walk.ts`) works it out every 10 s from the GPS and the orders: the
 way along the sidewalks, and when the trotter really went into each

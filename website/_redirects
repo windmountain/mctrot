@@ -10,9 +10,12 @@
 /archive/2026-11-21/*  /zach-rose/2026-11-21/:splat  301
 
 # /live's old views (/live/map, /live/blog, /live/timeline, /live/stats)
-# all show live.html, which points to the attempts. On an attempt's day,
-# these become 302s to it (recorder/README.md, "Event lifecycle").
+# all show live.html, which points to the past attempts.
 /live/*  /live.html  200
+
+# A test walk, in 3D (walk3d/): main.js gets the day from the address.
+/zach-rose/2027-01-01    /walk/index.html  200
+/zach-rose/2027-01-01/   /walk/index.html  200
 
 # Attempts (new-attempt adds a line here).
 /zach-rose/2026-11-21/*  /zach-rose/2026-11-21/index.html  200
