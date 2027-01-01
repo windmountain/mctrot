@@ -62,7 +62,7 @@ mkdirSync(dirname(page), { recursive: true });
 writeFileSync(page, out);
 
 const redirects = join(website, "_redirects");
-writeFileSync(redirects, readFileSync(redirects, "utf8").replace(/\n*$/, `\n${base}/*  ${base}/index.html  200\n`));
+writeFileSync(redirects, readFileSync(redirects, "utf8").replace(/\n*$/, `\n${base}/3d  /walk/index.html  200\n${base}/*  ${base}/index.html  200\n`));
 
 const sitemap = join(website, "sitemap.xml");
 writeFileSync(
@@ -74,4 +74,4 @@ console.log(`Made ${base}:
   website${base}/index.html
   website/_redirects, website/sitemap.xml (added to)
 Next (recorder/README.md, "Event lifecycle"): build-website, look at it,
-commit. On the day, point /live at it in website/_redirects.`);
+commit.`);

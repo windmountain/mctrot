@@ -104,12 +104,14 @@ type Route
 {-| Where the page is (`base`: its address, /<mctrotter>/<date>, e.g.
 "/zach-rose/2026-11-21"), the attempt's name, which its McTrotter gave it
 (`name`, e.g. "McTrot 5"), and the overview's title (e.g. "McTrot 5 ·
-November 21, 2026"); the views are "McTrot 5 · Map" and so on.
+November 21, 2026"); the views are "McTrot 5 · Map" and so on. `walk3d`:
+whether the walk is at base/3d too (walk3d/, a page of its own).
 -}
 type alias Site =
     { base : String
     , name : String
     , title : String
+    , walk3d : Bool
     }
 
 
@@ -210,6 +212,7 @@ type alias Flags =
     , base : String
     , name : String
     , title : String
+    , walk3d : Bool
 
     -- A replay's line across the top of its bar: "Archived November 23, 2026".
     , archived : String
@@ -745,7 +748,7 @@ init flags =
             routeFromPath site flags.path
 
         site =
-            { base = flags.base, name = flags.name, title = flags.title }
+            { base = flags.base, name = flags.name, title = flags.title, walk3d = flags.walk3d }
 
         ( guests, guestsCmd ) =
             Guests.init flags.api flags.hash
@@ -1628,7 +1631,7 @@ kerned text =
 
 
 {-| The views, as a row of square segments: links, so each has its own
-address, with the current one marked.
+address, with the current one marked. The last, 3D, is another page.
 -}
 viewTabs : Site -> Route -> Html Msg
 viewTabs site current =
@@ -1648,6 +1651,12 @@ viewTabs site current =
                         ]
                 )
                 tabs
+                ++ (if site.walk3d then
+                        [ Html.li [] [ Html.a [ Attr.href (site.base ++ "/3d") ] [ Html.text "3D" ] ] ]
+
+                    else
+                        []
+                   )
             )
         ]
 

@@ -379,7 +379,7 @@ but the visit count still works.
 
 `https://mctrot.nyc/walk/?live` (and, for the test walk on January 1,
 `/zach-rose/2027-01-01`, in `website/_redirects`) is the walk in 3D (`walk3d/`), 20 minutes
-behind. Nothing links to it yet. The **walker** (`mctrot-walker`,
+behind. An attempt has it at `/<mctrotter>/<date>/3d`, with a tab to it. The **walker** (`mctrot-walker`,
 `api/src/walk.ts`) works it out every 10 s from the GPS and the orders: the
 way along the sidewalks, and when the trotter really went into each
 McDonald's and came out. It keeps what it has shown and never changes it;

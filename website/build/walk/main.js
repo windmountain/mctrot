@@ -3,7 +3,7 @@
 //   ?date=…&stop=…&stops=…   a walk made to order, by the simulator: see route.js
 //   ?walk=2026-11-21   a walk that's been baked: real (walk-track.mjs) or planned
 //   ?live              the walk that's on now, 20 minutes behind: see live.js
-//                      or at /<mctrotter>/<date>, that day's (website/_redirects)
+//                      or at /<mctrotter>/<date>/3d, that day's (website/_redirects)
 //   ?t=6:28            start at a time in the walk (AM, New York)
 //   ?speed=4           times as fast
 //   ?weather=rain      clear, cloudy, rain or snow
@@ -21,7 +21,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
-import { askRecorder, createLive, dayOf, isOn, recorder } from "./live.js";
+import { askRecorder, attemptOf, createLive, dayOf, isOn, recorder } from "./live.js";
 import { createHud, kindOf, marksAt } from "./hud.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
@@ -37,6 +37,8 @@ const get = async (url) => {
 };
 const DAY_SHOWN = "2027-01-02"; // the walk to show if the address doesn't say
 const day = dayOf(location.pathname); // /zach-rose/2027-01-01: that day's live walk
+const attempt = attemptOf(location.pathname);
+if (attempt) Object.assign(document.getElementById("back"), { href: attempt, hidden: false });
 let live = null;
 // Waits for there to be a walk to show.
 async function findLive(city) {

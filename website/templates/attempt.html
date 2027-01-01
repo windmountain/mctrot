@@ -454,6 +454,8 @@
       name: {{NAME_JSON}},
       title: {{TITLE_JSON}},
       archive: null,
+      // Whether there's a 3D tab, to <base>/3d (website/_redirects, walk3d/).
+      walk3d: true,
       // When the live page opens to the public, e.g.
       // "2027-01-02T04:40:00-05:00": a countdown until then. The same as
       // recorder.curtain (recorder/host/configuration.nix). null: open.
@@ -568,6 +570,7 @@
         base: attempt.base,
         name: attempt.name,
         title: attempt.title,
+        walk3d: attempt.walk3d,
         archived: attempt.archived,
         disqualified: attempt.disqualified
       }
