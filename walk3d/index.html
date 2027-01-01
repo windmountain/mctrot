@@ -48,10 +48,10 @@
   #options { pointer-events: auto; cursor: pointer; flex: none; appearance: none; width: 44px; height: 44px; padding: 0; border: 0; background: #17181bcc; font-size: 20px; }
   #options:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #options[aria-expanded="true"] { background: #ffd100; color: #0b0c10; }
-  .is-live:not(.options-open) #controls { display: none; }
+  .is-live:not(.secrets.options-open) #controls { display: none; }
   @media (max-width: 700px) {
     #meters { display: grid; gap: 6px; }
-    .options-open #meters, .options-open #map { display: none; }
+    .secrets.options-open #meters, .secrets.options-open #map { display: none; }
   }
   /* No room between the corners: under them. */
   @media (max-width: 600px) { #status { top: calc(104px + env(safe-area-inset-top)); } }
@@ -109,7 +109,7 @@
     <div><dt>Pace</dt><dd id="pace"></dd><dd class="split" id="pace-average"></dd></div>
     <div><dt>In McD’s</dt><dd id="inside"></dd></div>
   </dl>
-  <button id="options" class="live-hud" aria-expanded="false" aria-controls="controls" aria-label="Weather and trotter controls">⋯</button>
+  <button id="options" class="live-hud secret" aria-expanded="false" aria-controls="controls" aria-label="Weather and trotter controls">⋯</button>
   <div id="controls">
     <div class="secret">
       <button id="clock" title="Back to the walk's own time"></button>

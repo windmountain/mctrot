@@ -11,7 +11,7 @@
 //
 // hamish() in the browser's console shows or hides the secret controls: the
 // building colour, first person, the time of day, rain and snow, and
-// the ways to a McDonald's.
+// the ways to a McDonald's. Live, all the controls are secret, behind a ⋯ button.
 //
 // The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
 // J jogs, F is first person and back (once the secrets are out), ← → jump 30 seconds, W changes the weather,
