@@ -50,7 +50,10 @@
   # The route plan: the simulator's GPX download, saved next to this
   # folder's flake.nix (or a hand-written GPX for a test walk). See
   # host/recorder.nix. Without it, Visit taps have no stores to match.
-  recorder.routePlan = ../route-plan.gpx;
+  #
+  # FOR A TEST WALK ONLY, January 1: back to ../route-plan.gpx before the
+  # attempt. (`recorder up` won't lock until it is.)
+  recorder.routePlan = ../test-walk.gpx;
 
   system.stateVersion = "26.05";
 }

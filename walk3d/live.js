@@ -12,7 +12,7 @@ export const recorder = (host = location.hostname) => (["localhost", "127.0.0.1"
 
 // stores: city.json's. ask: (after) => what GET /walk?after= says.
 export function createLive(stores, ask, clock = () => performance.now()) {
-  const live = { walk: { line: [], stops: [] }, eaten: [], total: 0, weather: null, ground: [], wind: [], visibility: [], over: false, start: null };
+  const live = { walk: { line: [], stops: [] }, eaten: [], total: 0, weather: null, ground: [], wind: [], visibility: [], feels: [], names: [], orders: [], jogs: [], over: false, start: null };
   let ahead = 0; // the server's clock, less ours
   let until = -Infinity;
 
@@ -29,7 +29,7 @@ export function createLive(stores, ask, clock = () => performance.now()) {
     const changed = fresh.length > 0 || JSON.stringify(stops) !== JSON.stringify(live.walk.stops) || a.over !== live.over;
     line.push(...fresh);
     live.walk.stops = stops;
-    Object.assign(live, { start: a.start, eaten: a.eaten, total: a.total, weather: a.weather, ground: a.ground ?? [], wind: a.wind ?? [], visibility: a.visibility ?? [], over: a.over });
+    Object.assign(live, { start: a.start, eaten: a.eaten, total: a.total, weather: a.weather, ground: a.ground ?? [], wind: a.wind ?? [], visibility: a.visibility ?? [], feels: a.feels ?? [], names: a.names ?? [], orders: a.orders ?? [], jogs: a.jogs ?? [], over: a.over });
     until = a.until ?? -Infinity;
     return changed;
   };
@@ -58,6 +58,12 @@ export function createLive(stores, ask, clock = () => performance.now()) {
     const [a, b, share] = around(live.wind, ms);
     const turn = ((b[2] - a[2] + 540) % 360) - 180; // the short way round
     return { speed: a[1] + (b[1] - a[1]) * share, from: (a[2] + turn * share + 360) % 360 };
+  };
+  // { temperature, feels }, °F, or null.
+  live.feelsAt = (ms) => {
+    if (!live.feels.length) return null;
+    const [a, b, share] = around(live.feels, ms);
+    return { temperature: a[1] + (b[1] - a[1]) * share, feels: a[2] + (b[2] - a[2]) * share };
   };
   // How far anyone could see then, m, or null.
   live.visibilityAt = (ms) => {

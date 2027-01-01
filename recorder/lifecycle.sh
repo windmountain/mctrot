@@ -237,12 +237,16 @@ step_up_radio() {
 step_up_rehearse() {
   say "Rehearse: walk a little with Overland on, order something in the McDonald's app and tap Eaten, post a photo and a voice note, and watch them on https://mctrot.nyc/$attempt?backstage." \
     "Then clear it, from recorder/:"
-  cmd "nix run .#dislocate    # keep it, moved to Union Square"
-  cmd "nix run .#wipe         # or start empty"
+  cmd "nix run .#wipe"
+  say "(Not dislocate: it keeps the orders, and a McDonald's eaten at in a test would count in the attempt.) Then add Face ID again."
   pause
 }
 
 step_up_lock() {
+  if ! grep -q '^  recorder.routePlan = ../route-plan.gpx;' "$REC/host/configuration.nix"; then
+    say "${red}host/configuration.nix has another route plan (a test walk's?). Put recorder.routePlan back to ../route-plan.gpx first.${off}"
+    exit 1
+  fi
   say "Take a Volume snapshot in the DigitalOcean console."
   pause
   /usr/bin/sed -i '' 's/^  recorder.live = false;/  recorder.live = true;/' "$REC/host/configuration.nix"

@@ -49,7 +49,7 @@ export function novemberDay() {
     ...(recorded.weather as Record<string, number>[]).map((w) => ({
       at: w.fetched_at!,
       put: () => saveWeather(db, { current: {
-        time: w.observed_at! / 1000, temperature_2m: w.temperature_f, relative_humidity_2m: w.humidity_pct, precipitation: w.precipitation_in,
+        time: w.observed_at! / 1000, temperature_2m: w.temperature_f, apparent_temperature: w.feels_like_f, relative_humidity_2m: w.humidity_pct, precipitation: w.precipitation_in,
         weather_code: w.weather_code, cloud_cover: w.cloud_cover_pct, wind_speed_10m: w.wind_mph, wind_direction_10m: w.wind_from_deg,
         visibility: (w.current as unknown as Record<string, number>).visibility,
       } }, w.fetched_at),

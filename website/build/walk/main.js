@@ -21,6 +21,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
 import { askRecorder, createLive, recorder } from "./live.js";
+import { createHud } from "./hud.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
 import { legKey, newYork, readStops, stitch } from "./route.js";
@@ -173,7 +174,7 @@ scrubber.addEventListener("input", () => {
 
 // Live: back to the newest there is, the count, and the walk getting longer.
 const liveButton = document.getElementById("live");
-const tally = document.getElementById("tally");
+const drawHud = live && createHud(live, place.walk, document);
 function setFollowing(on) {
   following = on && Boolean(live) && !live.over;
   liveButton.setAttribute("aria-pressed", following);
@@ -189,12 +190,12 @@ liveButton.addEventListener("click", goLive);
 function showLive() {
   scrubber.max = Math.floor((end() - start) / 1000);
   liveButton.hidden = live.over;
-  const said = `${live.eatenBy(ms)} of ${live.total} eaten`;
-  if (tally.firstElementChild.textContent !== said) tally.firstElementChild.textContent = said;
-  tally.lastElementChild.textContent = live.over ? "" : "20 minutes behind";
+  drawHud(ms);
 }
 if (live) {
-  tally.hidden = false;
+  document.body.classList.add("is-live");
+  const options = document.getElementById("options");
+  options.addEventListener("click", () => options.setAttribute("aria-expanded", document.body.classList.toggle("options-open")));
   live.follow(() => {
     place.grow(live.walk);
     if (live.over) setFollowing(false);

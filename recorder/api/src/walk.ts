@@ -15,8 +15,9 @@ import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import type { Db } from "./db.ts";
 import { meals, orders } from "./orders.ts";
-import { groundBetween, visibilityBetween, windBetween } from "./pavement.ts";
+import { feelsBetween, groundBetween, visibilityBetween, windBetween } from "./pavement.ts";
 import type { RoutePlan } from "./plan.ts";
+import { foodOf, NO_NUTRITION, type Nutrition } from "./receipts/nutrition.ts";
 import { WEATHER_POINT } from "./weather.ts";
 
 const MINUTE = 60_000;
@@ -27,6 +28,11 @@ const STRIDE = 20 * MINUTE; // the most to settle at once, after an outage
 const BREAK = 6 * 60 * MINUTE; // with no order this long, the next begins another walk
 const LOST = 90 * MINUTE; // with no McDonald's this long, the walk's over
 const LEAST = 20_000; // inside, for a stop learned of late
+const EARLY = 30 * MINUTE; // how long before the walk begins its first order may be made
+
+// Jogging, by the phone's own speed: it gives whole m/s, and walking is 1 or
+// 2. On Nov 21 the positions alone made five times as much of it, mostly noise.
+const JOG = { speed: 3, least: 20_000, gap: 30_000, accuracy: 20 };
 
 type XY = [number, number];
 type Fix = { ts: number; x: number; y: number; accuracy: number | null };
@@ -203,14 +209,48 @@ function weatherAt(db: Db, ts: number): "clear" | "cloudy" | "rain" | "snow" | n
   return w.code >= 3 || (w.cloud ?? 0) > 70 ? "cloudy" : "clear";
 }
 
+// When the trotter jogged: [from, to] for each stretch. Only these are given
+// out, not the speeds.
+export function jogsBetween(db: Db, from: number, to: number): [from: number, to: number][] {
+  const fixes = db
+    .prepare("select ts, speed from points where ts >= ? and ts <= ? and speed is not null and accuracy <= ? order by ts")
+    .all(from, to, JOG.accuracy) as { ts: number; speed: number }[];
+  const out: [number, number][] = [];
+  let open: [number, number] | null = null;
+  fixes.forEach(({ ts }, i) => {
+    // The middle one of five, so that one odd reading changes nothing.
+    const around = fixes.slice(Math.max(0, i - 2), i + 3).map((f) => f.speed).sort((a, b) => a - b);
+    const jogging = around[around.length >> 1]! >= JOG.speed;
+    if (open && (!jogging || ts - open[1] > JOG.gap)) open = null;
+    if (!jogging) return;
+    if (open) open[1] = ts;
+    else out.push((open = [ts, ts]));
+  });
+  return out.filter(([a, b]) => b - a >= JOG.least);
+}
+
+// The walk's orders, and what became of them, as known at `to`. Not their
+// ids (a receipt's is its email's), nor what they cost.
+function ordersShown(db: Db, plan: RoutePlan, look: Nutrition, from: number, to: number) {
+  return orders(db, plan)
+    .filter((o) => o.storeId !== null && o.ts >= from && o.ts <= to)
+    .map((o) => ({
+      storeId: o.storeId!,
+      at: o.ts,
+      items: foodOf(o.items, look).map(({ name, qty, nutrition }) => ({ name, qty, calories: nutrition?.calories ?? null })),
+      answer: o.answeredAt !== null && o.answeredAt <= to ? { eaten: o.eaten!, at: o.answeredAt } : null,
+    }));
+}
+
 // What the page gets: the line after `after`, and all the stops so far.
 // Nothing here is from the last 20 minutes, but for the weather, and when the
 // trotter leaves the McDonald's they're in, which the camera needs to know.
-export function walkSince(db: Db, plan: RoutePlan, after: number, now: number) {
+export function walkSince(db: Db, plan: RoutePlan, after: number, now: number, look: Nutrition = NO_NUTRITION) {
   const { start, until } = db.prepare("select min(ts) as start, max(ts) as until from walk_line").get() as { start: number | null; until: number | null };
   const stops = stopRows(db);
-  const base = { now, delay: DELAY, total: plan.stores.length };
-  if (start === null || until === null) return { ...base, start, until, over: false, line: [], stops: [], eaten: [], weather: weatherAt(db, now - DELAY), ground: [], wind: [], visibility: [] };
+  const base = { now, delay: DELAY, total: plan.stores.length, names: plan.stores.map(({ id, name }) => ({ id, name })) };
+  if (start === null || until === null) return { ...base, start, until, over: false, line: [], stops: [], eaten: [], weather: weatherAt(db, now - DELAY), ground: [], wind: [], visibility: [], feels: [], orders: [], jogs: [] };
+  const known = Math.max(until, now - DELAY); // someone may have eaten the last one after the walk's last step
   return {
     ...base,
     start,
@@ -218,13 +258,15 @@ export function walkSince(db: Db, plan: RoutePlan, after: number, now: number) {
     over: until >= Math.floor(endOf(db, plan, start, stops, now)),
     line: db.prepare("select x, y, ts, curb from walk_line where ts > ? order by ts").raw().all(after) as LinePoint[],
     stops: stops.map((s) => ({ storeId: s.store_id, arrive: s.arrive, depart: s.depart, away: s.away_x === null ? null : [s.away_x, s.away_y] })),
-    // Someone may have eaten the last one after the walk's last step.
-    eaten: meals(orders(db, plan)).filter((m) => m.eatenAt > start && m.eatenAt <= Math.max(until, now - DELAY)).map(({ storeId, eatenAt }) => ({ storeId, eatenAt })),
+    eaten: meals(orders(db, plan)).filter((m) => m.eatenAt > start && m.eatenAt <= known).map(({ storeId, eatenAt }) => ({ storeId, eatenAt })),
+    orders: ordersShown(db, plan, look, start - EARLY, known),
+    jogs: jogsBetween(db, start, until),
     weather: weatherAt(db, until),
     // As far as now, so the page can go smoothly to the next reading: the
     // weather says nothing of where anyone is.
     ground: groundBetween(db, start, Math.min(now, until + DELAY), WEATHER_POINT),
     wind: windBetween(db, start, Math.min(now, until + DELAY)),
     visibility: visibilityBetween(db, start, Math.min(now, until + DELAY)),
+    feels: feelsBetween(db, start, Math.min(now, until + DELAY)),
   };
 }

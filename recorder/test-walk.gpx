@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="McTrot Simulator" xmlns="http://www.topografix.com/GPX/1/1" xmlns:mctrot="https://mctrot.nyc/gpx/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+<metadata>
+<name>Test walk, DRIVETHRU to ACP</name>
+<link href="https://mctrot.nyc/simulator.html"><text>McTrot Simulator</text></link>
+<time>2027-01-01T23:00:00Z</time>
+</metadata>
+<wpt lat="40.817932" lon="-73.941360"><time>2027-01-01T23:00:00Z</time><name>DRIVETHRU</name><desc>2379 Adam Clayton Powell Jr Blvd · arrive Fri Jan 1, 6:00 PM</desc><extensions><mctrot:stop><mctrot:mcdId>17630</mctrot:mcdId><mctrot:address>2379 Adam Clayton Powell Jr Blvd</mctrot:address><mctrot:arrive>2027-01-01T23:00:00Z</mctrot:arrive><mctrot:depart>2027-01-01T23:04:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<wpt lat="40.808569" lon="-73.947756"><time>2027-01-01T23:15:00Z</time><name>ACP</name><desc>148 W 125th Street · arrive Fri Jan 1, 6:15 PM</desc><extensions><mctrot:stop><mctrot:mcdId>35741</mctrot:mcdId><mctrot:address>148 W 125th Street</mctrot:address><mctrot:arrive>2027-01-01T23:15:00Z</mctrot:arrive><mctrot:depart>2027-01-01T23:19:00Z</mctrot:depart></mctrot:stop></extensions></wpt>
+<trk>
+<name>Test walk</name>
+<trkseg>
+<trkpt lat="40.81781" lon="-73.94174"/>
+<trkpt lat="40.81527" lon="-73.94362"/>
+<trkpt lat="40.81210" lon="-73.94591"/>
+<trkpt lat="40.81086" lon="-73.94685"/>
+<trkpt lat="40.80893" lon="-73.94823"/>
+</trkseg>
+</trk>
+</gpx>

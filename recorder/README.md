@@ -288,8 +288,9 @@ app's sign-in doesn't count in Safari: sign in there too.) It lasts until
 the tab is closed. From curl, send the ingest token.
 
 Not covered: media files, by their unguessable addresses, and the radio.
-Clear test data (`wipe` or `dislocate`) before the curtain rises, or
-everyone sees it.
+Clear test data with `wipe` before the curtain rises, or everyone sees it.
+`dislocate` isn't enough: it keeps the orders, and a McDonald's eaten at in a
+test would count in the attempt.
 
 ## /live (step 5)
 
@@ -366,7 +367,9 @@ per store and point `recorder.routePlan` at it:
 </gpx>
 ```
 
-Without `<mctrot:stop>`, a waypoint's id is its position in the file and
+For receipts and the 3D walk, keep `<mctrot:stop>`, which has the store
+number: `test-walk.gpx` is two stores cut from the real plan.
+Without it, a waypoint's id is its position in the file and
 its address is its `<desc>` (the converter warns). The `/live` page draws
 whatever stores the plan has; ones outside Manhattan are off its map,
 but the visit count still works.
@@ -395,6 +398,12 @@ McDonald's and came out. It keeps what it has shown and never changes it;
   wind and humidity; snow lies if it's cold, and melts. Each
   weather fetch brings the two days before too, so a new database knows about
   last night's rain. Streets are never plowed and sidewalks are never shoveled.
+- **The numbers over it** (`walk3d/hud.js`) are for the moment on show: the
+  count, the McDonald's they're at or going to, orders, miles, pace, time
+  inside, and the weather. Jogging is from the phone's own speed, 3 m/s or more
+  for 20 s (`JOG` in `walk.ts`).
+- **Keep Overland on** for a couple of minutes after the last Eaten: the walk
+  ends once there's GPS from after it.
 - The curtain covers it. `wipe` and `dislocate` clear it.
 - Its map is `walk-map/`, kept in git: `bake-walk3d` (part of `run-all`)
   writes it. The code it shares with the page is `../walk3d/`'s `snap.js`,

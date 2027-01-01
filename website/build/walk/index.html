@@ -39,11 +39,41 @@
   #scrubber :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #scrubber #live { width: 56px; background: none; color: #fff; box-shadow: inset 0 0 0 2px #fff; }
   #scrubber #live[aria-pressed="true"] { background: #da291c; box-shadow: none; }
-  #scrubber #live[hidden], #tally[hidden] { display: none; }
-  #tally { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); margin: 0; padding: 10px 12px; pointer-events: none;
-    display: grid; gap: 6px; background: #17181bcc; color: #fff; font: 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
-  #tally b { font-size: 18px; }
-  #tally span:empty { display: none; }
+  #scrubber #live[hidden] { display: none; }
+  /* The live walk's numbers: hud.js. */
+  body:not(.is-live) .live-hud { display: none !important; }
+  .live-hud { margin: 0; color: #fff; font: 13px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #status, #air { position: fixed; top: calc(16px + env(safe-area-inset-top)); padding: 10px 12px; background: #17181bcc; }
+  #status { left: calc(16px + env(safe-area-inset-left)); max-width: min(56vw, 300px); display: grid; gap: 4px; justify-items: start; }
+  #status p, #status ul { margin: 0; padding: 0; list-style: none; }
+  #count { font-size: 34px; line-height: 1; letter-spacing: -0.02em; }
+  #count.up { animation: up 0.9s; }
+  @keyframes up { 30% { color: #ffd100; transform: scale(1.25); } }
+  #count { transform-origin: left; }
+  #where { font-size: 12px; text-transform: uppercase; }
+  #where b { font-size: 18px; }
+  #orders { display: grid; gap: 4px; }
+  #orders li { padding-left: 8px; border-left: 3px solid #ffd100; animation: in 0.4s; }
+  #orders li.eaten { border-color: #da291c; }
+  #orders b { font-size: 11px; letter-spacing: 0.06em; }
+  @keyframes in { from { opacity: 0; transform: translateX(-12px); } }
+  #behind { color: #ffffffb3; }
+  #air { right: calc(16px + env(safe-area-inset-right)); text-align: right; display: grid; gap: 2px; }
+  #air b { font-size: 24px; line-height: 1; }
+  #air:not(:has(:not(:empty))), #where:not(:has(b:not(:empty))), #orders:empty, #behind:empty, .split:empty { display: none; }
+  #meters { margin-right: auto; display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 12px; background: #17181bcc; }
+  #meters dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffffb3; }
+  #meters dd { margin: 0; font-size: 22px; line-height: 1.1; font-weight: bold; }
+  #meters .split { font-size: 12px; line-height: 1.3; font-weight: normal; }
+  #options { pointer-events: auto; cursor: pointer; flex: none; appearance: none; width: 44px; height: 44px; padding: 0; border: 0; background: #17181bcc; font-size: 20px; }
+  #options:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #options[aria-expanded="true"] { background: #ffd100; color: #0b0c10; }
+  .is-live:not(.options-open) #controls { display: none; }
+  @media (max-width: 700px) {
+    #meters { display: grid; gap: 6px; }
+    .options-open #meters, .options-open #map { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { #count.up, #orders li { animation: none; } }
   #minimap { display: block; width: clamp(132px, 24vmin, 210px); aspect-ratio: 2 / 3; }
   #map { position: relative; }
   #zoom { position: absolute; right: 13px; bottom: 13px; display: grid; gap: 2px; }
@@ -77,7 +107,13 @@
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
 <p id="loading" role="status">Loading Manhattan…</p>
-<p id="tally" hidden><b></b><span></span></p>
+<div id="status" class="live-hud">
+  <b id="count"></b>
+  <p id="where"><span></span> <b></b></p>
+  <ul id="orders"></ul>
+  <small id="behind"></small>
+</div>
+<p id="air" class="live-hud"><b></b><span></span><span></span></p>
 <div id="hud">
   <div id="map">
     <canvas id="minimap" role="img" aria-label="Map of the streets around the trotter"></canvas>
@@ -86,6 +122,12 @@
       <button id="zoom-out" aria-label="Zoom out">−</button>
     </div>
   </div>
+  <dl id="meters" class="live-hud">
+    <div><dt>Miles</dt><dd id="miles"></dd><dd class="split" id="miles-split"></dd></div>
+    <div><dt>Pace</dt><dd id="pace"></dd><dd class="split" id="pace-average"></dd></div>
+    <div><dt>In McD’s</dt><dd id="inside"></dd></div>
+  </dl>
+  <button id="options" class="live-hud" aria-expanded="false" aria-controls="controls" aria-label="Weather and trotter controls">⋯</button>
   <div id="controls">
     <div class="secret">
       <button id="clock" title="Back to the walk's own time"></button>

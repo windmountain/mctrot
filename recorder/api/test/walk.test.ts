@@ -147,3 +147,29 @@ test("the pavement and the wind go with it: wet from the rain before, and on to 
   assert.deepEqual(wind[0]!.slice(1), [4.47, 320]);
   assert.ok(ground[0]![1] > 0.5 && ground[0]![2] === 0 && ground.at(-1)![1] < ground[0]![1], JSON.stringify(ground));
 });
+
+test("orders, jogging, names and the temperature come too, and nothing from the last 20 minutes", () => {
+  const day = setup();
+  // The phone says 3 m/s for a minute between the two.
+  const jog = [T0 + 400_000, T0 + 460_000] as const;
+  recordHandOrder(day.db, "a", "1", T0 + MINUTE);
+  recordHandOrder(day.db, "b", "2", T0 + 6 * MINUTE);
+  for (const ts of [T0 - 15 * MINUTE, T0, T0 + 15 * MINUTE]) saveWeather(day.db, { current: { time: ts / 1000, temperature_2m: 38, apparent_temperature: 31 } }, ts + 1);
+  const eaten = T0 + 7 * MINUTE;
+  run(day, T0, T0 + upTo * 1000 + DELAY, (now) => {
+    day.db.prepare("update points set speed = case when ts between ? and ? then 3 else 1 end").run(...jog);
+    if (now === eaten) recordAnswer(day.db, plan, { orderId: "a", eaten: true, ts: now });
+    const w = walkSince(day.db, plan, 0, now);
+    for (const o of w.orders) assert.ok(o.at <= now - DELAY && (o.answer === null || o.answer.at <= now - DELAY));
+    for (const [, to] of w.jogs) assert.ok(to <= now - DELAY);
+  });
+  const w = walkSince(day.db, plan, 0, T0 + upTo * 1000 + DELAY);
+  assert.deepEqual(w.names, [{ id: "1", name: "1" }, { id: "2", name: "2" }]);
+  assert.deepEqual(w.orders, [
+    { storeId: "1", at: T0 + MINUTE, items: [], answer: { eaten: true, at: eaten } },
+    { storeId: "2", at: T0 + 6 * MINUTE, items: [], answer: null },
+  ]);
+  assert.equal(w.jogs.length, 1);
+  assert.ok(Math.abs(w.jogs[0]![0] - jog[0]) <= 10_000 && Math.abs(w.jogs[0]![1] - jog[1]) <= 10_000, String(w.jogs));
+  assert.deepEqual(w.feels[0]!.slice(1), [38, 31]);
+});

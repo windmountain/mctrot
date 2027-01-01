@@ -317,7 +317,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   // new after a time (ms).
   app.get("/walk", async (req) => {
     const after = Number((req.query as { after?: string }).after ?? 0);
-    return walkSince(db, plan, Number.isFinite(after) ? after : 0, (deps.now ?? Date.now)());
+    return walkSince(db, plan, Number.isFinite(after) ? after : 0, (deps.now ?? Date.now)(), deps.nutrition);
   });
 
   registerUploads(app, db, deps.uploadDir, writer);

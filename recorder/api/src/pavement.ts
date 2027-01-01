@@ -156,6 +156,10 @@ export const windBetween = (db: Db, from: number, to: number) =>
 export const visibilityBetween = (db: Db, from: number, to: number) =>
   listed<[metres: number]>(db, "round(json_extract(raw, '$.current.visibility') * 0.3048)", from, to);
 
+// The temperature, and what it feels like, °F.
+export const feelsBetween = (db: Db, from: number, to: number) =>
+  listed<[temperatureF: number, feelsLikeF: number]>(db, "temperature_f, feels_like_f", from, to);
+
 // How wet and how white the pavement was, all through the walk, in mm: [ts,
 // road's water, its snow, sidewalk's water, its snow]. The first is from
 // before `from`, if there is one. It's worked out afresh each time.
