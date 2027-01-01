@@ -44,23 +44,26 @@
   body:not(.is-live) .live-hud { display: none !important; }
   .live-hud { margin: 0; color: #fff; font: 13px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
   #status, #air { position: fixed; top: calc(16px + env(safe-area-inset-top)); padding: 10px 12px; background: #17181bcc; }
-  #status { left: calc(16px + env(safe-area-inset-left)); max-width: min(56vw, 300px); display: grid; gap: 4px; justify-items: start; }
+  #status { left: 50%; transform: translateX(-50%); width: max-content; max-width: min(300px, calc(100vw - 56px)); display: grid; gap: 4px; justify-items: center; text-align: center; }
+  #kind { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); margin: 0; padding: 8px 10px; pointer-events: none;
+    display: grid; gap: 4px; background: #17181bcc; color: #fff; font: 12px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #kind b { font-size: 14px; letter-spacing: 0.08em; }
+  #kind.on { background: #da291c; }
+  #kind small { font-size: inherit; }
   #status p, #status ul { margin: 0; padding: 0; list-style: none; }
   #count { font-size: 34px; line-height: 1; letter-spacing: -0.02em; }
   #count.up { animation: up 0.9s; }
   @keyframes up { 30% { color: #ffd100; transform: scale(1.25); } }
-  #count { transform-origin: left; }
   #where { font-size: 12px; text-transform: uppercase; }
   #where b { font-size: 18px; }
-  #orders { display: grid; gap: 4px; }
-  #orders li { padding-left: 8px; border-left: 3px solid #ffd100; animation: in 0.4s; }
+  #orders { display: grid; gap: 4px; justify-items: center; }
+  #orders li { padding: 0 8px; border-left: 3px solid #ffd100; animation: in 0.4s; }
   #orders li.eaten { border-color: #da291c; }
   #orders b { font-size: 11px; letter-spacing: 0.06em; }
   @keyframes in { from { opacity: 0; transform: translateX(-12px); } }
-  #behind { color: #ffffffb3; }
   #air { right: calc(16px + env(safe-area-inset-right)); text-align: right; display: grid; gap: 2px; }
   #air b { font-size: 24px; line-height: 1; }
-  #air:not(:has(:not(:empty))), #where:not(:has(b:not(:empty))), #orders:empty, #behind:empty, .split:empty { display: none; }
+  #air:not(:has(:not(:empty))), #where:not(:has(b:not(:empty))), #orders:empty, #kind small:empty, .split:empty { display: none; }
   #meters { margin-right: auto; display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 12px; background: #17181bcc; }
   #meters dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #ffffffb3; }
   #meters dd { margin: 0; font-size: 22px; line-height: 1.1; font-weight: bold; }
@@ -73,6 +76,8 @@
     #meters { display: grid; gap: 6px; }
     .options-open #meters, .options-open #map { display: none; }
   }
+  /* No room between the corners: under them. */
+  @media (max-width: 600px) { #status { top: calc(104px + env(safe-area-inset-top)); } }
   @media (prefers-reduced-motion: reduce) { #count.up, #orders li { animation: none; } }
   #minimap { display: block; width: clamp(132px, 24vmin, 210px); aspect-ratio: 2 / 3; }
   #map { position: relative; }
@@ -107,11 +112,11 @@
   #controls :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 </style>
 <p id="loading" role="status">Loading Manhattan…</p>
+<p id="kind"><b></b><small></small></p>
 <div id="status" class="live-hud">
   <b id="count"></b>
   <p id="where"><span></span> <b></b></p>
   <ul id="orders"></ul>
-  <small id="behind"></small>
 </div>
 <p id="air" class="live-hud"><b></b><span></span><span></span></p>
 <div id="hud">

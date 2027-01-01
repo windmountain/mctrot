@@ -2,7 +2,7 @@
 // minutes inside, 600 m at 3 m/s to B, 2 minutes inside.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { caloriesOf, clock, hudAt, itemsSaid, marksAt } from "./hud.js";
+import { caloriesOf, clock, hudAt, itemsSaid, kindOf, marksAt } from "./hud.js";
 import { createLive } from "./live.js";
 
 const T = Date.parse("2027-01-02T10:00:00Z");
@@ -80,6 +80,7 @@ test("the air between readings, and nothing at all from a recorder that doesn't 
 });
 
 test("how they're said", () => {
+  assert.deepEqual([kindOf({ planned: true }, false), kindOf({ planned: false }, true), kindOf({ planned: false }, false)], ["SIMULATED", "LIVE", "REPLAY"]);
   assert.deepEqual([clock(62_999), clock(3_723_000)], ["1:02", "1:02:03"]);
   assert.equal(itemsSaid([...slices, { name: "Coke", qty: 1, calories: null }]), "Apple Slices × 2, Coke");
   assert.deepEqual([caloriesOf(slices), caloriesOf([]), caloriesOf([{ calories: null }])], [30, null, null]);

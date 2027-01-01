@@ -21,7 +21,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
 import { askRecorder, createLive, recorder } from "./live.js";
-import { createHud, marksAt } from "./hud.js";
+import { createHud, kindOf, marksAt } from "./hud.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
 import { legKey, newYork, readStops, stitch } from "./route.js";
@@ -178,6 +178,10 @@ const drawHud = live && createHud(live, place.walk, document);
 function setFollowing(on) {
   following = on && Boolean(live) && !live.over;
   liveButton.setAttribute("aria-pressed", following);
+  const kind = document.getElementById("kind");
+  kind.classList.toggle("on", following);
+  kind.firstElementChild.textContent = kindOf(place.walk, following);
+  kind.lastElementChild.textContent = following ? "20 min delay" : "";
 }
 function goLive() {
   scrubTo = null;

@@ -70,6 +70,10 @@ function paceOf(metres, ms) {
   return pace < SLOWEST ? pace : null;
 }
 
+// What's on show: a made-up walk, what's the newest there is of one that's on
+// now, or anything that's been.
+export const kindOf = ({ planned }, following) => (planned ? "SIMULATED" : following ? "LIVE" : "REPLAY");
+
 // 1:02:03, or 2:03.
 export function clock(ms) {
   const s = Math.floor(ms / 1000);
@@ -127,7 +131,6 @@ export function createHud(live, walk, page) {
     say(degrees, h.air ? `${Math.round(h.air.temperature)}°` : "");
     say(feels, h.air ? `Feels ${Math.round(h.air.feels)}°` : "");
     say(wind, h.wind ? `Wind ${Math.round(h.wind.speed * 2.237)} mph ${COMPASS[Math.round(h.wind.from / 45) % 8]}` : "");
-    say($("behind"), live.over ? "" : "20 min delay");
   }
 
   return (ms) => {
