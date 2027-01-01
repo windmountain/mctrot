@@ -25,8 +25,6 @@ done
 node ../scripts/results_feed.mjs results.html build/results.xml
 
 cp -R css geo sim build/
-# Loose files to download by address (/files/BII.svg); no page links to them.
-cp -R files build/
 # Attempts, at /<mctrotter>/<date> (e.g. zach-rose/2026-11-21; made by
 # new-attempt): each one's page, and once it's over, the replay's
 # archive.json, og.png and media/ (made by export-archive; see
