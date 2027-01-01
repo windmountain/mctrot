@@ -15,7 +15,7 @@
 //
 // The bar along the bottom scrubs through the walk. Drag looks around. Space pauses, 1 2 3 4 set the speed (1×, 4×, 16×, 60×),
 // J jogs, F is first person and back (once the secrets are out), ← → jump 30 seconds, W changes the weather,
-// L goes back to live, + and - zoom the minimap,
+// L goes back to live, as does dragging the bar to its end, + and - zoom the minimap,
 // C puts the buildings and the trotter back as they were.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -168,16 +168,15 @@ function setPaused(on) {
 }
 playButton.addEventListener("click", () => setPaused(!paused));
 scrubber.addEventListener("input", () => {
+  if (live && !live.over && +scrubber.value >= +scrubber.max) return goLive(); // all the way along
   scrubTo = start + scrubber.value * 1000;
   setFollowing(false);
 });
 
 // Live: back to the newest there is, the count, and the walk getting longer.
-const liveButton = document.getElementById("live");
 const drawHud = live && createHud(live, place.walk, document);
 function setFollowing(on) {
   following = on && Boolean(live) && !live.over;
-  liveButton.setAttribute("aria-pressed", following);
   const kind = document.getElementById("kind");
   kind.classList.toggle("on", following);
   kind.firstElementChild.textContent = kindOf(place.walk, following);
@@ -190,10 +189,8 @@ function goLive() {
   setPaused(false);
   setFollowing(true);
 }
-liveButton.addEventListener("click", goLive);
 function showLive() {
   scrubber.max = Math.floor((end() - start) / 1000);
-  liveButton.hidden = live.over;
   drawHud(ms);
 }
 if (live) {
