@@ -29,6 +29,7 @@ GPS, or any route the simulator finds.
 - `scene.js` is the city, the sky and the camera; the numbers worth tuning are
   `LOOK` and `CAMERA` at the top. `walk.js` is where the trotter is and when.
 - `minimap.js` is the tall map in the corner, with uptown always up, and zoom buttons.
+  Every McDonald's is on it: red, or gray under the route once it's done (live: eaten).
   The arrow is the way the trotter's going: looking around doesn't turn it.
   Zoomed far out it uses a picture of all the streets, from `streets.mjs`,
   which also says what's water.

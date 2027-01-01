@@ -9,6 +9,23 @@ const SLOWEST = 60 * MINUTE; // a mile: slower is standing about
 const STAYS = 90_000; // ms an eaten order is still shown
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
+// Next is the first in the plan they haven't been to, after the last they
+// have; then any that were missed.
+function nextOf(live, entered) {
+  const been = new Set(entered.map((s) => s.id));
+  const last = live.names.findIndex((s) => s.id === entered.at(-1)?.id);
+  const left = (list) => list.find((s) => !been.has(s.id));
+  return left(live.names.slice(last + 1)) ?? left(live.names);
+}
+const eatenAtBy = (live, ms) => new Set(live.eaten.filter((e) => e.eatenAt <= ms).map((e) => e.storeId));
+
+// For the minimap: the McDonald's that are done, and the one they're at, or next.
+export function marksAt(live, walk, ms) {
+  const entered = walk.stops.filter((s) => s.arrive <= ms);
+  const at = entered.find((s) => ms <= s.depart);
+  return { done: eatenAtBy(live, ms), next: (at ?? nextOf(live, entered))?.id ?? null };
+}
+
 // What there is to say at a moment. live: live.js's. walk: the island's table.
 export function hudAt(live, walk, ms) {
   const metres = (t) => walk.at(Math.max(walk.start, Math.min(walk.end, t))).s;
@@ -20,17 +37,12 @@ export function hudAt(live, walk, ms) {
   const jogged = live.jogs.reduce((sum, [from, to]) => (from < ms ? sum + metres(Math.min(ms, to)) - metres(from) : sum), 0);
 
   const name = (id) => live.names.find((s) => s.id === id)?.name ?? "";
-  // Next is the first in the plan they haven't been to, after the last they
-  // have; then any that were missed.
-  const been = new Set(entered.map((s) => s.id));
-  const last = live.names.findIndex((s) => s.id === entered.at(-1)?.id);
-  const left = (list) => list.find((s) => !been.has(s.id));
-  const next = left(live.names.slice(last + 1)) ?? left(live.names);
+  const next = nextOf(live, entered);
 
   const from = Math.max(ms - PACE, walk.start, ...entered.filter((s) => s.depart < ms).map((s) => s.depart));
   const now = at || ms - from < ENOUGH ? null : paceOf(metres(ms) - metres(from), ms - from);
 
-  const done = new Set(live.eaten.filter((e) => e.eatenAt <= ms).map((e) => e.storeId));
+  const done = eatenAtBy(live, ms);
   const orders = live.orders
     .filter((o) => o.at <= ms)
     .map((o) => ({ ...o, name: name(o.storeId), answer: o.answer && o.answer.at <= ms ? o.answer : null }))
@@ -115,7 +127,7 @@ export function createHud(live, walk, page) {
     say(degrees, h.air ? `${Math.round(h.air.temperature)}°` : "");
     say(feels, h.air ? `Feels ${Math.round(h.air.feels)}°` : "");
     say(wind, h.wind ? `Wind ${Math.round(h.wind.speed * 2.237)} mph ${COMPASS[Math.round(h.wind.from / 45) % 8]}` : "");
-    say($("behind"), live.over ? "" : "20 min behind");
+    say($("behind"), live.over ? "" : "20 min delay");
   }
 
   return (ms) => {

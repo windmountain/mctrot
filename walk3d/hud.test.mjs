@@ -2,7 +2,7 @@
 // minutes inside, 600 m at 3 m/s to B, 2 minutes inside.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { caloriesOf, clock, hudAt, itemsSaid } from "./hud.js";
+import { caloriesOf, clock, hudAt, itemsSaid, marksAt } from "./hud.js";
 import { createLive } from "./live.js";
 
 const T = Date.parse("2027-01-02T10:00:00Z");
@@ -22,7 +22,7 @@ async function told(more = {}) {
     jogs: [[s(380), s(480)]], feels: [[T, 40, 30], [s(600), 30, 20]], wind: [[T, 5, 315]], ...more,
   }), () => 0);
   await live.ask();
-  return (t) => hudAt(live, walk, s(t));
+  return Object.assign((t) => hudAt(live, walk, s(t)), { marks: (t) => marksAt(live, walk, s(t)) });
 }
 
 test("where they are, and what's next: after the last one in the plan, then any missed", async () => {
@@ -31,6 +31,12 @@ test("where they are, and what's next: after the last one in the plan, then any 
   assert.deepEqual([at(300).at, at(300).next], ["A", null]);
   assert.deepEqual([at(400).at, at(400).next], [null, "C"]);
   assert.equal(at(600).at, "B");
+});
+
+test("on the map: done once it's eaten, and the one they're at, or next", async () => {
+  const { marks } = await told();
+  const said = (t) => [[...marks(t).done], marks(t).next];
+  assert.deepEqual([100, 300, 390, 400, 600].map(said), [[[], "a"], [[], "a"], [[], "c"], [["a"], "c"], [["a"], "b"]]);
 });
 
 test("miles, pace, jogging and time inside", async () => {

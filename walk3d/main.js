@@ -21,7 +21,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
 import { askRecorder, createLive, recorder } from "./live.js";
-import { createHud } from "./hud.js";
+import { createHud, marksAt } from "./hud.js";
 import { createMinimap, islandMap, MAP, streetPicture } from "./minimap.js";
 import { buildBridge } from "./queensboro.js";
 import { legKey, newYork, readStops, stitch } from "./route.js";
@@ -76,7 +76,7 @@ async function findPlace() {
   const sea = { texture, shore, west: at.west, north: at.north, wide: at.water[0], high: at.water[1] };
   const island = createIsland(city, (key) => get(`baked/island/${key}.json`), sea);
   const place = onIsland(island, walk);
-  return { place, map: islandMap(island, place.walk, streetPicture(image, at)) };
+  return { place, map: islandMap(island, place.walk, streetPicture(image, at), live && (() => marksAt(live, place.walk, ms))) };
 }
 const [{ place, map }, model, bridgeData] = await Promise.all([findPlace(), new GLTFLoader().loadAsync("trotter.glb"), get("baked/queensboro.json")]);
 const world = createWorld(place, model, {

@@ -1,6 +1,7 @@
 // The minimap: a tall map in the corner, Manhattan's north always up: uptown,
-// 29° east of true north. Only the arrow turns. Streets, the route, the next
-// McDonald's, and the trotter.
+// 29° east of true north. Only the arrow turns. Streets, the route, every
+// McDonald's (gray, and under the route, once it's done), the next one, and
+// the trotter.
 import { nextStop } from "./walk.js";
 
 export const MAP = {
@@ -13,6 +14,7 @@ export const MAP = {
   street: "#4a4c52",
   route: "#ffd100",
   store: "#da291c",
+  done: "#8b8d94",
   rim: "#0b0c10",
 };
 const DETAIL = 2; // px per metre in the drawing it's cut from
@@ -32,14 +34,19 @@ export function onRim([x, y], [w, h]) {
 }
 
 // What createMinimap needs: paint() draws the streets and the route onto a
-// canvas in metres, right and down from the trotter; next() is the next stop.
+// canvas in metres, right and down from the trotter; next() is the next stop;
+// stores are all there are, and done() says which are, by id.
 
 // For the island: the tiles' streets, and the way: all of a planned walk's
 // that's near, but of a real one only what the trotter has done lately.
 const PIECE = 100; // points of the path to a piece
 const BEHIND = 1500; // m, up close; zoomed out, it's everything so far
 // picture: from streetPicture(), for the wide zooms.
-export function islandMap(island, walk, picture) {
+// marks: what's done and next, if it isn't just where the walk has been: gives
+// { done: Set of ids, next: id or null }. For the live one: see hud.js.
+export function islandMap(island, walk, picture, marks = null) {
+  const stores = island.stores ?? [];
+  const done = (walker) => marks?.().done ?? new Set(walk.stops.filter((v) => v.s <= walker.s && v.id !== walker.stop?.id).map((v) => v.id));
   const pieces = [];
   for (let i = 0; walk.planned && i + 1 < walk.path.length; i += PIECE) {
     const points = walk.path.slice(i, i + PIECE + 1);
@@ -47,7 +54,9 @@ export function islandMap(island, walk, picture) {
     pieces.push({ points, west: Math.min(...xs), east: Math.max(...xs), south: Math.min(...ns), north: Math.max(...ns) });
   }
   return {
-    next: (walker) => nextStop(walk, walker),
+    stores,
+    done,
+    next: (walker) => (marks ? stores.find((v) => v.id === marks().next) : nextStop(walk, walker)),
     // across: one of MAP.zooms. scale: px per metre.
     paint(g, walker, across = MAP.zooms[0], scale = 1) {
       const { x, n, s } = walker;
@@ -56,6 +65,9 @@ export function islandMap(island, walk, picture) {
       const skip = Math.max(1, Math.floor(0.75 / scale)); // points are 2 m apart: no need for several to a pixel
       if (wide) picture(g, walker, near, scale);
       else island.paintStreets(g, walker, MAP.street);
+      const over = stores.length ? done(walker) : null;
+      g.fillStyle = MAP.done;
+      for (const v of stores) if (over.has(v.id)) dot(g, v.at[0] - x, n - v.at[1], dotSize(across) / scale);
       g.strokeStyle = MAP.route;
       g.lineWidth = Math.max(5, 2 / scale);
       g.lineJoin = g.lineCap = "round";
@@ -106,6 +118,13 @@ export function streetPicture(image, { west, north, cell }) {
   };
 }
 
+const dotSize = (across) => (across > 3000 ? 2.5 : 4); // px: a whole island of them is crowded
+function dot(g, x, y, r) {
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fill();
+}
+
 export function createMinimap(map, canvas) {
   const g = canvas.getContext("2d");
 
@@ -136,11 +155,20 @@ export function createMinimap(map, canvas) {
     map.paint(g, walker, across, scale);
     g.restore();
 
+    // Those still to do, over the route. Only the next waits on the rim.
+    const stop = map.next(walker);
+    const done = map.stores?.length ? map.done(walker) : null;
+    g.fillStyle = MAP.store;
+    for (const v of map.stores ?? []) {
+      if (done.has(v.id) || v.id === stop?.id) continue;
+      const [x, y] = place(...v.at);
+      if (Math.abs(x) < rim[0] && Math.abs(y) < rim[1]) dot(g, x, y, dotSize(across));
+    }
+
     g.lineWidth = 3;
     g.strokeStyle = MAP.rim;
     g.strokeRect(...frame);
 
-    const stop = map.next(walker);
     if (stop) {
       const [x, y] = onRim(place(...stop.at), rim);
       g.beginPath();

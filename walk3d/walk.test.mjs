@@ -563,3 +563,24 @@ test("parked outside a McDonald's, the storefront is in view, and dragging goes 
   world.jump(FROM);
   assert.ok(!world.parked);
 });
+
+test("the minimap has every McDonald's: done ones gray under the route, the rest red over it", () => {
+  globalThis.devicePixelRatio = 2;
+  const log = [];
+  let circles = 0;
+  const g = new Proxy({}, {
+    get: (o, k) => ({ arc: () => circles++, beginPath: () => (circles = 0), fill: () => circles && log.push(o.fillStyle), stroke: () => o.strokeStyle === MAP.route && !circles && log.push("route") })[k] ?? (() => {}),
+  });
+  const draw = (ms, marks) => {
+    log.length = 0;
+    const map = islandMap({ paintStreets() {}, stores: island.stores }, walk, () => {}, marks);
+    createMinimap(map, { clientWidth: 200, clientHeight: 300, getContext: () => g })(walk.at(ms), 0, 1e5);
+    const route = log.indexOf("route");
+    const count = (list, c) => list.filter((v) => v === c).length;
+    return [count(log.slice(0, route), MAP.done), count(log.slice(route), MAP.store), count(log, MAP.done) + count(log, MAP.store)];
+  };
+  const all = island.stores.length;
+  assert.deepEqual(draw(walk.start), [0, all, all]);
+  assert.deepEqual(draw(walk.stops[1].arrive + 1000), [1, all - 1, all]); // the one they're in isn't done yet
+  assert.deepEqual(draw(walk.end, () => ({ done: new Set([island.stores[3].id, island.stores[4].id]), next: island.stores[5].id })), [2, all - 2, all]);
+});
