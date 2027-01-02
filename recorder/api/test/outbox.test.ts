@@ -1,9 +1,11 @@
 // The upload page's outbox (post/app.js), run with a pretend page and phone.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
-const code = readFileSync(new URL("../../post/app.js", import.meta.url), "utf8");
+// The server's build runs these from api/ alone, and says where post/ is.
+const code = readFileSync(join(process.env.MCTROT_POST_DIR ?? new URL("../../post/", import.meta.url).pathname, "app.js"), "utf8");
 const settle = async () => {
   for (let i = 0; i < 60; i++) await new Promise((r) => setImmediate(r));
 };
