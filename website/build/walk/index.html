@@ -40,6 +40,11 @@
   /* The live walk's numbers: hud.js. */
   body:not(.is-live) .live-hud { display: none !important; }
   .live-hud { margin: 0; color: #fff; font: 13px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
+  /* Over the loading screen too: it may be a while till the walk starts. */
+  #back { position: fixed; z-index: 2; top: calc(72px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); display: flex; align-items: center; height: 44px; padding: 0 10px;
+    background: #17181bcc; color: #fff; font: bold 13px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; text-decoration: none; }
+  #back[hidden] { display: none; }
+  #back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #status, #air { position: fixed; top: calc(16px + env(safe-area-inset-top)); padding: 10px 12px; background: #17181bcc; }
   #status { left: 50%; transform: translateX(-50%); width: max-content; max-width: min(300px, calc(100vw - 56px)); display: grid; gap: 4px; justify-items: center; text-align: center; }
   #kind { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: calc(16px + env(safe-area-inset-left)); margin: 0; padding: 8px 10px; pointer-events: none;
@@ -110,6 +115,7 @@
 </style>
 <p id="loading" role="status">Loading Manhattan…</p>
 <p id="kind"><b></b><small></small></p>
+<a id="back" hidden aria-label="Back to the map, blog and stats">← Back</a>
 <div id="status" class="live-hud">
   <b id="count"></b>
   <p id="where"><span></span> <b></b></p>

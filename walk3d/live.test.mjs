@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createIsland, onIsland } from "./island.js";
 import { placeAt } from "./delay.js";
-import { createLive, dayOf, isOn } from "./live.js";
+import { attemptOf, createLive, dayOf, isOn } from "./live.js";
 import { createWorld } from "./scene.js";
 
 globalThis.ProgressEvent ??= class {};
@@ -142,6 +142,9 @@ test("another walk, or one that's over", async () => {
 
 test("an attempt's address is for its own day's walk, New York time", () => {
   assert.deepEqual(["/zach-rose/2027-01-01", "/zach-rose/2027-01-01/", "/walk/", "/"].map(dayOf), ["2027-01-01", "2027-01-01", null, null]);
+  assert.equal(dayOf("/zach-rose/2027-01-02/3d"), "2027-01-02");
+  assert.equal(dayOf("/zach-rose/2027-01-02/map"), null);
+  assert.deepEqual(["/zach-rose/2027-01-02/3d", "/zach-rose/2027-01-01", "/walk/"].map(attemptOf), ["/zach-rose/2027-01-02", null, null]);
   assert.ok(isOn("2027-01-01", Date.parse("2027-01-01T23:59:00-05:00")));
   assert.ok(!isOn("2027-01-01", Date.parse("2027-01-02T04:45:00-05:00")));
 });
