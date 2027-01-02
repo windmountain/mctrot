@@ -446,7 +446,8 @@ token always works as a fallback.
 **The outbox:** every tap goes into IndexedDB on the phone first, with its
 own id and the time I tapped, and is sent from there until the server
 confirms it: on every tap, on reopening the page, on coming back online,
-and every 5 s. Each item shows *Waiting for signal*, *Sending…*,
+and every 5 s. Each item shows *Waiting for signal* (or *Waiting to send*, when the
+server can be reached), *Sending…*,
 *Uploading 45% · 12 of 26 MB*, *Processing on server*, *Sent ✓* or
 *Failed* (with Retry and Discard), and the home-screen icon shows a badge
 with what hasn't reached the server. Being signed out never loses

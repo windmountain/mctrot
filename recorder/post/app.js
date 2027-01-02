@@ -35,16 +35,36 @@ function openOutbox() {
   });
 }
 
-const dbReady = openOutbox();
+let dbReady = null;
+
+// When the phone locks, iOS can drop the database or a transaction without
+// a word. Waiting on one for good would stop the outbox until the page was
+// reopened (it did, Jan 1), so give up after a while and open it afresh.
+const TX_TIMEOUT = 5_000;
 
 async function tx(mode, fn) {
-  const db = await dbReady;
-  return new Promise((resolve, reject) => {
-    const t = db.transaction("items", mode);
-    const result = fn(t.objectStore("items"));
-    t.oncomplete = () => resolve(result?.result ?? result);
-    t.onerror = () => reject(t.error);
-  });
+  const opened = (dbReady ??= openOutbox());
+  let timer;
+  try {
+    return await Promise.race([
+      opened.then(
+        (db) =>
+          new Promise((resolve, reject) => {
+            const t = db.transaction("items", mode);
+            const result = fn(t.objectStore("items"));
+            t.oncomplete = () => resolve(result?.result ?? result);
+            t.onerror = () => reject(t.error);
+            t.onabort = () => reject(t.error ?? new Error("the phone stopped it"));
+          }),
+      ),
+      new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("the phone’s storage didn’t answer")), TX_TIMEOUT))),
+    ]);
+  } catch (err) {
+    if (dbReady === opened) dbReady = null;
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const putItem = (item) => tx("readwrite", (s) => s.put(item));
@@ -81,19 +101,21 @@ function setOnline(value) {
   $("net").title = value ? "Reached the server" : "Can’t reach the server";
 }
 
+const SEND_TIMEOUT = 20_000; // then it's tried again
+
 async function api(url, body, method = "POST") {
   return fetch(url, {
     method,
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify(body ?? {}),
+    signal: AbortSignal.timeout(SEND_TIMEOUT),
   });
 }
 
+// If the phone's storage fails one, the next flush tries again.
 function flush() {
-  flushMessages();
-  flushUploads();
-  pollProcessing();
+  for (const run of [flushMessages, flushUploads, pollProcessing]) run().catch((err) => console.warn("outbox:", err));
 }
 
 // Each lane sends its queued items oldest first and stops at the first
@@ -104,7 +126,10 @@ function lane(isMine, send) {
     if (busy || needsSignIn) return;
     busy = true;
     try {
-      const queued = (await allItems()).filter((i) => i.state === "queued" && isMine(i)).reverse();
+      // This lane isn't sending anything now, so one marked as on its way was
+      // cut off, by the page closing or the phone locking: send it again.
+      const unsent = ["queued", "sending", "uploading"];
+      const queued = (await allItems()).filter((i) => unsent.includes(i.state) && isMine(i)).reverse();
       for (const item of queued) {
         const outcome = await send(item);
         if (outcome !== "next") break;
@@ -256,7 +281,7 @@ async function pollProcessing() {
     // No signal; try again later.
   } finally {
     polling = false;
-    render();
+    await render();
   }
 }
 
@@ -325,6 +350,7 @@ function stateText(item) {
     }
   }
   if (item.state === "queued" && item.error) return item.error;
+  if (item.state === "queued" && online) return "Waiting to send";
   return STATE_TEXT[item.state];
 }
 
