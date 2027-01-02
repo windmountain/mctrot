@@ -40,7 +40,7 @@
   # Before going live, set this to true and deploy: it protects event data
   # (no mctrot-wipe or mctrot-dislocate, no database reset on a schema
   # change). See host/recorder.nix.
-  recorder.live = false;
+  recorder.live = true;
 
   # The attempt's page is a countdown until then, and its data is only for
   # me (README.md, "The curtain"). Keep it the same as `curtain` in
